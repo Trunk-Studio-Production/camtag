@@ -500,14 +500,30 @@ void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bo
   // di lato il testo corre verso l'interno, quindi più piccolo.
   const bool along = q % 2 == 0;
   const int scale = along ? 3 : 2, pad = 2 + 2 * scale;
+  // Centri lungo il bordo: due riquadri vicini (B e C distano poco) si allontanano
+  // in parti uguali finché tra loro restano kGap px (nel simulatore HINT_GAP).
+  static constexpr int kGap = 8;
+  const char* txt[4];
+  int cx[4], len[4];
   for (int k = 0; k < 4; k++) {
-    const char* t = editing ? cfg.editHints[q][k] : cfg.hints[q][k];
+    txt[k] = editing ? cfg.editHints[q][k] : cfg.hints[q][k];
+    const int bw = tinyfont::textWidth(txt[k], scale) + 2 * pad, bh = 7 * scale + 2 * pad;
+    cx[k] = static_cast<int>(kKeyPos[k] * natural.width() + 0.5f);
+    len[k] = along ? bw : bh;
+  }
+  for (int k = 1; k < 4; k++) {
+    if (!*txt[k] || !*txt[k - 1]) continue;
+    const int over = (len[k - 1] + len[k] + 1) / 2 + kGap - (cx[k] - cx[k - 1]);
+    if (over > 0) { cx[k - 1] -= over / 2; cx[k] += over - over / 2; }
+  }
+  for (int k = 0; k < 4; k++) {
+    const char* t = txt[k];
     if (!*t) continue;
     const int bw = tinyfont::textWidth(t, scale) + 2 * pad, bh = 7 * scale + 2 * pad;
     const int ext = along ? bh : bw;
     const int d = ext / 2 + 4 > 20 ? ext / 2 + 4 : 20;  // distanza del centro dal bordo
     int px, py, lx, ly;
-    natural.toPanel(static_cast<int>(kKeyPos[k] * natural.width() + 0.5f), natural.height() - d, px, py);
+    natural.toPanel(cx[k], natural.height() - d, px, py);
     phys.fromPanel(px, py, lx, ly);
     const int x0 = lx - bw / 2, y0 = ly - bh / 2;
     phys.fillRect(x0, y0, bw, bh, false);

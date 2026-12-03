@@ -566,6 +566,7 @@ const LENS_ROWS_PER_PAGE = 11;
 const STRIP = { port: 40, land: 64 };
 // Posizione dei tasti A, B, C, D lungo il bordo inferiore (verticale), in frazione di larghezza.
 const KEY_POS = { A: 0.14, B: 0.44, C: 0.57, D: 0.86 };
+const HINT_GAP = 8;  // px tra due indicazioni dei tasti vicine (kGap in drawHints)
 
 const ND_VALUES = [0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4];
 const DIOPTERS = [0.25, 0.5, 1, 2, 3, 4];
@@ -3340,7 +3341,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.6.0';
+const FW_VERSION = '0.6.1';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';
@@ -4203,11 +4204,24 @@ function renderSim() {
     // dritto per chi guarda, salvo con la rotazione bloccata, che ferma tutto.
     if (item.kind === 'filters') {
       const rot = simContentRot();
-      for (const k of ['A', 'B', 'C', 'D']) {
-        const t = sim.edit ? editHint(k, rot) : rockerHint(k, rot); if (!t) continue;
-        ctx.save(); ctx.translate(KEY_POS[k] * cv.width, cv.height - STRIP.port / 2); ctx.rotate(-rot * Math.PI / 180);
-        ctx.font = `700 15px ui-monospace, Menlo, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const w = ctx.measureText(t).width + 10;
+      ctx.font = `700 15px ui-monospace, Menlo, monospace`;
+      // Come drawHints nel firmware: due riquadri vicini si allontanano in parti
+      // uguali finché tra loro restano HINT_GAP px (lungo il bordo).
+      const hs = ['A', 'B', 'C', 'D'].map(k => {
+        const t = sim.edit ? editHint(k, rot) : rockerHint(k, rot);
+        const w = t ? ctx.measureText(t).width + 10 : 0;
+        return { t, w, len: rot % 180 ? 22 : w, x: KEY_POS[k] * cv.width };
+      });
+      for (let k = 1; k < 4; k++) {
+        const a = hs[k - 1], b = hs[k];
+        if (!a.t || !b.t) continue;
+        const over = (a.len + b.len) / 2 + HINT_GAP - (b.x - a.x);
+        if (over > 0) { a.x -= over / 2; b.x += over / 2; }
+      }
+      for (const { t, w, x } of hs) {
+        if (!t) continue;
+        ctx.save(); ctx.translate(x, cv.height - STRIP.port / 2); ctx.rotate(-rot * Math.PI / 180);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#fff'; ctx.fillRect(-w / 2, -11, w, 22); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, -11, w, 22);
         ctx.fillStyle = '#000'; ctx.fillText(t, 0, 1); ctx.restore();
       }
