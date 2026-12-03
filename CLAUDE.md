@@ -354,7 +354,7 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   Pro-Mist completo (`freshState`), nel mattebox ND 0.3 e Black Pro-Mist 1/8;
   elenco filtri acceso, lista della crew e nota d'esempio (canali radio in grassetto, Steadicam in corsivo, per mostrare la formattazione).
 - Lens chart: nell'editor le scelte che si fanno una volta (attacchi, serie, prime e
-  zoom, Ø, attacco) stanno nella sezione "Impaginazione" (`lens.layout`), chiusa di
+  zoom, Ø, attacco) stanno nella sezione "Layout" (`lens.layout`), chiusa di
   partenza, con il riepilogo nella riga del titolo. Focale, T, CF (close focus), Ø frontale (più piccolo, dato secondario, si può
   nascondere: `state.lensFront`). Attacco (`state.lensMount`, spento di
   partenza): come le sigle, quello principale in basso (solo la sigla, "LPL", subito dopo la prima serie che lo usa), gli

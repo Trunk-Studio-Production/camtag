@@ -175,7 +175,7 @@ const I18N_EN = {
   'Insieme': 'Together',
   'Una per serie': 'One per series',
   'Principale a parte': 'Main set apart',
-  'Impaginazione': 'Layout',
+  'Layout': 'Layout',
   'Come si dividono le lenti sulle pagine e cosa mostra la lens chart. Di solito si sceglie una volta per produzione.': 'How the lenses are split across pages and what the lens chart shows. Usually set once per production.',
   'per attacco': 'by mount',
   'prime e zoom a parte': 'primes and zooms apart',

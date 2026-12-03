@@ -2416,7 +2416,7 @@ function changed(redrawEditor = false) { save(); renderList(); drawPreview(); if
 // ---------- editor: lens chart ----------
 function lensEditor(ed) {
   const byMount = mountSplit(), noMount = byMount ? state.lenses.filter(l => !lensMount(l)).length : 0;
-  // Impaginazione: scelte che si fanno una volta per produzione, quindi chiusa di
+  // Layout: scelte che si fanno una volta per produzione, quindi chiusa di
   // partenza; il riepilogo nella riga del titolo dice com'è impostata.
   const layoutSum = [
     state.lensByMount && byMount ? t('per attacco') : null,
@@ -2428,7 +2428,7 @@ function lensEditor(ed) {
   ed.append(editorHead('Lens chart', includeSwitch('lenschart')),
     h('label', { class: 'fld' }, h('span', { class: 'lab' }, 'Titolo (es. nome produzione)'),
       h('input', { type: 'text', value: state.production, placeholder: 'LENS CHART', oninput: e => { state.production = e.target.value; changed(); } })),
-    section('lens.layout', 'Impaginazione', layoutSum, [
+    section('lens.layout', 'Layout', layoutSum, [
       toggle('Attacchi su pagine separate', state.lensByMount, v => { state.lensByMount = v; changed(true); },
         { tip: 'Ogni attacco ha le sue pagine, dal più numeroso, con l\'attacco scritto nel titolo: utile con due macchine da presa. Dentro ogni attacco valgono le scelte qui sotto.' }),
       h('div', { class: 'srow' }, lab('Serie', 'Insieme: tutte le lenti su un\'unica lens chart. Una per serie: ogni serie ha le sue pagine, dalla più numerosa. Principale a parte: prima le pagine del set con più lenti, poi le altre serie insieme. Ogni gruppo ha la sua misura del testo e la sua legenda.'),
