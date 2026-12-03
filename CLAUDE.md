@@ -127,6 +127,11 @@ costruttori di lenti e filtri nei dati vanno bene.
   "Prima installazione" (Web Serial, solo da computer). Nessuna
   copia della pagina nell'app. `.xcodeproj` generato da `project.yml` (`xcodegen`), nel
   repo; il simulatore iOS non ha Bluetooth, le prove vere vanno fatte su un iPhone.
+  TestFlight: su App Store Connect è "CamTag – Camera Badge" (il nome CamTag è preso;
+  sull'iPhone resta CamTag), gruppo interno "Trunk" con distribuzione automatica. A ogni
+  build si alza `CURRENT_PROJECT_VERSION` in `project.yml`; `xcodebuild -exportArchive`
+  (`method` app-store-connect, `destination` upload) va lanciato con `PATH=/usr/bin:/bin`,
+  se no l'rsync di Homebrew lo fa fallire ("Copy failed").
 - `data/lenses.json` — database lenti (schema in `data/README.md`), dati solo
   dalle schede dei costruttori, con la fonte per ogni lente. `mounts` = attacchi
   offerti (sigle in `MOUNTS`, uguali in `data/validate.py`). Mai modificarlo per
