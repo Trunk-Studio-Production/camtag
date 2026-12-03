@@ -324,6 +324,7 @@ a delicate operation, which may finish breaking it.
 |---|---|
 | `device/` | PlatformIO firmware for Xteink X3 (and X4), on top of FreeInk SDK |
 | `companion/` | Web configurator to create the cards and export them as 1-bit BMP |
+| `ios/` | iPhone and iPad app: the web configurator with native Bluetooth (in development) |
 | `third_party/freeink-sdk/` | FreeInk SDK (display driver, buttons, battery, SD), submodule at `77ae8c7` |
 | `reference/crosspoint/` | CrossPoint, for reference only: not compiled and not in the repo |
 | `.venv/` | Recent PlatformIO, isolated from the rest of the system |
@@ -356,6 +357,18 @@ Then open http://localhost:8766/companion/. Bluetooth works this way too: the
 browser gives it only to pages served over HTTPS or from `localhost`, not to
 another address over `http://`. A local copy has a blue accent instead of lime,
 so it is not mistaken for the published site.
+
+#### iOS app
+
+`ios/` is a small native app that opens the published web configurator and
+gives it the Bluetooth that Safari lacks (CoreBluetooth behind a
+`navigator.bluetooth` written for the page, `ios/CamTag/bluetooth-polyfill.js`).
+Cards, simulator and protocol are the page's own, so the app does not need a
+new release when the configurator changes. Open `ios/CamTag.xcodeproj` in
+Xcode, choose your team under Signing & Capabilities and run it on an iPhone
+(the iOS Simulator has no Bluetooth). To try a local copy of the configurator,
+add the launch argument `-CamTagURL http://localhost:8766/companion/`. The
+project is generated from `ios/project.yml` with `xcodegen`.
 
 ### Firmware
 
@@ -499,6 +512,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       on trial and confirms itself, otherwise the bootloader rolls back
 - [x] Battery log downloaded over Bluetooth ("Battery log" button, in developer mode)
 - [x] Bluetooth from iPhone with BLE Link and Bluefy: sending, import and firmware
+- [ ] Bluetooth from the iOS app (`ios/`): sending, import and firmware
 - [ ] Bluetooth from Android (Chrome)
 - [x] Real cards in portrait and landscape, X/Y in a loop, automatic rotation
       and lock (Y held)

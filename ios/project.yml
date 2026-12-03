@@ -1,0 +1,45 @@
+# Progetto Xcode dell'app per iPhone e iPad. Il .xcodeproj si rigenera con
+#   cd ios && xcodegen
+# (brew install xcodegen); è nel repo, quindi per compilare basta Xcode.
+name: CamTag
+options:
+  bundleIdPrefix: it.trunkstudio
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    # Per un iPhone vero: la propria squadra in Xcode (Signing & Capabilities).
+    DEVELOPMENT_TEAM: ""
+targets:
+  CamTag:
+    type: application
+    platform: iOS
+    sources:
+      - path: CamTag
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.trunkstudio.camtag
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: CamTag/Info.plist
+      properties:
+        CFBundleDisplayName: CamTag
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, it]
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSBluetoothAlwaysUsageDescription: CamTag uses Bluetooth to send cards and firmware to the X3 and to read the project back.
+        # Solo per provare una copia locale del configuratore web (-CamTagURL http://localhost:8766/companion/).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

@@ -18,3 +18,7 @@ misure/
 
 # Impostazioni locali di Claude Code
 .claude/settings.local.json
+
+# App iOS: build locale di xcodebuild e file dell'utente di Xcode
+ios/build/
+xcuserdata/

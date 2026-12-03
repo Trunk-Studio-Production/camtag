@@ -319,6 +319,7 @@ un'operazione delicata, che può finire di romperlo.
 |---|---|
 | `device/` | Firmware PlatformIO per Xteink X3 (e X4), sopra FreeInk SDK |
 | `companion/` | Configuratore web per creare le card ed esportarle in BMP 1 bit |
+| `ios/` | App per iPhone e iPad: il configuratore web con il Bluetooth nativo (in sviluppo) |
 | `third_party/freeink-sdk/` | FreeInk SDK (driver display, tasti, batteria, SD), sottomodulo su `77ae8c7` |
 | `reference/crosspoint/` | CrossPoint, solo come riferimento: non compilato e non nel repo |
 | `.venv/` | PlatformIO recente, isolato dal resto del sistema |
@@ -351,6 +352,18 @@ Poi apri http://localhost:8766/companion/. Il Bluetooth funziona anche così: il
 browser lo dà solo alle pagine in HTTPS o da `localhost`, non a un altro
 indirizzo su `http://`. La copia in locale ha l'accento blu invece del lime,
 per non scambiarla con il sito pubblicato.
+
+#### App iOS
+
+`ios/` è una piccola app nativa che apre il configuratore web pubblicato e gli
+dà il Bluetooth che Safari non ha (CoreBluetooth dietro un `navigator.bluetooth`
+scritto per la pagina, `ios/CamTag/bluetooth-polyfill.js`). Card, simulatore e
+protocollo sono quelli della pagina, quindi l'app non va ripubblicata quando
+cambia il configuratore. Apri `ios/CamTag.xcodeproj` in Xcode, scegli la tua
+squadra in Signing & Capabilities e avviala su un iPhone (il simulatore di iOS
+non ha il Bluetooth). Per provare una copia locale del configuratore aggiungi
+l'argomento di avvio `-CamTagURL http://localhost:8766/companion/`. Il progetto
+si genera da `ios/project.yml` con `xcodegen`.
 
 ### Firmware
 
@@ -493,6 +506,7 @@ schermo, e aspetta l'X3 se si spegne:
       in prova e si conferma da sé, altrimenti il bootloader torna al vecchio
 - [x] Registro della batteria scaricato via Bluetooth (pulsante "Registro batteria", in modalità sviluppatore)
 - [x] Bluetooth da iPhone con BLE Link e Bluefy: invio, importazione e firmware
+- [ ] Bluetooth dall'app iOS (`ios/`): invio, importazione e firmware
 - [ ] Bluetooth da Android (Chrome)
 - [x] Card vere in verticale e in orizzontale, X/Y in ciclo, rotazione
       automatica e blocco (Y tenuto)

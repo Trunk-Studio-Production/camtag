@@ -118,6 +118,14 @@ costruttori di lenti e filtri nei dati vanno bene.
   nel configuratore web, solo le basi) e Bluetooth mostrano il configuratore web
   da telefono (`phone-*.png`): se cambia la sua interfaccia, rifalli con `node companion/manuale/telefono.mjs` (Chrome headless,
   stesso progetto di prova: `manualDemoState` in `schermate.js`).
+- `ios/` — app per iPhone e iPad (SwiftUI, iOS 16+): un WKWebView che apre il
+  configuratore web pubblicato (`Site`, `-CamTagURL` per una copia locale) e gli dà
+  `navigator.bluetooth` (`bluetooth-polyfill.js`, iniettato prima della pagina) sopra
+  CoreBluetooth (`BleBridge.swift`; scelta del dispositivo in `DevicePicker`). Copre
+  solo la parte di Web Bluetooth che usa `bleSession`: se la pagina ne usa altra, va
+  aggiunta lì. File scaricati → foglio di condivisione, link esterni → Safari. Nessuna
+  copia della pagina nell'app. `.xcodeproj` generato da `project.yml` (`xcodegen`), nel
+  repo; il simulatore iOS non ha Bluetooth, le prove vere vanno fatte su un iPhone.
 - `data/lenses.json` — database lenti (schema in `data/README.md`), dati solo
   dalle schede dei costruttori, con la fonte per ogni lente. `mounts` = attacchi
   offerti (sigle in `MOUNTS`, uguali in `data/validate.py`). Mai modificarlo per
