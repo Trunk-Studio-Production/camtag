@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Icona dell'app: un X3 con una lens chart, barra del titolo nel verde del logo.
+     Si esporta con ios/icon/render.sh (Chrome senza finestra, 1024×1024, opaca). -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; src: url("../../companion/fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; width: 1024px; height: 1024px; background: #121212; overflow: hidden; }
+  svg { display: block; }
+  text { font-family: Inter; font-weight: 800; }
+</style>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#121212"/>
+  <!-- cornice dell'X3 -->
+  <rect x="232" y="128" width="560" height="768" rx="64" fill="#8a8983"/>
+  <!-- vetro e-paper -->
+  <rect x="272" y="168" width="480" height="600" rx="10" fill="#f4f3ee"/>
+  <!-- barra del titolo -->
+  <path d="M282 168h460a10 10 0 0 1 10 10v94H272v-94a10 10 0 0 1 10-10z" fill="#bbff00"/>
+  <text x="306" y="246" font-size="64" fill="#161a00" letter-spacing="5.1">CAMTAG</text>
+  <!-- righe della lens chart -->
+  <g fill="#111">
+    <text x="306" y="370" font-size="88">18</text>
+    <text x="306" y="490" font-size="88">35</text>
+    <text x="306" y="610" font-size="88">50</text>
+    <text x="306" y="730" font-size="88">85</text>
+    <rect x="530" y="318" width="72" height="44" rx="4"/>
+    <rect x="530" y="438" width="72" height="44" rx="4"/>
+    <rect x="530" y="558" width="72" height="44" rx="4"/>
+    <rect x="530" y="678" width="72" height="44" rx="4"/>
+    <rect x="630" y="318" width="92" height="44" rx="4"/>
+    <rect x="630" y="438" width="92" height="44" rx="4"/>
+    <rect x="630" y="558" width="92" height="44" rx="4"/>
+    <rect x="630" y="678" width="92" height="44" rx="4"/>
+    <rect x="296" y="392" width="432" height="8"/>
+    <rect x="296" y="512" width="432" height="8"/>
+    <rect x="296" y="632" width="432" height="8"/>
+  </g>
+  <!-- bilancieri in basso -->
+  <rect x="300" y="806" width="168" height="44" rx="22" fill="#5e5d58"/>
+  <rect x="556" y="806" width="168" height="44" rx="22" fill="#5e5d58"/>
+</svg>
