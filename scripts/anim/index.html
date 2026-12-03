@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CamTag animation</title>
+<style>
+  @font-face { font-family: Inter; src: url(../../companion/fonts/InterVariable.woff2) format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; background: #121212; color: #ecebe6; font: 14px Inter, sans-serif; }
+  canvas#out { display: block; width: 540px; height: 540px; }
+  iframe { position: absolute; left: -3000px; top: 0; width: 1400px; height: 900px; border: 0; }
+  #ui { padding: 8px; display: flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<canvas id="out" width="1080" height="1080"></canvas>
+<div id="ui"><select id="scene"></select><button id="play">Play</button><span id="info">loading…</span></div>
+<iframe id="cfg" src="../../companion/?sito"></iframe>
+<script>
+// Animazioni dell'X3 per il lancio. Le schermate vengono dal simulatore del configuratore
+// web (la specifica del firmware) e, dove il simulatore non arriva (ricezione Bluetooth,
+// fasce), dagli stessi disegni del firmware; l'X3 è disegnato come nel manuale.
+// renderFrame(n) disegna il fotogramma n: lo usa record.mjs per esportare il video.
+const FPS = 25, GAP = 0.5;  // GAP: pausa in più prima di ogni azione
+// Formati: quadrato (GitHub, feed) e 9:16 per i Reel, dove l'interfaccia di Instagram copre
+// il fondo e il lato destro: lì X3, logo e didascalia stanno nella zona libera al centro.
+const FORMATS = {
+  square: { w: 1080, h: 1080, layout: { solo: { cx: 540, cy: 492, s: 1.62 }, duo: { cx: 300, cy: 500, s: 1.22 }, below: { cx: 540, cy: 1560, s: 1.62 } },
+    phone: { cx: 790, cy: 500, h: 860 }, logo: { x: 40, y: 36, size: 30 }, caption: { y: 1028, size: 34, line: 44, max: 1000 }, intro: { y: 360, l1: 600, l2: 672 } },
+  vertical: { w: 1080, h: 1920, layout: { solo: { cx: 540, cy: 900, s: 2 }, duo: { cx: 262, cy: 900, s: 1.3 }, below: { cx: 540, cy: 2700, s: 2 } },
+    phone: { cx: 800, cy: 900, h: 1000 }, logo: { center: true, y: 280, size: 40 }, caption: { y: 1530, size: 42, line: 54, max: 860 }, intro: { y: 700, l1: 960, l2: 1036 } },
+};
+let F = FORMATS.square, W = F.w, H = F.h, LAYOUT = F.layout, PHONE = F.phone;
+const ACCENT = '#bbff00', ACCENT_INK = '#161a00', KEY = '#bdbcb5', BG = '#121212';
+const BODY = { w: 340, h: 521 }, SCREEN = { x: 32, y: 34, w: 277, h: 415 };
+const KEYS = {
+  P: { r: [244, -7, 46, 14], a: [292, -2], n: [1, 0] },  // etichetta a destra: sopra uscirebbe dal fotogramma
+  X: { r: [-7, 110, 14, 92], a: [-9, 156], n: [-1, 0] },
+  Y: { r: [333, 110, 14, 92], a: [349, 156], n: [1, 0] },
+  A: { r: [46, 479, 59, 20], a: [75, 501], n: [0, 1] },
+  B: { r: [105, 479, 59, 20], a: [134, 501], n: [0, 1] },
+  C: { r: [176, 479, 59, 20], a: [205, 501], n: [0, 1] },
+  D: { r: [235, 479, 59, 20], a: [264, 501], n: [0, 1] },
+};
+const BLE_NAME = 'CAMTAG-1A2B';
+const TURN_S = 0.5;  // come SIM_TURN_MS: il contenuto cambia verso a metà rotazione
+
+// Sceneggiature. Passi: at (s), key/long/label = tasto sull'X3 (il simulatore esegue la
+// pressione, salvo sim: false), screen = schermata disegnata qui (ble, banner, sim),
+// refresh = come aggiorna l'e-paper, caption, layout, phone (stato del telefono o
+// sequenza phoneSeq in phoneDur s), tap = tocco sul telefono, turn = giro fisico in gradi.
+const SCRIPT = {
+  // Apertura: logo e frase, poi l'X3 entra spento e si accende sulla lens chart.
+  // Finisce come comincia "lenschart": si possono montare di fila.
+  intro: { len: 11.5, start: 'lenschart', off: true, layout: 'below', prep: `state.cards.push(DEFAULTS.notes())`,
+    intro: { line1: 'This is CamTag.', line2: "Your camera's open source e-paper companion.", out: 4.6 }, steps: [
+    { at: 0 },
+    { at: 4.6, layout: 'solo' },
+    { at: 6.6, key: 'P', long: true, label: 'ON', refresh: 'full', caption: 'Hold power to turn it on' },
+    { at: 8.6, caption: 'Lens chart: focal length, T-stop, close focus' },
+  ] },
+  // Cinque stadi: c'è posto per mostrare un vetro che spinge avanti la diottria.
+  filters: { len: 17, start: 'filters', prep: `state.filters.stages = [null, 'c:Black Pro-Mist|1/4', null, null, null]`, steps: [
+    { at: 0, caption: 'Filters: ND, diopter and the mattebox stages' },
+    { at: 1.4, key: 'D', label: '+ND', caption: 'C | D step through the ND in your kit', refresh: 'fast' },
+    { at: 2.4, key: 'D', label: '+ND', refresh: 'fast' },
+    { at: 3.4, key: 'C', label: '−ND', refresh: 'fast' },
+    { at: 4.6, key: 'B', label: '+DIO', caption: 'A | B do the same for the diopter', refresh: 'fast' },
+    { at: 6.6, settle: true, caption: 'Stop for 2 s and the stages follow', refresh: 'half' },
+    { at: 8.4, key: 'A', long: true, label: 'HOLD', caption: 'Hold A to edit the mattebox', refresh: 'full' },
+    { at: 10.0, key: 'D', label: '+', caption: 'C | D change the glass', refresh: 'fast' },
+    { at: 11.3, key: 'B', label: '▼', caption: 'A | B move to the next stage', refresh: 'fast' },
+    { at: 12.5, key: 'D', label: '+', caption: 'A glass in front pushes the diopter forward', refresh: 'fast' },
+    { at: 14.2, key: 'X', label: 'DONE', caption: 'X or Y and the stages are saved', refresh: 'full' },
+  ] },
+  // Giro delle pagine: finisce dove comincia, con la stessa didascalia, così il loop non stacca.
+  lenschart: { len: 20, start: 'lenschart', prep: `state.cards.push(DEFAULTS.notes())`, steps: [
+    { at: 0, caption: 'Lens chart: focal length, T-stop, close focus' },
+    { at: 2.4, key: 'Y', label: 'NEXT', caption: 'Filters: ND, diopter and the mattebox', refresh: 'half' },
+    { at: 4.8, key: 'Y', label: 'NEXT', caption: 'The whole filter kit', refresh: 'half' },
+    { at: 7.2, key: 'Y', label: 'NEXT', caption: 'Crew, contacts, anything in a list', refresh: 'half' },
+    { at: 9.6, key: 'Y', label: 'NEXT', caption: 'Notes for the day', refresh: 'half' },
+    { at: 12.0, key: 'P', long: true, label: 'OFF', caption: 'Hold power to switch off: the label stays on screen', refresh: 'full' },
+    { at: 14.6, key: 'P', long: true, label: 'ON', caption: 'Hold power to turn it back on', refresh: 'full' },
+    { at: 17.4, key: 'Y', label: 'NEXT', caption: 'Lens chart: focal length, T-stop, close focus', refresh: 'half' },
+  ] },
+  // Invio dal telefono. Tempi accorciati: 900 KB vanno in circa 35 s, qui in 4.
+  bluetooth: { len: 17.5, start: 'lenschart', prep: `state.cards.push(DEFAULTS.notes())`, steps: [
+    { at: 0, caption: 'New cards? Send them from your phone' },
+    { at: 1.4, key: 'X', long: true, sim: false, label: 'HOLD', screen: { ble: 'WAITING', detail: 'OPEN CAMTAG ON YOUR PHONE' }, refresh: 'full', caption: 'Hold X: the X3 waits over Bluetooth' },
+    { at: 3.6, layout: 'duo', phone: 'idle', caption: 'Open the web configurator, tap Send cards' },
+    { at: 5.2, tap: true, phone: 'connect' },
+    { at: 6.0, screen: { ble: 'CONNECTED' }, refresh: 'fast', phoneSeq: 'send', phoneDur: 4, caption: 'Over Bluetooth, straight from the browser' },
+    { at: 8.0, screen: { ble: 'RECEIVED {} FILES', count: 0.5 }, refresh: 'fast' },
+    { at: 10.1, phone: 'save' },
+    { at: 10.9, phone: 'done', screen: { banner: 'CARDS UPDATED' }, refresh: 'full', caption: 'Done: the new cards are on the X3' },
+    { at: 12.4, screen: { sim: true }, refresh: 'fast' },
+    { at: 13.6, layout: 'solo', phone: null, caption: 'New cards? Send them from your phone' },
+  ] },
+  // Rotazione automatica e blocco: finisce in verticale, con la rotazione libera.
+  // Bloccata in orizzontale, girata in verticale resta di traverso; sbloccando va a posto.
+  rotation: { len: 15.5, start: 'lenschart', steps: [
+    { at: 0, caption: 'Turn it: the screen follows' },
+    { at: 1.6, turn: 90, refresh: 'full' },
+    { at: 3.6, key: 'Y', label: 'NEXT', refresh: 'half', caption: 'Every page, in both orientations' },
+    { at: 5.8, key: 'Y', long: true, label: 'LOCK', screen: { banner: 'ROTATION LOCKED' }, refresh: 'full', caption: 'Hold Y to lock the rotation' },
+    { at: 7.3, screen: { sim: true }, refresh: 'fast' },
+    { at: 8.2, turn: -90, refresh: 'none', caption: 'Locked: the screen stays as it was' },
+    { at: 10.4, key: 'Y', long: true, label: 'AUTO', screen: { banner: 'AUTO ROTATION' }, refresh: 'full', caption: 'Hold Y again: it follows you again' },
+    { at: 11.9, screen: { sim: true }, refresh: 'fast' },
+    { at: 12.8, key: 'X', label: 'BACK', refresh: 'half', caption: 'Turn it: the screen follows' },
+  ] },
+};
+
+const cfg = document.getElementById('cfg'), out = document.getElementById('out'), ctx = out.getContext('2d');
+let iw, scene, shots = [], phoneShots = [], layouts = [], turns = [], phoneInfo = null;
+const newC = (w = 528, h = 792) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const snap = () => { const c = newC(); c.getContext('2d').drawImage(iw.document.getElementById('simScreen'), 0, 0); return c; };
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+// Schermata di ricezione, come drawReceive nel firmware (in verticale).
+function bleScreen(status, detail) {
+  const c = newC(), x = c.getContext('2d'), w = 528, h = 792, mid = h / 2, T = (y, s, sc) => iw.tinyCentered(x, w, y, s, sc);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#000';
+  iw.strokeBox(x, 16, 16, w - 32, h - 32, 4);
+  T(mid - 150, 'BLUETOOTH', 5); T(mid - 60, BLE_NAME, 3); T(mid + 20, status, 3);
+  if (detail) T(mid + 80, detail, 2);
+  T(mid + 130, 'X OR Y TO EXIT', 2);
+  T(h - 100, `FIRMWARE ${iw.eval('FW_VERSION')}`, 2); T(h - 76, 'DEVELOPED BY IACOPO BOCCALARI', 2); T(h - 52, 'TRUNK STUDIO - TRUNKSTUDIO.IT', 2);
+  return c;
+}
+// Fascia in fondo al contenuto, come Canvas::banner nel firmware, nel verso del contenuto.
+function withBanner(img, text) {
+  const c = newC(), x = c.getContext('2d'), rot = iw.eval('simContentRot()'), land = rot % 180 === 90, cw = land ? 792 : 528, ch = land ? 528 : 792;
+  const sc = 3, bh = 7 * sc + 24;
+  x.drawImage(img, 0, 0);
+  x.translate(264, 396); x.rotate(-rot * Math.PI / 180); x.translate(-cw / 2, -ch / 2);
+  x.fillStyle = '#000'; x.fillRect(0, ch - bh, cw, bh);
+  iw.tinyText(x, Math.floor((cw - iw.tinyWidth(text, sc)) / 2), ch - bh + 12, text, sc, '#fff');
+  return c;
+}
+
+async function setup(name = 'filters', lang = 'en', fmt = 'square') {
+  F = FORMATS[fmt]; W = out.width = F.w; H = out.height = F.h; LAYOUT = F.layout; PHONE = F.phone;
+  out.style.height = `${540 * H / W}px`;
+  iw = cfg.contentWindow;
+  await document.fonts.load('600 30px Inter'); await document.fonts.load('700 30px Inter'); await document.fonts.load('800 30px Inter');
+  const ready = () => { try { return iw.eval('!!lensDb'); } catch { return false; } };
+  for (let i = 0; i < 200 && !ready(); i++) await new Promise(r => setTimeout(r, 100));
+  if (!ready()) throw new Error('configuratore web non caricato');
+  const src = SCRIPT[name];
+  scene = { ...src, len: src.len + GAP * (src.steps.length - 1), steps: src.steps.map((s, i) => ({ ...s, at: s.at + GAP * i })) };
+  const demo = await (await fetch('../../companion/manuale/schermate.js')).text();
+  iw.eval(`${demo}; state = manualDemoState('${lang}'); state.deviceLang = '${lang}'; ${src.prep || ''};
+    Object.assign(sim, { sig: '', i: 0, rot: 0, turn: 0, locked: false, off: false, keyLock: false, edit: null, msg: '' }); renderSim();
+    sim.i = Math.max(0, simPlan().findIndex(p => p.kind === '${src.start}')); sim.off = ${!!src.off}; renderSim(); true`);
+  if (scene.steps.some(s => s.phone || s.phoneSeq)) {
+    phoneInfo = await (await fetch(`phone/${lang}/states.json`)).json();
+    phoneInfo.img = {};
+    for (const s of phoneInfo.states) phoneInfo.img[s.name] = await loadImg(`phone/${lang}/${s.name}.png`);
+  }
+  // Ogni passo cambia lo stato una volta sola: il video è deterministico, i timer del
+  // simulatore (riordino, uscita dalla modifica) si spengono e il riordino è un passo.
+  const quiet = () => iw.eval('clearTimeout(simSettleTimer); clearTimeout(simEditTimer); clearTimeout(simTurnTimer); sim.msg = ""; true');
+  shots = [{ t: 0, img: snap() }]; phoneShots = [{ t: 0, img: null }]; layouts = [{ t: 0, l: src.layout || 'solo' }]; turns = [{ t: 0, from: 0, to: 0 }];
+  let rot = 0, files = phoneInfo?.files || 0;
+  for (const s of scene.steps) {
+    const ready = s.at + (s.key ? (s.long ? 0.8 : 0.22) : 0);
+    if (s.turn) {
+      turns.push({ t: s.at, from: rot, to: rot + s.turn }); rot += s.turn;
+      iw.eval(`sim.turn = ${rot}; sim.rot = ((sim.turn % 360) + 360) % 360; renderSim(); true`); quiet();
+      shots.push({ t: s.at + TURN_S / 2, img: snap(), refresh: s.refresh });
+    }
+    if (s.key && s.sim !== false) { iw.simPress(s.key, !!s.long); quiet(); }
+    if (s.settle) { iw.eval('simSettle(); renderSim(); true'); quiet(); }
+    if (s.screen?.ble) shots.push({ t: ready, img: bleScreen(s.screen.ble.replace('{}', Math.round(files * (s.screen.count || 0))), s.screen.detail), refresh: s.refresh });
+    else if (s.screen?.banner) shots.push({ t: ready, img: withBanner(snap(), s.screen.banner), refresh: s.refresh });
+    else if (s.screen?.sim || (s.key && s.sim !== false) || s.settle) shots.push({ t: ready, img: snap(), refresh: s.refresh });
+    if (s.layout) layouts.push({ t: s.at, l: s.layout });
+    if (s.phone !== undefined) phoneShots.push({ t: s.at + (s.tap ? 0.35 : 0), img: s.phone && phoneInfo.img[s.phone] });
+    if (s.phoneSeq) {
+      const seq = phoneInfo.states.filter(p => p.name.startsWith(s.phoneSeq + '-'));
+      seq.forEach((p, i) => phoneShots.push({ t: s.at + s.phoneDur * i / (seq.length - 1), img: phoneInfo.img[p.name] }));
+    }
+  }
+  document.getElementById('info').textContent = `${name}: ${Math.round(scene.len * FPS)} frames`;
+  return Math.round(scene.len * FPS);
+}
+
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const lerp = (a, b, k) => a + (b - a) * k;
+const at = (list, t) => { let k = 0; while (k + 1 < list.length && list[k + 1].t <= t) k++; return k; };
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+// Geometria dell'X3 al tempo t: centro, scala, angolo fisico.
+function geom(t) {
+  const k = at(layouts, t), cur = LAYOUT[layouts[k].l], prev = LAYOUT[(layouts[k - 1] || layouts[k]).l], e = ease((t - layouts[k].t) / 0.8);
+  const j = at(turns, t), tr = turns[j], a = lerp(tr.from, tr.to, ease((t - tr.t) / TURN_S));
+  return { cx: lerp(prev.cx, cur.cx, e), cy: lerp(prev.cy, cur.cy, e), s: lerp(prev.s, cur.s, e), a };
+}
+// Punto del corpo (coordinate del manuale) sul fotogramma.
+function toFrame(g, x, y) {
+  const th = g.a * Math.PI / 180, dx = (x - BODY.w / 2) * g.s, dy = (y - BODY.h / 2) * g.s;
+  return [g.cx + dx * Math.cos(th) - dy * Math.sin(th), g.cy + dx * Math.sin(th) + dy * Math.cos(th)];
+}
+
+// Schermo e-paper: il parziale lascia per un attimo l'ombra della pagina di prima,
+// il completo lampeggia in negativo come il pannello vero.
+function drawScreen(t) {
+  const k = at(shots, t), cur = shots[k], prev = shots[k - 1], dt = t - cur.t;
+  const x = SCREEN.x, y = SCREEN.y, w = SCREEN.w, h = SCREEN.h;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cur.img, x, y, w, h);
+  if (!prev || cur.refresh === 'none') return;
+  if (cur.refresh === 'fast' && dt < 0.16) {
+    ctx.globalAlpha = 0.45 * (1 - dt / 0.16); ctx.drawImage(prev.img, x, y, w, h); ctx.globalAlpha = 1;
+  } else if ((cur.refresh === 'full' || cur.refresh === 'half') && dt < 0.5) {
+    const steps = cur.refresh === 'full' ? ['inv', 'black', 'inv', 'new'] : ['inv', 'new'];
+    const s = steps[Math.min(steps.length - 1, Math.floor(dt / 0.5 * steps.length))];
+    if (s === 'black') { ctx.fillStyle = '#111'; ctx.fillRect(x, y, w, h); }
+    else if (s === 'inv') { ctx.save(); ctx.filter = 'invert(1)'; ctx.drawImage(cur.img, x, y, w, h); ctx.restore(); }
+  }
+}
+
+function keyState(t) {
+  // Tasto giù da at fino al rilascio (0,22 s, o 0,8 s se tenuto); poi l'etichetta sfuma.
+  const on = {};
+  for (const s of scene.steps) {
+    if (!s.key) continue;
+    const up = s.at + (s.long ? 0.8 : 0.22), fade = 0.6;
+    if (t >= s.at - 0.1 && t < up + fade) on[s.key] = { down: t >= s.at && t < up, a: ease((t - s.at + 0.1) / 0.1) * (1 - ease((t - up) / fade)), s, hold: s.long ? ease((t - s.at) / 0.8) : 0 };
+  }
+  return on;
+}
+function mix(c1, c2, a) { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), x = p(c1), y = p(c2); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * a)).join(',')})`; }
+
+function drawDevice(t) {
+  const on = keyState(t), g = geom(t);
+  ctx.save(); ctx.translate(g.cx, g.cy); ctx.rotate(g.a * Math.PI / 180); ctx.scale(g.s, g.s); ctx.translate(-BODY.w / 2, -BODY.h / 2);
+  const keyFill = k => on[k] ? (on[k].down ? ACCENT : mix(KEY, ACCENT, on[k].a)) : KEY;
+  for (const k of ['P', 'X', 'Y']) {
+    const [x, y, w, h] = KEYS[k].r, d = on[k]?.down ? 2 : 0;
+    if (on[k]) { ctx.shadowColor = ACCENT; ctx.shadowBlur = 14 * on[k].a; }
+    ctx.fillStyle = keyFill(k); rr(x + (k === 'X' ? d : k === 'Y' ? -d : 0), y + (k === 'P' ? d : 0), w, h, Math.min(w, h) / 2); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+  const gr = ctx.createLinearGradient(0, 0, BODY.w, BODY.h); gr.addColorStop(0, '#e2e1dc'); gr.addColorStop(1, '#c9c8c2');
+  ctx.fillStyle = gr; rr(0, 0, BODY.w, BODY.h, 26); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = 'rgba(240,239,234,.5)'; ctx.lineWidth = 2; rr(3, 3, BODY.w - 6, BODY.h - 6, 23); ctx.stroke();
+  ctx.fillStyle = '#bdbcb6'; rr(SCREEN.x - 4, SCREEN.y - 4, SCREEN.w + 8, SCREEN.h + 8, 3); ctx.fill();
+  drawScreen(t);
+  for (const [a, b, x] of [['A', 'B', 46], ['C', 'D', 176]]) {
+    ctx.save(); rr(x, 479, 118, 20, 10); ctx.clip();
+    for (const k of [a, b]) { const [kx, ky, kw, kh] = KEYS[k].r; ctx.fillStyle = keyFill(k); ctx.fillRect(kx, ky + (on[k]?.down ? 1.5 : 0), kw, kh); }
+    ctx.restore();
+    ctx.strokeStyle = '#c4c3bc'; ctx.lineWidth = 2; rr(x - 2, 477, 122, 24, 12); ctx.stroke();
+    ctx.strokeStyle = '#9e9d97'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 59, 481); ctx.lineTo(x + 59, 497); ctx.stroke();
+  }
+  ctx.restore();
+  for (const [k, o] of Object.entries(on)) badge(k, o, g);
+}
+
+// Etichetta del tasto premuto, fuori dalla scocca e sempre dritta, come nel manuale.
+function badge(k, o, g) {
+  const K = KEYS[k], [px, py] = toFrame(g, ...K.a), th = g.a * Math.PI / 180, gap = 18;
+  const nx = Math.round(K.n[0] * Math.cos(th) - K.n[1] * Math.sin(th)), ny = Math.round(K.n[0] * Math.sin(th) + K.n[1] * Math.cos(th));
+  ctx.save(); ctx.globalAlpha = o.a;
+  ctx.font = '700 30px Inter'; const text = o.s.label, w = Math.ceil(ctx.measureText(text).width) + 40, h = 54;
+  const x = nx < 0 ? px - gap - w : nx > 0 ? px + gap : px - w / 2, y = ny < 0 ? py - gap - h : ny > 0 ? py + gap : py - h / 2;
+  ctx.strokeStyle = ACCENT; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + nx * gap, py + ny * gap); ctx.stroke();
+  ctx.fillStyle = ACCENT; rr(x, y, w, h, h / 2); ctx.fill();
+  if (o.s.long && o.hold < 1) { ctx.fillStyle = 'rgba(22,26,0,.18)'; rr(x, y, w * o.hold, h, h / 2); ctx.fill(); }
+  ctx.fillStyle = ACCENT_INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+  ctx.restore();
+}
+
+// Telefono: entra da destra, esce a destra; schermo = catture di phone.mjs.
+function drawPhone(t) {
+  if (!phoneInfo) return;
+  const k = at(phoneShots, t), cur = phoneShots[k], prev = phoneShots[k - 1];
+  const inT = cur.img && !(prev?.img) ? cur.t : null, outT = !cur.img && prev?.img ? cur.t : null;
+  let off;  // 0 = al suo posto, 1 = fuori a destra
+  if (cur.img) off = inT !== null ? 1 - ease((t - inT) / 0.8) : 0;
+  else if (outT !== null && t - outT < 0.8) off = ease((t - outT) / 0.8);
+  else return;
+  const img = cur.img || prev.img, [sw, sh] = phoneInfo.size, h = PHONE.h, bez = 14, scrH = h - 2 * bez, scrW = scrH * sw / sh, w = scrW + 2 * bez;
+  const x = PHONE.cx - w / 2 + off * (W - PHONE.cx + w / 2 + 40), y = PHONE.cy - h / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
+  ctx.fillStyle = '#0a0a0a'; rr(x, y, w, h, 58); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#3a3a37'; ctx.lineWidth = 3; rr(x + 1.5, y + 1.5, w - 3, h - 3, 57); ctx.stroke();
+  ctx.save(); rr(x + bez, y + bez, scrW, scrH, 46); ctx.clip();
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, x + bez, y + bez, scrW, scrH);
+  // Tocco su "Invia le card": un cerchio che si allarga e sfuma.
+  const tap = scene.steps.find(s => s.tap && t >= s.at - 0.2 && t < s.at + 0.6);
+  if (tap) {
+    const p = phoneInfo.states.find(s => s.tap).tap, sx = x + bez + p.x * scrW / sw, sy = y + bez + p.y * scrH / sh, e = ease((t - tap.at + 0.2) / 0.8);
+    ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - e)})`; ctx.beginPath(); ctx.arc(sx, sy, 22 + 40 * e, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#0a0a0a'; rr(x + w / 2 - 50, y + bez + 10, 100, 28, 14); ctx.fill();  // isola in alto
+}
+
+function drawCaption(t) {
+  let cur = null; for (const s of scene.steps) if (s.caption && s.at <= t) cur = s;
+  if (!cur) return;
+  const a = cur.at ? ease((t - cur.at) / 0.3) : 1;  // la prima c'è già: il loop riparte uguale
+  const c = F.caption; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#ecebe6'; ctx.font = `600 ${c.size}px Inter`; ctx.textAlign = 'center';
+  // A capo se non entra, in righe il più possibile uguali.
+  const words = cur.caption.split(' '), lines = [];
+  if (ctx.measureText(cur.caption).width <= c.max) lines.push(cur.caption);
+  else { let best = 1, bd = 1e9; for (let i = 1; i < words.length; i++) { const d = Math.abs(ctx.measureText(words.slice(0, i).join(' ')).width - ctx.measureText(words.slice(i).join(' ')).width); if (d < bd) { bd = d; best = i; } } lines.push(words.slice(0, best).join(' '), words.slice(best).join(' ')); }
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, c.y + i * c.line + (1 - a) * 8)); ctx.restore();
+}
+
+// Logo CAMTAG: Inter 800, spaziatura 0,08 em, la T nel verde. x, y = angolo in alto a sinistra.
+function drawLogo(x = F.logo.center ? (W - logoWidth(F.logo.size)) / 2 : F.logo.x, y = F.logo.y, size = F.logo.size, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 ${size}px Inter`; ctx.letterSpacing = `${size * 0.08}px`; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#ecebe6'; ctx.fillText('CAM', x, y); const w = ctx.measureText('CAM').width;
+  ctx.fillStyle = ACCENT; ctx.fillText('T', x + w, y); const w2 = ctx.measureText('T').width;
+  ctx.fillStyle = '#ecebe6'; ctx.fillText('AG', x + w + w2, y); ctx.restore();
+}
+function logoWidth(size) { ctx.save(); ctx.font = `800 ${size}px Inter`; ctx.letterSpacing = `${size * 0.08}px`; const w = ctx.measureText('CAMTAG').width; ctx.restore(); return w; }
+
+// Apertura: il logo compare grande, poi le due frasi; tutto sfuma e il logo va al suo posto.
+function drawIntro(t) {
+  const o = scene.intro, out = o.out + GAP, big = 120, mv = ease((t - out) / 0.9);
+  const L = F.logo, size = lerp(big, L.size, mv), bx = (W - logoWidth(big)) / 2, by = F.intro.y;
+  const lx = L.center ? (W - logoWidth(L.size)) / 2 : L.x;
+  drawLogo(lerp(bx, lx, mv), lerp(by, L.y, mv), size, ease(t / 0.8));
+  const line = (txt, y, from, font, color) => {
+    const a = ease((t - from) / 0.6) * (1 - ease((t - out) / 0.4));
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.fillText(txt, W / 2, y + (1 - ease((t - from) / 0.6)) * 12); ctx.restore();
+  };
+  line(o.line1, F.intro.l1, 1.2, '700 56px Inter', '#ecebe6');
+  line(o.line2, F.intro.l2, 2.2, '500 40px Inter', '#9a9993');
+}
+
+function renderFrame(n) {
+  const t = n / FPS;
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  const v = ctx.createRadialGradient(W / 2, H * 0.45, 100, W / 2, H * 0.45, W * 0.75);
+  v.addColorStop(0, '#1f1f1d'); v.addColorStop(1, BG); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  if (scene.intro) drawIntro(t); else drawLogo();
+  drawDevice(t); drawPhone(t); drawCaption(t);
+  return out.toDataURL('image/png');
+}
+
+// Anteprima nel browser; ?rec: lo avvia record.mjs con la scena e la lingua che vuole.
+let total = 0;
+const pick = document.getElementById('scene');
+for (const k of Object.keys(SCRIPT)) pick.append(new Option(k, k));
+pick.onchange = () => setup(pick.value).then(n => { total = n; renderFrame(0); });
+if (!location.search.includes('rec')) pick.onchange();
+document.getElementById('play').onclick = () => { const t0 = performance.now(); const loop = () => { const n = Math.floor((performance.now() - t0) / 1000 * FPS); if (n < total) { renderFrame(n); requestAnimationFrame(loop); } }; loop(); };
+</script>
+</body>
+</html>

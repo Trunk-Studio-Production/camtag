@@ -1,0 +1,92 @@
+{
+ "size": [
+  390,
+  844
+ ],
+ "files": 89,
+ "states": [
+  {
+   "name": "idle",
+   "tap": {
+    "x": 195,
+    "y": 348.015625,
+    "w": 318,
+    "h": 40
+   }
+  },
+  {
+   "name": "connect"
+  },
+  {
+   "name": "send-00",
+   "file": 1,
+   "of": 89
+  },
+  {
+   "name": "send-01",
+   "file": 2,
+   "of": 89
+  },
+  {
+   "name": "send-02",
+   "file": 4,
+   "of": 89
+  },
+  {
+   "name": "send-03",
+   "file": 10,
+   "of": 89
+  },
+  {
+   "name": "send-04",
+   "file": 38,
+   "of": 89
+  },
+  {
+   "name": "send-05",
+   "file": 49,
+   "of": 89
+  },
+  {
+   "name": "send-06",
+   "file": 72,
+   "of": 89
+  },
+  {
+   "name": "send-07",
+   "file": 80,
+   "of": 89
+  },
+  {
+   "name": "send-08",
+   "file": 82,
+   "of": 89
+  },
+  {
+   "name": "send-09",
+   "file": 83,
+   "of": 89
+  },
+  {
+   "name": "send-10",
+   "file": 85,
+   "of": 89
+  },
+  {
+   "name": "send-11",
+   "file": 86,
+   "of": 89
+  },
+  {
+   "name": "send-12",
+   "file": 89,
+   "of": 89
+  },
+  {
+   "name": "save"
+  },
+  {
+   "name": "done"
+  }
+ ]
+}
