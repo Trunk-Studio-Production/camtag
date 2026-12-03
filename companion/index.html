@@ -3341,7 +3341,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.6.1';
+const FW_VERSION = '0.7.0';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';
@@ -3417,12 +3417,12 @@ const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform 
 // Browser per iPhone e iPad con Web Bluetooth (anche nel manuale e nel README).
 const IOS_BLE_APPS = [['BLE Link', 'https://apps.apple.com/app/id6468414672'], ['Bluefy', 'https://apps.apple.com/app/id1492822055']];
 function bleSupportNote() {
+  // Se c'è navigator.bluetooth va bene anche su http: l'app iOS lo dà anche a una
+  // copia locale del configuratore web (-CamTagURL http://<Mac>:8766/companion/).
+  if (navigator.bluetooth) return '';
   if (!window.isSecureContext) return t('Serve una pagina in HTTPS (o localhost): il Bluetooth dal browser non funziona su http.');
-  if (!navigator.bluetooth) {
-    return t(IOS ? 'Safari e gli altri browser di iPhone non hanno il Bluetooth per le pagine web. Apri questa pagina in un browser con Web Bluetooth, per esempio BLE Link o Bluefy.'
-      : 'Questo browser non ha il Bluetooth per le pagine web. Usa Chrome, Edge o Brave (su Android, Mac, Windows o Linux; in Brave va acceso in brave://flags, "Web Bluetooth API").');
-  }
-  return '';
+  return t(IOS ? 'Safari e gli altri browser di iPhone non hanno il Bluetooth per le pagine web. Apri questa pagina in un browser con Web Bluetooth, per esempio BLE Link o Bluefy.'
+    : 'Questo browser non ha il Bluetooth per le pagine web. Usa Chrome, Edge o Brave (su Android, Mac, Windows o Linux; in Brave va acceso in brave://flags, "Web Bluetooth API").');
 }
 
 let bleRun = null;  // trasferimento in corso: { cancel() }

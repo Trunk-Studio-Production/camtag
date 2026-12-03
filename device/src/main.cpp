@@ -61,6 +61,9 @@
 #include "Battery.h"
 #include "BleUpload.h"
 #include "Canvas.h"
+#include "Arcade.h"
+#include "Dolly.h"
+#include "Magliner.h"
 #include "Filters.h"
 #include "Lang.h"
 #include "Logo.h"
@@ -1417,6 +1420,176 @@ void loopReceive() {
   if (millis() - lastActivityMs > RECEIVE_IDLE_MS) exitReceive();
 }
 
+
+// --- Giochi nascosti (Arcade.h, Dolly.h, Magliner.h) --------------------------------
+// Si aprono dalla schermata Bluetooth: A B C D in fila la Carrellata, D C B A Magliner
+// Madness. Il pannello resta acceso durante la partita (aggiornamenti veloci più
+// rapidi); ogni tanto un mezzo refresh toglie le ombre. Per le prove: Y cambia la
+// durata del passo, e in alto si leggono passo, tempo vero tra due passi e durata
+// dell'ultimo aggiornamento. Senza tocchi per ARCADE_IDLE_MS si esce da soli (anche
+// dalla schermata di fine): una partita dimenticata non deve consumare la batteria.
+enum ArcadeGame : uint8_t { kNoGame = 0, kDolly, kMagliner };
+constexpr uint16_t kArcadeStepMs[] = {600, 450, 350, 280, 220, 170, 130};
+constexpr int DOLLY_HALF_EVERY = 60;     // la Carrellata cambia poche caselle per passo
+constexpr int MAGLINER_HALF_EVERY = 20;  // Magliner sposta tutto: più ombre
+constexpr uint32_t ARCADE_IDLE_MS = 30000;
+dolly::Game dollyGame;
+magliner::Game maglGame;
+ArcadeGame arcadeGame = kNoGame;
+uint8_t seqDolly = 0, seqMagl = 0;  // tasti delle due sequenze già arrivati
+uint8_t arcadeSpeed = 1;            // indice in kArcadeStepMs
+uint16_t arcadeRecord = 0;          // in NVS "dollyRec" / "maglRec"
+uint32_t arcadeNextMs = 0;
+uint32_t arcadeEpdMs = 0;           // durata dell'ultimo aggiornamento
+uint32_t arcadeGapMs = 0;           // tempo vero tra gli ultimi due passi
+uint32_t arcadeLastStepMs = 0;
+int arcadeSinceHalf = 0;
+
+bool arcadeOn() { return arcadeGame != kNoGame; }
+const char* arcadeRecKey() { return arcadeGame == kDolly ? "dollyRec" : "maglRec"; }
+bool arcadeOver() { return arcadeGame == kDolly ? dollyGame.over : maglGame.over; }
+uint16_t arcadeMeters() { return arcadeGame == kDolly ? dollyGame.meters : maglGame.meters; }
+
+void arcadeTop(Canvas& c) {
+  char info[48];
+  snprintf(info, sizeof(info), "PASSO %u MS - REALE %lu - EPD %lu", kArcadeStepMs[arcadeSpeed],
+           static_cast<unsigned long>(arcadeGapMs), static_cast<unsigned long>(arcadeEpdMs));
+  arcade::drawTop(c, arcadeMeters(), arcadeRecord, tr(arcadeGame == kDolly ? lang::DollyTitle : lang::MaglTitle), info);
+}
+
+void arcadeRefresh(bool half) {
+  wakeDisplay();
+  const uint32_t t0 = millis();
+  display->displayBuffer(half ? EInkDisplay::HALF_REFRESH : EInkDisplay::FAST_REFRESH, false);
+  arcadeEpdMs = millis() - t0;
+  lastPresentMs = millis();
+  displayFresh = false;
+  screenUpdates++;
+  fastShadow = !half;
+  LOGF("[gioco] %s %lu ms\n", half ? "mezzo" : "veloce", static_cast<unsigned long>(arcadeEpdMs));
+}
+
+void arcadeStart(ArcadeGame which) {
+  arcadeGame = which;
+  seqDolly = seqMagl = 0;
+  arcadeRecord = prefs.getUShort(arcadeRecKey(), 0);
+  lastKeyMs = millis();
+  Canvas c = canvas(rotation);
+  c.clear();
+  if (arcadeGame == kDolly) {
+    dolly::start(dollyGame, c, esp_random());
+    dolly::drawAll(c, dollyGame);
+  } else {
+    magliner::start(maglGame, c, esp_random());
+    magliner::draw(c, maglGame);
+  }
+  arcadeTop(c);
+  present(true);
+  arcadeSinceHalf = 0;
+  arcadeLastStepMs = 0;
+  arcadeNextMs = millis() + 1000;  // un attimo per guardare prima di partire
+  LOGF("[gioco] partenza %u\n", arcadeGame);
+}
+
+void arcadeExit() {
+  arcadeGame = kNoGame;
+  lastActivityMs = lastKeyMs = millis();
+  showCurrentOrEmpty();
+}
+
+void arcadeKey(char k) {
+  if (k == 'X') {
+    arcadeExit();
+    return;
+  }
+  if (arcadeOver()) {
+    if (k >= 'A' && k <= 'D') arcadeStart(arcadeGame);
+    return;
+  }
+  if (k == 'Y') {
+    arcadeSpeed = (arcadeSpeed + 1) % (sizeof(kArcadeStepMs) / sizeof(kArcadeStepMs[0]));
+    return;
+  }
+  // Bilanciere a sinistra per chi guarda: sinistra; quello a destra: destra.
+  const uint8_t q = kQuarterTurns[rotation];
+  const bool abLeft = q == 0 || q == 1;
+  const int dir = (k == 'A' || k == 'B') == abLeft ? -1 : 1;
+  const bool roomBeforeStep = static_cast<int32_t>(arcadeNextMs - millis()) > static_cast<int32_t>(arcadeEpdMs);
+  Canvas c = canvas(rotation);
+  if (arcadeGame == kDolly) {
+    // Il pezzo in testa gira subito, se c'è tempo prima del passo.
+    if (!dolly::press(dollyGame, dir) || !roomBeforeStep) return;
+    dolly::drawCell(c, dollyGame, dollyGame.at(0).cell);
+  } else {
+    if (!magliner::move(maglGame, dir)) return;
+    magliner::draw(c, maglGame);
+    if (maglGame.over) {
+      arcadeNextMs = millis();  // la schermata di fine la disegna il passo
+      return;
+    }
+  }
+  arcadeTop(c);
+  arcadeRefresh(false);
+}
+
+void arcadeEnd(Canvas& c) {
+  if (arcadeMeters() > arcadeRecord) {
+    arcadeRecord = arcadeMeters();
+    prefs.putUShort(arcadeRecKey(), arcadeRecord);
+  }
+  arcade::drawEnd(c, tr(arcadeGame == kDolly ? lang::DollyCut : lang::MaglCrash), arcadeMeters(), arcadeRecord,
+                  tr(lang::ArcadeRecord), tr(lang::ArcadeAgain));
+  arcadeTop(c);
+  present(true);
+  LOGF("[gioco] fine a %u m\n", arcadeMeters());
+}
+
+void arcadeLoop() {
+  if (millis() - lastKeyMs > ARCADE_IDLE_MS) {
+    LOGF("[gioco] nessun tasto da %lu s: esco\n", static_cast<unsigned long>(ARCADE_IDLE_MS / 1000));
+    arcadeExit();
+    return;
+  }
+  if (static_cast<int32_t>(millis() - arcadeNextMs) < 0) return;
+  static bool endShown = false;
+  if (arcadeOver()) {
+    // Fine arrivata con un tasto (Magliner sbatte di lato): la schermata una volta.
+    if (!endShown) {
+      Canvas c = canvas(rotation);
+      arcadeEnd(c);
+      endShown = true;
+    }
+    return;
+  }
+  endShown = false;
+  const uint32_t now = millis();
+  arcadeGapMs = arcadeLastStepMs ? now - arcadeLastStepMs : 0;
+  arcadeLastStepMs = now;
+  Canvas c = canvas(rotation);
+  if (arcadeGame == kDolly) {
+    int dirty[6], n = 0;
+    dolly::step(dollyGame, esp_random(), dirty, n);
+    if (!dollyGame.over)
+      for (int i = 0; i < n; i++) dolly::drawCell(c, dollyGame, dirty[i]);
+  } else {
+    magliner::step(maglGame);
+    if (!maglGame.over) magliner::draw(c, maglGame);
+  }
+  if (arcadeOver()) {
+    if (arcadeGame == kMagliner) magliner::draw(c, maglGame);  // dove ha sbattuto, sotto il riquadro
+    arcadeEnd(c);
+    endShown = true;
+    return;
+  }
+  arcadeTop(c);
+  const bool half = ++arcadeSinceHalf >= (arcadeGame == kDolly ? DOLLY_HALF_EVERY : MAGLINER_HALF_EVERY);
+  if (half) arcadeSinceHalf = 0;
+  arcadeRefresh(half);
+  arcadeNextMs = now + kArcadeStepMs[arcadeSpeed];
+  if (static_cast<int32_t>(millis() - arcadeNextMs) > 0) arcadeNextMs = millis();
+  LOGF("[gioco] passo %lu ms\n", static_cast<unsigned long>(arcadeGapMs));
+}
+
 // --- Batteria e registro dei consumi ---------------------------------------------
 battery::Counters counters() {
   const uint64_t upUs = static_cast<uint64_t>(esp_timer_get_time());
@@ -1688,7 +1861,7 @@ bool canRest() {
     return false;
   }
   usbLost = true;
-  return !receiving && fltSel < 0 && !fltSettleAt && !bannerUntilMs && !pendingSinceMs && !gaugePending &&
+  return !receiving && !arcadeOn() && fltSel < 0 && !fltSettleAt && !bannerUntilMs && !pendingSinceMs && !gaugePending &&
          !powerDownAt && !usbPending && uxQueueMessagesWaiting(keyQueue) == 0 && now - lastActivityMs > AWAKE_MS &&
          static_cast<int32_t>(now - awakeUntilMs) >= 0 && now - usbHostMs > USB_GONE_MS;
 }
@@ -2201,10 +2374,20 @@ void longPress(char k) {
 
 void shortPress(char k) {
   if (receiving) {
-    if (bleupload::firmwareAsking())
+    if (bleupload::firmwareAsking()) {
       answerFirmware(k >= 'A' && k <= 'D', nullptr);
-    else if (k == 'X' || k == 'Y')
+    } else if (k == 'X' || k == 'Y') {
       exitReceive();
+    } else if (!bleupload::transferring()) {
+      // A B C D in fila: la Carrellata; D C B A: Magliner Madness.
+      seqDolly = k == "ABCD"[seqDolly] ? seqDolly + 1 : (k == 'A' ? 1 : 0);
+      seqMagl = k == "DCBA"[seqMagl] ? seqMagl + 1 : (k == 'D' ? 1 : 0);
+      if (seqDolly == 4 || seqMagl == 4) {
+        bleupload::stop();
+        receiving = false;
+        arcadeStart(seqDolly == 4 ? kDolly : kMagliner);
+      }
+    }
     return;
   }
   if (cards.empty()) return;
@@ -2230,6 +2413,12 @@ void handleKeys() {
   while (xQueueReceive(keyQueue, &ev, 0) == pdTRUE) {
     if (keysLocked) {
       keyHeld = 0;
+      continue;
+    }
+    if (arcadeOn()) {  // in partita i tasti contano appena premuti
+      keyHeld = 0;
+      lastActivityMs = lastKeyMs = millis();
+      if (ev.down) arcadeKey(keyName(ev.btn));
       continue;
     }
     lastActivityMs = millis();
@@ -2280,7 +2469,7 @@ void readPower() {
 // Power breve: blocca o sblocca i tasti. Il lucchetto compare con un aggiornamento
 // veloce e sparisce con un mezzo refresh, che non lascia ombra.
 void toggleKeyLock() {
-  if (receiving || choosingLang || cards.empty()) return;
+  if (receiving || choosingLang || arcadeOn() || cards.empty()) return;
   keysLocked = !keysLocked;
   LOGF("[camtag] tasti %s\n", keysLocked ? "bloccati" : "liberi");
   prefs.putBool("keylock", keysLocked);
@@ -2330,6 +2519,8 @@ void serialCommands() {
       battery::dump(Serial);
     } else if (!strcmp(cmd, "batt!")) {
       LOGF("[b] %s\n", battery::erase() ? "cancellato" : "errore");
+    } else if (!strcmp(cmd, "dolly") || !strcmp(cmd, "magliner")) {
+      if (!arcadeOn() && !receiving) arcadeStart(cmd[0] == 'd' ? kDolly : kMagliner);
     } else if (!strncmp(cmd, "blank=", 6)) {
       const uint32_t secs = strtoul(cmd + 6, nullptr, 10);
       if (secs)
@@ -2350,6 +2541,11 @@ void loop() {
 #ifdef CAMTAG_DEBUG
   serialCommands();
 #endif
+  if (arcadeOn()) {
+    arcadeLoop();
+    delay(2);
+    return;
+  }
   if (!displayAsleep && fltSel < 0 && !fltSettleAt && millis() - lastPresentMs >= DISPLAY_SLEEP_MS) sleepDisplay();
   // La capacità vera della batteria nel gauge, che torna al valore di fabbrica quando
   // resta senza alimentazione: un passo per giro, circa 8 s in tutto.

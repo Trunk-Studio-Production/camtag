@@ -36,6 +36,13 @@ costruttori di lenti e filtri nei dati vanno bene.
   con riposo e spento (`rest`, `powerOff`). `Battery.cpp` legge il fuel gauge e
   scrive il registro dei consumi (`/camtag-batteria.csv`, specifica in `docs/batteria.md`).
   Problemi aperti dello schermo: `docs/schermo.md`.
+  Giochi nascosti (dalla 0.7.0), dalla schermata Bluetooth: A B C D in fila la
+  Carrellata (`Dolly.cpp`: dolly sulla seconda casella, in testa il binario appena
+  posato), D C B A Magliner Madness (`Magliner.cpp`: tre corsie, ostacoli che
+  scendono); parti comuni in `Arcade.cpp`, tempi e tasti in `main.cpp` (`arcade*`).
+  Pannello acceso durante la partita, uscita da soli dopo 30 s senza tasti: fuori
+  dal gioco i consumi non devono cambiare. Per ora mostrano in alto passo e durata
+  degli aggiornamenti e Y cambia la velocità (prove). Il simulatore non li ha.
 - `companion/index.html` — configuratore web a file singolo: lens chart e filtri
   generati in automatico più schede manuali (lista, note, lente singola, immagine: tipo interno `patch`);
   esporta uno zip di BMP 1 bit o manda gli stessi file all'X3 via Web Bluetooth
@@ -127,6 +134,10 @@ costruttori di lenti e filtri nei dati vanno bene.
   "Prima installazione" (Web Serial, solo da computer). Nessuna
   copia della pagina nell'app. `.xcodeproj` generato da `project.yml` (`xcodegen`), nel
   repo; il simulatore iOS non ha Bluetooth, le prove vere vanno fatte su un iPhone.
+  Per provare una copia locale sull'iPhone (http va bene: il Bluetooth lo dà l'app):
+  `xcrun devicectl device process launch --terminate-existing --device <id>
+  it.trunkstudio.camtag -CamTagURL "http://<IP del Mac>:8766/companion/?v=$(date +%s)"`
+  (il `?v=` evita la pagina in cache).
   TestFlight: su App Store Connect è "CamTag – Camera Badge" (il nome CamTag è preso;
   sull'iPhone resta CamTag), gruppo interno "Trunk" con distribuzione automatica. A ogni
   build si alza `CURRENT_PROJECT_VERSION` in `project.yml`; `xcodebuild -exportArchive`

@@ -50,6 +50,12 @@ enum Str : uint8_t {
   ErrFwBattery,
   ErrFwFlash,
   ErrFwImage,
+  DollyTitle,
+  DollyCut,
+  MaglTitle,
+  MaglCrash,
+  ArcadeRecord,  // formato printf con %u: metri
+  ArcadeAgain,
   kStrCount
 };
 
@@ -94,6 +100,12 @@ constexpr const char* kText[kStrCount][kCount] = {
     {"BATTERY LOW - CHARGE IT", "BATTERIA BASSA - CARICALA"},
     {"FLASH WRITE FAILED", "SCRITTURA DELLA FLASH FALLITA"},
     {"INVALID FIRMWARE", "FIRMWARE NON VALIDO"},
+    {"TRACKING SHOT", "CARRELLATA"},
+    {"CUT!", "CUT!"},
+    {"MAGLINER MADNESS", "MAGLINER MADNESS"},
+    {"LOAD SPILLED!", "TUTTO PER TERRA!"},
+    {"RECORD %u M", "RECORD %u M"},
+    {"A-D: AGAIN - X: EXIT", "A-D: ANCORA - X: ESCI"},
 };
 
 // Lingua in uso: inglese finché non se ne sceglie un'altra.
