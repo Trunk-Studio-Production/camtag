@@ -2,7 +2,8 @@ import SwiftUI
 
 // App per iPhone e iPad: apre il configuratore web pubblicato e gli dà il Bluetooth
 // che Safari non ha (BleBridge + bluetooth-polyfill.js). Le card, il simulatore e il
-// protocollo restano quelli della pagina: l'app non ne ha una copia sua.
+// protocollo restano quelli della pagina; l'app ne tiene una copia per usarla offline,
+// aggiornata dal sito quando c'è la rete (SiteStore).
 @main
 struct CamTagApp: App {
     var body: some Scene {
@@ -20,14 +21,16 @@ enum Lang {
     static func tr(_ it: String, _ en: String) -> String { current == "it" ? it : en }
 }
 
-// Indirizzo del configuratore web. Per provarne una copia locale (dal simulatore il
-// Mac è localhost): argomento di avvio `-CamTagURL http://localhost:8766/companion/`.
+// Da dove viene il configuratore web. Di norma la copia dell'app (SiteStore), presa
+// dal sito pubblicato. Argomenti di avvio per le prove (dal simulatore il Mac è localhost):
+//   -CamTagURL http://localhost:8766/companion/   apre quell'indirizzo dalla rete, senza
+//     copia: per lavorare sulla pagina e vedere subito le modifiche.
+//   -CamTagSource http://localhost:8767/          prende la copia da lì invece che dal
+//     sito: un sito fatto con scripts/build-site.sh, per provare gli aggiornamenti.
 enum Site {
     static let published = URL(string: "https://trunk-studio-production.github.io/camtag/")!
-    static var url: URL {
-        if let s = UserDefaults.standard.string(forKey: "CamTagURL"), let u = URL(string: s) { return u }
-        return published
-    }
+    static var direct: URL? { UserDefaults.standard.string(forKey: "CamTagURL").flatMap(URL.init(string:)) }
+    static var source: URL { UserDefaults.standard.string(forKey: "CamTagSource").flatMap(URL.init(string:)) ?? published }
 }
 
 struct ContentView: View {

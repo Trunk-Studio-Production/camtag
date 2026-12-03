@@ -1,16 +1,13 @@
 # Pubblica il configuratore web su GitHub Pages a ogni push su main.
-# Il contenuto di companion/ va nella radice del sito e data/ in data/ (nel repo
-# la pagina legge ../data/*.json, qui data/*.json), più il firmware compilato
-# dallo stesso commit in firmware/camtag.bin, che il configuratore web manda
-# all'X3 con "Aggiorna firmware", e l'immagine completa in
-# firmware/camtag-factory.bin per la prima installazione via USB (install/).
-# I vecchi indirizzi sotto companion/ rimandano ai nuovi.
+# Il sito lo prepara scripts/build-site.sh (companion/ nella radice, data/, il
+# firmware compilato dallo stesso commit, manifest.json per l'app iOS, rimandi
+# dai vecchi indirizzi sotto companion/).
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: [companion/**, data/**, device/**, third_party/**, .github/workflows/pages.yml]
+    paths: [companion/**, data/**, device/**, third_party/**, scripts/build-site.sh, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -69,40 +66,10 @@ jobs:
           # L'immagine completa (bootloader + partizioni + firmware) per install/
           fac=$(grep -ao 'CAMTAG_FW=[0-9A-Za-z.-]*' device/.pio/build/x3/firmware.factory.bin | head -1 | cut -d= -f2)
           test "$fac" = "$web"
+      # Pagina, dati, firmware, build.txt, manifest.json (copia offline dell'app
+      # iOS) e rimandi dai vecchi indirizzi: tutto in scripts/build-site.sh.
       - name: Prepara il sito
-        run: |
-          mkdir -p _site/firmware
-          cp -R companion/. _site/
-          cp -R data _site/
-          cp device/.pio/build/x3/firmware.bin _site/firmware/camtag.bin
-          cp device/.pio/build/x3/firmware.factory.bin _site/firmware/camtag-factory.bin
-          # Il commit nella pagina (BUILD) e in build.txt, che la pagina rilegge senza
-          # cache per sapere se ne esiste una più nuova; i18n.js con lo stesso ?v.
-          # I dati stanno accanto alla pagina, non più un livello sopra.
-          sha=${GITHUB_SHA::7}
-          sed -i "s/__BUILD__/$sha/; s/src=\"i18n.js\"/src=\"i18n.js?v=$sha\"/; s#\`\.\./data/#\`data/#g" _site/index.html
-          grep -q "const BUILD = '$sha'" _site/index.html
-          if grep -q '`\.\./data/' _site/index.html; then exit 1; fi
-          echo "$sha" > _site/build.txt
-          # Vecchi indirizzi (fino a novembre 2026 il sito stava sotto companion/):
-          # rimandano allo stesso posto un livello sopra, con ?… e #… intatti.
-          # build.txt anche lì: una pagina vecchia rimasta aperta (Bluefy) vede la
-          # versione nuova, si ricarica e passa dal rimando.
-          mkdir -p _site/companion && cp _site/build.txt _site/companion/build.txt
-          for d in "" manual/ manuale/ install/; do
-            mkdir -p "_site/companion/$d"
-            up=$(echo "companion/$d" | sed 's#[^/]*/#../#g')
-            cat > "_site/companion/${d}index.html" <<HTML
-          <!doctype html>
-          <meta charset="utf-8">
-          <title>CamTag</title>
-          <link rel="canonical" href="${up}${d}">
-          <script>location.replace('${up}${d}' + location.search + location.hash)</script>
-          <noscript><meta http-equiv="refresh" content="0; url=${up}${d}"></noscript>
-          <a href="${up}${d}">CamTag</a>
-          HTML
-          done
-          touch _site/.nojekyll
+        run: scripts/build-site.sh _site "${GITHUB_SHA::7}" device/.pio/build/x3/firmware.bin device/.pio/build/x3/firmware.factory.bin
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -359,10 +359,15 @@ per non scambiarla con il sito pubblicato.
 dà il Bluetooth che Safari non ha (CoreBluetooth dietro un `navigator.bluetooth`
 scritto per la pagina, `ios/CamTag/bluetooth-polyfill.js`). Card, simulatore e
 protocollo sono quelli della pagina, quindi l'app non va ripubblicata quando
-cambia il configuratore. Apri `ios/CamTag.xcodeproj` in Xcode, scegli la tua
+cambia il configuratore. L'app ne tiene una copia e funziona anche senza rete:
+con la rete scarica i file cambiati (elencati con la loro impronta in
+`manifest.json`, scritto da `scripts/build-site.sh`) e la pagina propone di
+ricaricare. Apri `ios/CamTag.xcodeproj` in Xcode, scegli la tua
 squadra in Signing & Capabilities e avviala su un iPhone (il simulatore di iOS
 non ha il Bluetooth). Per provare una copia locale del configuratore aggiungi
-l'argomento di avvio `-CamTagURL http://localhost:8766/companion/`. Il progetto
+l'argomento di avvio `-CamTagURL http://localhost:8766/companion/` (apre la pagina
+dalla rete, senza copia); per provare gli aggiornamenti della copia, servi un sito
+fatto con `scripts/build-site.sh` e usa `-CamTagSource http://localhost:<porta>/`. Il progetto
 si genera da `ios/project.yml` con `xcodegen`.
 
 ### Firmware

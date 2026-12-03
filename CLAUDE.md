@@ -46,15 +46,16 @@ costruttori di lenti e filtri nei dati vanno bene.
 - `companion/index.html` — configuratore web a file singolo: lens chart e filtri
   generati in automatico più schede manuali (lista, note, lente singola, immagine: tipo interno `patch`);
   esporta uno zip di BMP 1 bit o manda gli stessi file all'X3 via Web Bluetooth
-  (`bleSend`; `bleGet` riprende il progetto dall'X3). Dipendenze esterne: JSZip da cdnjs (i font
-  Inter sono nel repo). `i18n.js` ha il dizionario italiano→inglese (`I18N_EN`,
+  (`bleSend`; `bleGet` riprende il progetto dall'X3). Niente dipendenze esterne: JSZip
+  3.10.1 e i font Inter sono nel repo (l'app iOS la usa offline). `i18n.js` ha il dizionario italiano→inglese (`I18N_EN`,
   chiave = frase italiana del sorgente): `h()` traduce da sé testi e attributi che
   sono una chiave esatta, le frasi con valori passano da `t('… {} …', x)`, le
   scritte sulle card da `tc()`; `?i18n=check` segnala in console le chiavi
   mancanti. Legge
   `../data/*.json`, quindi in locale va servito dalla radice del repo; su Pages
   `companion/` è la radice del sito, con `data/` accanto (il workflow toglie il `../`),
-  e i vecchi indirizzi sotto `companion/` rimandano lì. Ha un
+  e i vecchi indirizzi sotto `companion/` rimandano lì (il sito lo prepara
+  `scripts/build-site.sh`, anche in locale). Ha un
   **simulatore** (`simPress`/`renderSim`, solo da computer: sotto 700 px è nascosto) con tasti, rotazione, blocco e power:
   è la specifica di comportamento per il firmware, e i due devono restare allineati.
   Un solo tema colore, scuro (variabili su `:root`); le copie non pubblicate
@@ -126,13 +127,27 @@ costruttori di lenti e filtri nei dati vanno bene.
   da telefono (`phone-*.png`): se cambia la sua interfaccia, rifalli con `node companion/manuale/telefono.mjs` (Chrome headless,
   stesso progetto di prova: `manualDemoState` in `schermate.js`).
 - `ios/` — app per iPhone e iPad (SwiftUI, iOS 16+): un WKWebView che apre il
-  configuratore web pubblicato (`Site`, `-CamTagURL` per una copia locale) e gli dà
+  configuratore web e gli dà
   `navigator.bluetooth` (`bluetooth-polyfill.js`, iniettato prima della pagina) sopra
   CoreBluetooth (`BleBridge.swift`; scelta del dispositivo in `DevicePicker`). Copre
   solo la parte di Web Bluetooth che usa `bleSession`: se la pagina ne usa altra, va
   aggiunta lì. File scaricati → foglio di condivisione, link esterni → Safari. Nasconde
-  "Prima installazione" (Web Serial, solo da computer). Nessuna
-  copia della pagina nell'app. `.xcodeproj` generato da `project.yml` (`xcodegen`), nel
+  "Prima installazione" (Web Serial, solo da computer). **Offline** (`SiteStore.swift`):
+  la pagina viene sempre da una copia in Application Support, servita come
+  `camtag://app/` (`SiteSchemeHandler`); con la rete, dopo l'apertura e tornando all'app
+  (al massimo ogni 10 minuti), legge `manifest.json` del sito (commit e SHA-256 di ogni
+  file, scritto da `scripts/build-site.sh`, che il workflow usa per preparare il sito),
+  scarica solo i file cambiati, li verifica e tiene la versione accanto alla vecchia.
+  Un documento usa i file della versione con cui si è aperto; `build.txt` dice sempre la
+  più nuova, quindi la pagina mostra il suo riquadro "versione più nuova" (`checkBuild`)
+  e si ricarica solo quando lo sceglie chi la usa. La prima apertura senza copia
+  scarica e aspetta (senza rete: messaggio e Riprova). Dalla build 3 il localStorage
+  dell'indirizzo https di prima passa alla copia una volta sola (`migrate`,
+  `__migrate.html`). Una pagina nuova del sito entra da sola nella copia; esclusi
+  `install/`, `camtag-factory.bin` e gli script del manuale. `-CamTagURL <url>` apre
+  un indirizzo dalla rete senza copia (lavoro sulla pagina); `-CamTagSource <url>`
+  prende la copia da un sito fatto con `build-site.sh` (prove degli aggiornamenti).
+  `.xcodeproj` generato da `project.yml` (`xcodegen`), nel
   repo; il simulatore iOS non ha Bluetooth, le prove vere vanno fatte su un iPhone.
   Per provare una copia locale sull'iPhone (http va bene: il Bluetooth lo dà l'app):
   `xcrun devicectl device process launch --terminate-existing --device <id>
