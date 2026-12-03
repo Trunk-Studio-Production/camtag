@@ -2416,22 +2416,33 @@ function changed(redrawEditor = false) { save(); renderList(); drawPreview(); if
 // ---------- editor: lens chart ----------
 function lensEditor(ed) {
   const byMount = mountSplit(), noMount = byMount ? state.lenses.filter(l => !lensMount(l)).length : 0;
+  // Impaginazione: scelte che si fanno una volta per produzione, quindi chiusa di
+  // partenza; il riepilogo nella riga del titolo dice com'è impostata.
+  const layoutSum = [
+    state.lensByMount && byMount ? t('per attacco') : null,
+    { mix: t('Insieme'), each: t('Una per serie'), main: t('Principale a parte') }[state.lensSeries],
+    state.lensSplit ? t('prime e zoom a parte') : null,
+    state.lensFront ? 'Ø' : null,
+    state.lensMount && !byMount ? t('attacco') : null,
+  ].filter(Boolean).join(' · ');
   ed.append(editorHead('Lens chart', includeSwitch('lenschart')),
     h('label', { class: 'fld' }, h('span', { class: 'lab' }, 'Titolo (es. nome produzione)'),
       h('input', { type: 'text', value: state.production, placeholder: 'LENS CHART', oninput: e => { state.production = e.target.value; changed(); } })),
-    toggle('Attacchi su pagine separate', state.lensByMount, v => { state.lensByMount = v; changed(true); },
-      { tip: 'Ogni attacco ha le sue pagine, dal più numeroso, con l\'attacco scritto nel titolo: utile con due macchine da presa. Dentro ogni attacco valgono le scelte qui sotto.' }),
-    ...(noMount ? [h('p', { class: 'warn' }, noMount > 1 ? t("{} lenti senza attacco: stanno su pagine a parte, in fondo. Scegli l'attacco con ✎.", noMount) : t("1 lente senza attacco: sta su pagine a parte, in fondo. Scegli l'attacco con ✎."))] : []),
-    h('div', { class: 'srow' }, lab('Serie', 'Insieme: tutte le lenti su un\'unica lens chart. Una per serie: ogni serie ha le sue pagine, dalla più numerosa. Principale a parte: prima le pagine del set con più lenti, poi le altre serie insieme. Ogni gruppo ha la sua misura del testo e la sua legenda.'),
-      seg([['mix', 'Insieme'], ['each', 'Una per serie'], ['main', 'Principale a parte']], state.lensSeries, v => { state.lensSeries = v; changed(true); }, 'Serie sulle pagine')),
-    toggle('Prime e zoom su pagine separate', state.lensSplit, v => { state.lensSplit = v; changed(true); },
-      { tip: 'Prima le pagine dei prime, poi quelle degli zoom. Ogni gruppo ha la sua misura del testo: utile con tanti prime e pochi zoom.' }),
-    ...(state.lensSplit ? [] : [toggle('Zoom in fondo, dopo i prime', state.zoomsLast, v => { state.zoomsLast = v; changed(true); },
-      { tip: 'Senza, gli zoom stanno tra i prime in ordine di focale minima.' })]),
-    toggle('Mostra il diametro frontale (Ø)', state.lensFront, v => { state.lensFront = v; changed(); },
-      { tip: 'Senza il diametro restano focale, T e CF, più grandi.' }),
-    ...(byMount ? [] : [toggle('Mostra l\'attacco (PL, LPL, EF…)', state.lensMount, v => { state.lensMount = v; changed(); },
-      { tip: 'L\'attacco di quasi tutte le lenti va in basso accanto alla serie; quello delle altre accanto alla focale.' })]));
+    section('lens.layout', 'Impaginazione', layoutSum, [
+      toggle('Attacchi su pagine separate', state.lensByMount, v => { state.lensByMount = v; changed(true); },
+        { tip: 'Ogni attacco ha le sue pagine, dal più numeroso, con l\'attacco scritto nel titolo: utile con due macchine da presa. Dentro ogni attacco valgono le scelte qui sotto.' }),
+      h('div', { class: 'srow' }, lab('Serie', 'Insieme: tutte le lenti su un\'unica lens chart. Una per serie: ogni serie ha le sue pagine, dalla più numerosa. Principale a parte: prima le pagine del set con più lenti, poi le altre serie insieme. Ogni gruppo ha la sua misura del testo e la sua legenda.'),
+        seg([['mix', 'Insieme'], ['each', 'Una per serie'], ['main', 'Principale a parte']], state.lensSeries, v => { state.lensSeries = v; changed(true); }, 'Serie sulle pagine')),
+      toggle('Prime e zoom su pagine separate', state.lensSplit, v => { state.lensSplit = v; changed(true); },
+        { tip: 'Prima le pagine dei prime, poi quelle degli zoom. Ogni gruppo ha la sua misura del testo: utile con tanti prime e pochi zoom.' }),
+      ...(state.lensSplit ? [] : [toggle('Zoom in fondo, dopo i prime', state.zoomsLast, v => { state.zoomsLast = v; changed(true); },
+        { tip: 'Senza, gli zoom stanno tra i prime in ordine di focale minima.' })]),
+      toggle('Mostra il diametro frontale (Ø)', state.lensFront, v => { state.lensFront = v; changed(); },
+        { tip: 'Senza il diametro restano focale, T e CF, più grandi.' }),
+      ...(byMount ? [] : [toggle('Mostra l\'attacco (PL, LPL, EF…)', state.lensMount, v => { state.lensMount = v; changed(); },
+        { tip: 'L\'attacco di quasi tutte le lenti va in basso accanto alla serie; quello delle altre accanto alla focale.' })])],
+      false, { tip: 'Come si dividono le lenti sulle pagine e cosa mostra la lens chart. Di solito si sceglie una volta per produzione.' }),
+    ...(noMount ? [h('p', { class: 'warn' }, noMount > 1 ? t("{} lenti senza attacco: stanno su pagine a parte, in fondo. Scegli l'attacco con ✎.", noMount) : t("1 lente senza attacco: sta su pagine a parte, in fondo. Scegli l'attacco con ✎."))] : []));
 
   // Lenti selezionate
   const rows = [], nPages = lensPages().length;
