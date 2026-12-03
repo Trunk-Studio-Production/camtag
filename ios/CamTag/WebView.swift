@@ -17,6 +17,11 @@ struct WebView: UIViewRepresentable {
         if let u = Bundle.main.url(forResource: "bluetooth-polyfill", withExtension: "js"), let src = try? String(contentsOf: u) {
             ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
         }
+        // "Prima installazione" usa Web Serial (Chrome o Edge da computer): dal telefono
+        // non si può, quindi nell'app il blocco non c'è. La pagina resta com'è.
+        let css = "#bleDlg .usb:has(a[href=\"install/\"]) { display: none !important; }"
+        ucc.addUserScript(WKUserScript(source: "document.head.append(Object.assign(document.createElement('style'), { textContent: '\(css)' }));",
+                                       injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .page))
         ucc.addScriptMessageHandler(ble, contentWorld: .page, name: "camtagBle")
         cfg.websiteDataStore = .default()   // localStorage: il lavoro resta tra un'apertura e l'altra
         cfg.allowsInlineMediaPlayback = true

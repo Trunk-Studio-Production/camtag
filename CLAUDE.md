@@ -123,7 +123,8 @@ costruttori di lenti e filtri nei dati vanno bene.
   `navigator.bluetooth` (`bluetooth-polyfill.js`, iniettato prima della pagina) sopra
   CoreBluetooth (`BleBridge.swift`; scelta del dispositivo in `DevicePicker`). Copre
   solo la parte di Web Bluetooth che usa `bleSession`: se la pagina ne usa altra, va
-  aggiunta lì. File scaricati → foglio di condivisione, link esterni → Safari. Nessuna
+  aggiunta lì. File scaricati → foglio di condivisione, link esterni → Safari. Nasconde
+  "Prima installazione" (Web Serial, solo da computer). Nessuna
   copia della pagina nell'app. `.xcodeproj` generato da `project.yml` (`xcodegen`), nel
   repo; il simulatore iOS non ha Bluetooth, le prove vere vanno fatte su un iPhone.
 - `data/lenses.json` — database lenti (schema in `data/README.md`), dati solo
