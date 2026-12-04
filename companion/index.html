@@ -3307,10 +3307,12 @@ const AUTO_HIDE_PX = 60;
 var autoHid = false, lastY = scrollY, downRun = 0;  // var: selectScreen e showPreview possono girare prima
 function setAutoHid(on) {
   if (on === autoHid) return;
-  const work = $('.work'), h0 = work.offsetHeight;
+  // y0 prima di cambiare: su una pagina corta, chiudendo, il browser riporta subito
+  // scrollY al nuovo massimo, e togliere d da lì la porterebbe in cima, dove si riapre.
+  const work = $('.work'), h0 = work.offsetHeight, y0 = scrollY;
   autoHid = on; paintPreview();
   const d = work.offsetHeight - h0;
-  if (d) { scrollTo(0, Math.max(0, scrollY + d)); }
+  if (d) { scrollTo(0, Math.max(0, y0 + d)); }
   lastY = scrollY; downRun = 0;
 }
 addEventListener('scroll', () => {
@@ -3320,7 +3322,7 @@ addEventListener('scroll', () => {
   if (!autoHid) {
     // Solo quando l'anteprima è già tutta scorsa via: nascondendola la pagina risale di altrettanto.
     if (downRun >= AUTO_HIDE_PX && y > $('#stage').offsetHeight + AUTO_HIDE_PX) setAutoHid(true);
-  } else if (y <= 8) setAutoHid(false);
+  } else if (y <= 8 && dy < 0) setAutoHid(false);  // solo risalendo: mai per uno spostamento del browser
 }, { passive: true });
 function setFull(on) {
   $('#stage').classList.toggle('full', on); fitStage();
