@@ -340,8 +340,9 @@
     .screens .scr-row { flex: 1; min-width: 0; }
     #addBtn { flex: none; width: auto; border-radius: 999px; }
   }
-  /* Telefono: niente zoom con le dita (lo zoom dell'anteprima è il tutto schermo). */
-  @media (max-width: 699px) { html { touch-action: pan-x pan-y; } html, body { overflow-anchor: none; } }
+  /* Telefono: niente zoom con le dita (lo zoom dell'anteprima è il tutto schermo), e niente
+     rimbalzo di iOS in cima e in fondo: trascinerebbe giù barra e anteprima, che sono sticky. */
+  @media (max-width: 699px) { html { touch-action: pan-x pan-y; overscroll-behavior-y: none; } html, body { overflow-anchor: none; } }
   /* ---------- Sotto 700 px: anteprima compatta e striscia fisse, l'editor scorre ---------- */
   @media (max-width: 699px) {
     header.bar { gap: 6px; padding: 0 12px; }
@@ -3300,7 +3301,9 @@ $('#prevTog').onclick = () => autoHid ? setAutoHid(false) : showPreview(!!ui.pre
 // Sul telefono, con l'anteprima aperta, scorrendo l'editor verso il basso (almeno
 // AUTO_HIDE_PX di fila) l'anteprima si toglie di mezzo da sola (autoHid, non
 // salvato); torna quando si risale fino all'inizio dell'editor o con la freccia (#prevTog).
-// Risalire a metà non la riapre: nelle liste si scorre su e giù. In entrambi i casi
+// Risalire a metà non la riapre: nelle liste si scorre su e giù. Sugli editor corti
+// (senza anteprima scorrerebbero meno di mezzo schermo) non si toglie: ogni piccola
+// risalita la riaprirebbe e la discesa la richiuderebbe. In entrambi i casi
 // la pagina scorre di quanto cambia la parte fissa, così l'editor sotto il dito
 // non salta (per questo serve overflow-anchor: none, che farebbe lo stesso due volte).
 const AUTO_HIDE_PX = 60;
@@ -3321,7 +3324,8 @@ addEventListener('scroll', () => {
   downRun = dy > 0 ? downRun + dy : 0;
   if (!autoHid) {
     // Solo quando l'anteprima è già tutta scorsa via: nascondendola la pagina risale di altrettanto.
-    if (downRun >= AUTO_HIDE_PX && y > $('#stage').offsetHeight + AUTO_HIDE_PX) setAutoHid(true);
+    const st = $('#stage').offsetHeight, room = document.documentElement.scrollHeight - innerHeight - st;
+    if (downRun >= AUTO_HIDE_PX && y > st + AUTO_HIDE_PX && room >= innerHeight / 2) setAutoHid(true);
   } else if (y <= 8 && dy < 0) setAutoHid(false);  // solo risalendo: mai per uno spostamento del browser
 }, { passive: true });
 function setFull(on) {
