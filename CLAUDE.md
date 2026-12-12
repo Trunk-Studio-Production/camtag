@@ -587,6 +587,8 @@ la posizione naturale è `Canvas::ROT_270`).
   microSD anche tolta, MISO, pin liberi, CS della flash) non hanno trovato la
   causa. La 0.6.0 lo fa nel sonno leggero (`offRest`): provata una notte
   (25/11/2026: 1,8 mA stabili, tocchi brevi e riaccensione ok; confermata il 26/11, altre 23 h); `OFF_BLANK_S`
-  resta 72 h (25/11). Resta da provare il bianco con `--bianco`. Tutto in fondo a `docs/batteria.md`.
+  resta 72 h (25/11). Il bianco è arrivato in uso vero (registro del 12/12/2026: 71,9 h
+  di spento leggero a 1,7 mA, poi batteria staccata, tensione ferma a 3,69 V fino alla
+  USB; schermo bianco con la sola fascia, confermato). Tutto in fondo a `docs/batteria.md`.
 - Schermata filtri: provata sull'X3 (bilancieri, indicazioni, riordino,
   modifica, ombra tolta dal mezzo refresh, blocco che ferma tutto).

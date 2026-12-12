@@ -520,13 +520,19 @@ tensione, come controllo.
   tocchi brevi del power prima della notte: tornato spento ogni volta, poi
   riacceso con il power tenuto. Come il riposo con i tasti bloccati: il verso
   non pesava. `OFF_BLANK_S` resta 72 h (130 mAh, il 20%; 24 h
-  sarebbero circa 43 mAh): la schermata di spento dura un fine settimana. Resta
-  da provare il passaggio al bianco (`--bianco`).
+  sarebbero circa 43 mAh): la schermata di spento dura un fine settimana.
 
   **Confermato (25-26/11/2026)**: altre 23 h da spento in quattro tratti (il
   più lungo 15,25 h, una notte), 41 mAh, **1,8 mA**; tutte le 277 righe `P` da
   spento tra −1 e −2 mA, nessun 5. Otto riaccensioni (`A` 307), quattro di fila
   in un minuto, tutte riuscite; nessun riavvio da solo.
+
+  **Bianco, in uso vero (registro del 12/12/2026)**: spento con il power e
+  lasciato lì; 71,9 h di spento leggero, 124 mAh (dal 29% al 10%), **1,7 mA**.
+  Alle 72 h è passato al bianco con la sola fascia in basso (visto sull'X3) e la
+  batteria si è staccata: rimesso sulla USB giorni dopo è ripartito con
+  l'orologio a zero (`A` 100) e la tensione ferma (3693 → 3695 mV), quindi
+  staccato non consuma.
 - **Consumi: misurati** (registro del 20-22/11/2026 letto via Bluetooth, 39 h,
   tratti in carica esclusi):
 

@@ -1057,7 +1057,9 @@ def battery_report(rows, gauge=None):
             s0 = a if a['ev'] == 'S' else off_from
             span = b['t'] - s0['t']
             if dt <= 0:
-                notes.append(f'spento ({OFF_WHY.get(a["info"], "?")}) e riacceso ({how}): l\'orologio è ripartito, '
+                # a può essere l'ultima riga P dello spento (info 1 = da spento): il motivo sta in s0.
+                last = f' dopo {fmt_hours((a["t"] - s0["t"]) / 3600)} da spento' if a is not s0 else ''
+                notes.append(f'spento ({OFF_WHY.get(s0["info"], "?")}){last} e riacceso ({how}): l\'orologio è ripartito, '
                              'quindi da spento il chip è rimasto senza alimentazione')
                 continue
             # Corrente di quel solo spento: se varia da uno all'altro si vede qui, non nella media.
