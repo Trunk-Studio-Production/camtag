@@ -14,7 +14,7 @@ async function makeFiltersFixture(save = true) {
     state.auto = { lenschart: false, filters: true, filterlist: false };
     // Coppie di ND, una diottria da uno stadio e una split, un vetro da due stadi.
     state.filters = {
-      ndFormat: 'density', ndType: 'IRND', nd: [0.3, 0.6, 0.9, 1.2, 1.8], ndCombos: [1.5, 2.1],
+      ndFormat: 'density', ndTypes: ['IRND'], nd: [0.3, 0.6, 0.9, 1.2, 1.8].map(v => ({ v, t: 'IRND' })), ndCombos: ['IRND 1.5', 'IRND 2.1'],
       dio: [{ v: 1, split: false }, { v: 0.5, split: false, slots: 1 }, { v: 2, split: true }],
       effects: [
         { id: 'bpm', name: 'Black Pro-Mist', strengths: [{ s: '1/8' }, { s: '1/4' }] },
@@ -78,6 +78,15 @@ async function makeFiltersFixture(save = true) {
       for (const i of ok) lines.push(`options ${nd1} ${dio1} ${list(st)} ${i} ${stageOptions(i, st, hi).map(idx).join(',')}`);
     }
     zip.file('cases.txt', lines.join('\n') + '\n');
+
+    // Kit senza ND (nond/): la schermata non ha il riquadro ND, C/D non fanno nulla.
+    state.filters.nd = []; state.filters.ndTypes = []; state.filters.ndCombos = []; state.filters.previewNd = 0;
+    const nond = await buildZip();
+    for (const [name, file] of Object.entries(nond.files)) if (!file.dir && name.startsWith('camtag/') && name.includes('filters')) zip.file(`nond/${name}`, await file.async('uint8array'));
+    for (const layout of ['land', 'port']) {
+      const r = renderScreen({ kind: 'filters' }, layout, { preview: true, noHints: true, nd: 0, dio: 2, stages: toKeys([0, 3, -1, -1, -1]), sel: 1 });
+      zip.file(`nond/ref/nond.${layout}.bmp`, encodeBmp(r.bits, r.w, r.h));
+    }
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 9 } });
     if (save) download(blob, 'filters_fixture.zip');
     return blob;

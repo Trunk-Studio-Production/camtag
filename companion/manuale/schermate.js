@@ -101,7 +101,7 @@ function manualDemoState(lang = 'it') {
   state.production = 'DEMO';
   for (const f of ['18', '25', '35', '47', '75', '125']) addDbLens(lensById.get(`arri-signature-prime-${f}`), 'LPL');
   state.filters = {
-    ndFormat: 'density', ndType: 'IRND', nd: [0.3, 0.6, 0.9, 1.2, 1.8], ndCombos: [],
+    ndFormat: 'density', ndTypes: ['IRND'], nd: [0.3, 0.6, 0.9, 1.2, 1.8].map(v => ({ v, t: 'IRND' })), ndCombos: [],
     dio: [{ v: 0.5, split: false }, { v: 1, split: false }, { v: 2, split: false }],
     effects: [{ id: null, name: 'Black Pro-Mist', strengths: [{ s: '1/8' }, { s: '1/4' }] }, { id: null, name: 'Pola', strengths: [{ s: '' }] }],
     stages: [null, 'c:Black Pro-Mist|1/4', null, null], previewNd: 2, previewDio: 1,

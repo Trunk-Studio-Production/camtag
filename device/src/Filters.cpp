@@ -194,7 +194,7 @@ void apply(Config& c, const char* key, char* v, bool& type) {
 }
 
 bool layoutOk(const Layout& L, const Config& c) {
-  if (!L.nd.ok()) return false;
+  if (c.ndCount > 1 && !L.nd.ok()) return false;  // senza ND nel kit (solo "nessuno") niente riquadro
   if (c.dioCount && !L.dio.ok()) return false;
   if (c.stageCount && (!L.list.ok() || L.row <= 0 || L.num <= 0 || L.num >= L.list.w)) return false;
   return true;

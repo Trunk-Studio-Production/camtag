@@ -571,6 +571,7 @@ const KEY_POS = { A: 0.14, B: 0.44, C: 0.57, D: 0.86 };
 const HINT_GAP = 8;  // px tra due indicazioni dei tasti vicine (kGap in drawHints)
 
 const ND_VALUES = [0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4];
+const ND_TYPES = ['ND', 'IRND', 'FSND'];  // a parità di densità si scorrono in quest'ordine
 const DIOPTERS = [0.25, 0.5, 1, 2, 3, 4];
 const DIO_LABEL = { 0.25: '+1/4', 0.5: '+1/2', 1: '+1', 2: '+2', 3: '+3', 4: '+4' };
 const LENS_TYPES = { prime: 'Prime', macro: 'Macro', zoom: 'Zoom', anamorphic: 'Anamorfico', probe: 'Probe', specialty: 'Speciale' };
@@ -592,10 +593,10 @@ const devText = k => DEV_TEXT[state.deviceLang || cardLang()][k];
 
 function freshState() {
   return {
-    version: 10, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
+    version: 11, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
     auto: { lenschart: true, filters: true, filterlist: true },
     lenses: [],
-    filters: { ndFormat: 'density', ndType: 'ND', nd: [0.3, 0.6, 0.9, 1.2, 1.5, 1.8], ndCombos: [], dio: [],
+    filters: { ndFormat: 'density', ndTypes: ['ND'], nd: [0.3, 0.6, 0.9, 1.2, 1.5, 1.8].map(v => ({ v, t: 'ND' })), ndCombos: [], dio: [],
       effects: [{ id: 'tiffen-black-pro-mist', name: 'Black Pro-Mist', strengths: ['1/8', '1/4', '1/2', '1', '2'].map(s => ({ s })) }],
       // Nel mattebox di partenza: ND 0.3 nello stadio 1 (previewNd = indice in ndSteps) e Black Pro-Mist 1/8.
       stages: [null, 'tiffen-black-pro-mist|1/8', null], previewNd: 1, previewDio: 0 },
@@ -619,6 +620,16 @@ function migrate(s) {
   if (!s.off) s.off = { ...f.off, logo: !s.cards.some(c => c.off) };
   s.off = Object.assign(freshOff(), s.off);
   if ('ir' in s.filters) { if (s.filters.ir) s.filters.ndType = 'IRND'; delete s.filters.ir; }  // vecchia casella IRND
+  // v11: ogni vetro ND ha il suo tipo (ND, IRND e FSND nello stesso kit). Prima il
+  // tipo era uno per tutto il kit (ndType) e i vetri e le coppie solo densità.
+  if ('ndType' in s.filters || s.filters.nd.some(x => typeof x === 'number')) {
+    const ty = ND_TYPES.includes(s.filters.ndType) ? s.filters.ndType : 'ND';
+    s.filters.nd = s.filters.nd.map(v => typeof v === 'number' ? { v, t: ty } : v);
+    s.filters.ndCombos = (s.filters.ndCombos || []).map(x => typeof x === 'number' ? `${ty} ${x}` : x);
+    s.filters.ndTypes = [ty];
+    delete s.filters.ndType;
+  }
+  s.filters.ndTypes = ND_TYPES.filter(ty => s.filters.ndTypes.includes(ty) || s.filters.nd.some(g => g.t === ty));
   // Vecchi "filtri di stile" (un elemento per filtro montato) -> kit con gradazioni montate.
   if (Array.isArray(s.filters.style)) {
     for (const o of s.filters.style) addToKit(s.filters, null, o.name, [o.strength || ''], [o.strength || '']);
@@ -653,7 +664,7 @@ function migrate(s) {
   // v8: lingue. I progetti di prima erano in italiano.
   if (!(s.lang in LANGS)) s.lang = 'it';
   if (!(s.deviceLang in LANGS)) s.deviceLang = '';
-  s.device = 'x3'; s.version = 10;
+  s.device = 'x3'; s.version = 11;
   return s;
 }
 
@@ -715,7 +726,7 @@ function normalizeStages(f) {
 // Senza vetri nel kit la lista degli stadi non compare.
 function stageCount() { return state.filters.effects.length ? state.filters.stages.length : 0; }
 // Quanti stadi occupa l'ND a quel passo: 0 = nessuno, 1 = un vetro, 2 = una coppia.
-function ndUsed(ndIdx = state.filters.previewNd) { return ndParts(ndSteps()[ndIdx] || 0).length; }
+function ndUsed(ndIdx = state.filters.previewNd) { return ndParts(ndSteps()[ndIdx]).length; }
 // Quanti ne occupa la diottria a quel passo: 0 = nessuna, poi 2 o 1.
 function dioUsed(dioIdx = state.filters.previewDio) { return dioSlots(dioSteps()[dioIdx]); }
 // Gli stadi per i vetri, su n: [lo, hi). Prima c'è l'ND; hi lascia in fondo il posto
@@ -755,7 +766,7 @@ function dioStart(stages, lo, hi) {
 }
 function fitStart() { const f = state.filters, { lo, hi } = stageRange(f.stages.length); fitStages(f.stages, lo, hi); }
 // Testo dell'ND nella riga dello stadio 1 (il fattore porta già il tipo: "IRND8").
-function ndStageLabel(v) { const f = state.filters; return f.ndFormat === 'factor' ? ndLabel(v) : `${f.ndType} ${ndLabel(v)}`; }
+function ndStageLabel(g) { return ndText(g.v, g.t, true); }
 // Cosa c'è in ogni stadio: { kind, label, span } con kind 'nd', 'dio', 'glass'
 // (più key), 'empty' o 'front' (vuoto davanti alla diottria, dove non va nulla);
 // span = stadi occupati. Lo stadio dopo, per chi ne occupa due, è
@@ -763,7 +774,7 @@ function ndStageLabel(v) { const f = state.filters; return f.ndFormat === 'facto
 // al suo posto si può mettere un vetro (lei avanza): ci sono stadi liberi davanti.
 function stageCells(stages = state.filters.stages, ndIdx = state.filters.previewNd, dioIdx = state.filters.previewDio) {
   const n = stages.length, { lo, hi } = stageRange(n, ndIdx, dioIdx), kit = new Map(kitGlasses().map(g => [g.key, g]));
-  const nd = ndParts(ndSteps()[ndIdx] || 0), cells = [], d = n - hi, ds = d ? dioStart(stages, lo, hi) : n;
+  const nd = ndParts(ndSteps()[ndIdx]), cells = [], d = n - hi, ds = d ? dioStart(stages, lo, hi) : n;
   for (let i = 0, cont = 0; i < n; i++) {
     const g = i >= lo && i < ds && stages[i] ? kit.get(stages[i]) : null;
     if (i < lo) cells.push({ kind: 'nd', label: ndStageLabel(nd[i]), span: 1 });
@@ -844,36 +855,47 @@ function focalSort(l) { return l.focal != null ? l.focal : (l.focalMin ?? 0); }
 // Apertura: T, oppure f per le lenti di cui il costruttore pubblica solo l'f (stopType 'f').
 function tText(l) { return l.tstop == null ? '—' : (l.stopType === 'f' ? 'f' : '') + (l.tstopLong ? `${fmt(l.tstop)}-${fmt(l.tstopLong)}` : fmt(l.tstop)); }
 
-function ndLabel(d) {
-  if (!d) return '—';
-  const stops = Math.round(d / 0.3 * 10) / 10;
-  if (state.filters.ndFormat === 'stops') return stops === 1 ? '1 stop' : tc('{} stop', fmt(stops, 1));
-  if (state.filters.ndFormat === 'factor') return `${state.filters.ndType}${Math.round(2 ** stops)}`;
-  return Number.isInteger(d) ? `${d}.0` : fmt(d, 2);  // 3.0 e non "3"
+// ND: ogni vetro è { v: densità, t: tipo } (ND, IRND, FSND). Un passo della scala
+// (ndSteps) è null (nessun ND) o { v, t, parts: [uno o due vetri] }.
+// ndText: valore nel formato scelto; withType davanti il tipo ("IRND 0.9"; il fattore lo porta sempre: "IRND8").
+function ndText(v, ty, withType = false) {
+  const stops = Math.round(v / 0.3 * 10) / 10;
+  if (state.filters.ndFormat === 'factor') return `${ty}${Math.round(2 ** stops)}`;
+  const n = state.filters.ndFormat === 'stops' ? (stops === 1 ? '1 stop' : tc('{} stop', fmt(stops, 1))) : Number.isInteger(v) ? `${v}.0` : fmt(v, 2);  // 3.0 e non "3"
+  return withType ? `${ty} ${n}` : n;
 }
+// Più tipi nel kit: ogni valore porta il suo.
+function ndMixed(f = state.filters) { return new Set(f.nd.map(g => g.t)).size > 1; }
+function ndLabel(x) { return x ? ndText(x.v, x.t, ndMixed()) : '—'; }
+function ndKey(g) { return `${g.t} ${g.v}`; }
+function ndSort(a, b) { return a.v - b.v || ND_TYPES.indexOf(a.t) - ND_TYPES.indexOf(b.t); }
+// Scritta sopra il riquadro grande: il tipo, o "ND" se sono più d'uno.
+function ndTitle(f = state.filters) { return ndMixed(f) ? 'ND' : f.nd[0]?.t || 'ND'; }
 function dioLabel(d) { return d ? `${DIO_LABEL[d.v] || '+' + fmt(d.v)}${d.split ? ' SPLIT' : ''}` : '—'; }
 // Totali che si ottengono con due ND del kit e che il kit non ha già come vetro
 // singolo. Se un totale si fa in più modi vale la coppia con il vetro più denso.
 // parts = [più denso, meno denso]: il più denso sta nello stadio 1.
+// Solo tra vetri dello stesso tipo. key = "IRND 1.5", come in f.ndCombos.
 function ndComboList(f = state.filters) {
-  const nd = [...f.nd].sort((a, b) => a - b), best = new Map();
+  const nd = [...f.nd].sort(ndSort), best = new Map();
   for (let i = 0; i < nd.length; i++) for (let j = i + 1; j < nd.length; j++) {
-    const t = Math.round((nd[i] + nd[j]) * 100) / 100;
-    if (nd.includes(t)) continue;
-    if (!best.has(t) || nd[j] > best.get(t)[0]) best.set(t, [nd[j], nd[i]]);
+    if (nd[i].t !== nd[j].t) continue;
+    const ty = nd[i].t, total = Math.round((nd[i].v + nd[j].v) * 100) / 100, key = `${ty} ${total}`;
+    if (nd.some(g => g.t === ty && g.v === total)) continue;
+    if (!best.has(key) || nd[j].v > best.get(key).parts[0].v) best.set(key, { total, t: ty, key, parts: [nd[j], nd[i]] });
   }
-  return [...best].sort((a, b) => a[0] - b[0]).map(([total, parts]) => ({ total, parts }));
+  return [...best.values()].sort((a, b) => ndSort({ v: a.total, t: a.t }, { v: b.total, t: b.t }));
 }
 // Scala dell'ND: nessuno, poi i vetri del kit e le coppie scelte, per densità.
 function ndSteps() {
-  const f = state.filters, ok = new Set(ndComboList().map(c => c.total));
-  return [0, ...[...f.nd, ...(f.ndCombos || []).filter(t => ok.has(t))].sort((a, b) => a - b)];
+  const f = state.filters, on = new Set(f.ndCombos || []);
+  return [null, ...[...f.nd.map(g => ({ v: g.v, t: g.t, parts: [g] })),
+                    ...ndComboList().filter(c => on.has(c.key)).map(c => ({ v: c.total, t: c.t, parts: c.parts }))].sort(ndSort)];
 }
+// Identità di un passo (per ritrovarlo quando il kit cambia).
+function ndStepKey(x) { return x ? x.parts.map(ndKey).join('+') : ''; }
 // I vetri che fanno quel valore: uno, o i due di una coppia.
-function ndParts(v) {
-  if (!v) return [];
-  return state.filters.nd.includes(v) ? [v] : ndComboList().find(c => c.total === v)?.parts || [v];
-}
+function ndParts(x) { return x ? x.parts : []; }
 function dioSteps() { return [null, ...[...state.filters.dio].sort((a, b) => a.v - b.v || a.split - b.split)]; }
 
 function slug(s) {
@@ -1263,23 +1285,27 @@ function filtersLayout(W, H) {
   // La barra del titolo arriva ai bordi come nella lens chart; il titolo resta fuori
   // dalle fasce. Le indicazioni dei tasti vi si disegnano sopra in un riquadro bianco.
   const L = { port, area, pad, barH, bar: { x: 0, y: 0, w: W, h: port ? s + barH : barH } };
-  const hasDio = state.filters.dio.length > 0;
+  // Senza ND nel kit non c'è il suo riquadro, senza diottrie nemmeno il loro: lo
+  // spazio va a chi resta; senza tutti e due restano solo gli stadi.
+  const hasNd = state.filters.nd.length > 0, hasDio = state.filters.dio.length > 0, tiles = hasNd + hasDio;
   if (port) {
     let y = area.y + barH + 14;
-    const slotH = hasDio ? 130 : 170;
-    L.ndLabel = { x: area.x + pad, y }; y += 28;
-    L.nd = { x: area.x + pad, y, w: area.w - 2 * pad, h: slotH }; y += slotH + 10;
+    const slotH = tiles > 1 ? 130 : 170;
+    if (hasNd) { L.ndLabel = { x: area.x + pad, y }; y += 28; L.nd = { x: area.x + pad, y, w: area.w - 2 * pad, h: slotH }; y += slotH + 10; }
     if (hasDio) { L.dioLabel = { x: area.x + pad, y }; y += 28; L.dio = { x: area.x + pad, y, w: area.w - 2 * pad, h: slotH }; y += slotH + 10; }
+    if (!tiles) y -= 4;
     L.list = { x: area.x + pad, y: y + 8, w: area.w - 2 * pad, h: area.y + area.h - y - 16 };
-  } else {
+  } else if (tiles) {
     const colW = Math.round(area.w * 0.5);
     let y = area.y + barH + 12;
-    const slotH = hasDio ? 150 : 330;
-    L.ndLabel = { x: area.x + pad, y }; y += 28;
-    L.nd = { x: area.x + pad, y, w: colW - pad * 1.5, h: slotH }; y += slotH + 8;
+    const slotH = tiles > 1 ? 150 : 330;
+    if (hasNd) { L.ndLabel = { x: area.x + pad, y }; y += 28; L.nd = { x: area.x + pad, y, w: colW - pad * 1.5, h: slotH }; y += slotH + 8; }
     if (hasDio) { L.dioLabel = { x: area.x + pad, y }; y += 28; L.dio = { x: area.x + pad, y, w: colW - pad * 1.5, h: slotH }; }
     L.list = { x: area.x + colW + pad * 0.5, y: area.y + barH + 16, w: area.w - colW - pad * 1.5, h: area.h - barH - 32 };
     L.divider = { x: area.x + colW - 2, y: area.y + barH + 16, h: area.h - barH - 32 };
+  } else {
+    L.list = { x: area.x + pad, y: area.y + barH + 16, w: area.w - 2 * pad, h: area.h - barH - 32 };
+    L.noLine = true;  // niente sopra gli stadi: nemmeno il filo che li separa dai riquadri
   }
   for (const k of ['nd', 'dio', 'list']) if (L[k]) for (const p of ['x', 'y', 'w', 'h']) L[k][p] = Math.round(L[k][p]);
   // Una riga per stadio, tutte alte uguali (80 px al massimo, meno se gli stadi
@@ -1334,10 +1360,10 @@ function drawFiltersBackground(ctx, W, H) {
   fitFont(ctx, tc('FILTRI'), 800, L.area.w - L.pad * 2, L.barH * 0.5); ctx.fillText(tc('FILTRI'), L.area.x + L.pad, L.bar.h - L.barH / 2);
   ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic';
   ctx.font = `700 22px ${FONT}`;
-  ctx.fillText(f.ndType, L.ndLabel.x, L.ndLabel.y + 20);
+  if (L.nd) ctx.fillText(ndTitle(f), L.ndLabel.x, L.ndLabel.y + 20);
   if (L.dio) ctx.fillText(tc('DIOTTRIA'), L.dioLabel.x, L.dioLabel.y + 20);
   if (L.divider) ctx.fillRect(L.divider.x, L.divider.y, 3, L.divider.h);
-  else ctx.fillRect(L.list.x, L.list.y - 10, L.list.w, 3);
+  else if (!L.noLine) ctx.fillRect(L.list.x, L.list.y - 10, L.list.w, 3);
   // Gli stadi non sono nello sfondo: cambiano sul dispositivo, li compone il
   // firmware con i pezzi esportati (drawStages).
   return L;
@@ -1350,7 +1376,7 @@ function drawFiltersBackground(ctx, W, H) {
 // del kit con le loro gradazioni. Le coppie di ND non sono vetri, quindi non ci sono.
 function filterListRows(f = state.filters) {
   const rows = [];
-  if (f.nd.length) rows.push({ name: f.ndType, values: [...f.nd].sort((a, b) => a - b).map(ndLabel) });
+  for (const ty of ND_TYPES) { const g = f.nd.filter(x => x.t === ty).sort(ndSort); if (g.length) rows.push({ name: ty, values: g.map(x => ndText(x.v, x.t)) }); }
   for (const split of [false, true]) {
     const d = dioSteps().filter(x => x && x.split === split);
     if (d.length) rows.push({ name: tc(split ? 'Diottrie split' : 'Diottrie'), values: d.map(x => DIO_LABEL[x.v] || '+' + fmt(x.v)) });
@@ -1746,7 +1772,7 @@ function renderScreen(s, layout, opts = {}) {
     const L = drawFiltersBackground(ctx, W, H);
     if (opts.preview) {
       const f = state.filters;
-      drawTile(ctx, L.nd.x, L.nd.y, L.nd.w, L.nd.h, ndLabel(ndSteps()[opts.nd ?? f.previewNd] || 0));
+      if (L.nd) drawTile(ctx, L.nd.x, L.nd.y, L.nd.w, L.nd.h, ndLabel(ndSteps()[opts.nd ?? f.previewNd]));
       if (L.dio) drawTile(ctx, L.dio.x, L.dio.y, L.dio.w, L.dio.h, dioLabel(dioSteps()[opts.dio ?? f.previewDio] || null));
       if (stageCount()) drawStages(ctx, L, stageCells(opts.stages ?? f.stages, opts.ndStages ?? opts.nd ?? f.previewNd, opts.dioStages ?? opts.dio ?? f.previewDio), opts.sel ?? -1);
       if (!opts.noHints) drawHintsPreview(ctx, W, H);
@@ -2157,15 +2183,15 @@ function filtersIni() {
   out.push(`nd.count=${nd.length}`, `nd.labels=${nd.map(ndLabel).join('|')}`);
   // Vetri ND del kit e, per ogni passo, quali vetri lo fanno (indici da 1, "+" per
   // una coppia, il primo nello stadio 1).
-  const ndGlasses = [...state.filters.nd].sort((a, b) => a - b);
-  out.push(`nd.glasses=${ndGlasses.map(ndStageLabel).join('|')}`, `nd.parts=${nd.map(v => ndParts(v).map(g => ndGlasses.indexOf(g) + 1).join('+') || '-').join('|')}`);
+  const ndGlasses = [...state.filters.nd].sort(ndSort);
+  out.push(`nd.glasses=${ndGlasses.map(ndStageLabel).join('|')}`, `nd.parts=${nd.map(x => ndParts(x).map(g => ndGlasses.indexOf(g) + 1).join('+') || '-').join('|')}`);
   out.push(`dio.count=${state.filters.dio.length ? dio.length : 0}`);
   // dio.slots: stadi occupati da ogni passo della diottria (0 = nessuna), subito
   // davanti all'ultimo vetro.
   if (state.filters.dio.length) out.push(`dio.labels=${dio.map(dioLabel).join('|')}`, `dio.slots=${dio.map(dioSlots).join('|')}`);
   for (const layout of ['land', 'port']) {
     const [W, H] = dims(layout), L = filtersLayout(W, H);
-    out.push(`${layout}.nd=${L.nd.x},${L.nd.y},${L.nd.w},${L.nd.h}`);
+    if (L.nd) out.push(`${layout}.nd=${L.nd.x},${L.nd.y},${L.nd.w},${L.nd.h}`);
     if (L.dio) out.push(`${layout}.dio=${L.dio.x},${L.dio.y},${L.dio.w},${L.dio.h}`);
   }
   // Per ogni verso (gradi in senso orario): funzione dei tasti e testo dell'indicazione.
@@ -2218,7 +2244,7 @@ async function buildZip() {
       sub.file('screen.ini', filtersIni());
       for (const l of ['land', 'port']) {
         const [W, H] = dims(l), L = filtersLayout(W, H), ext = l === 'port' ? '.p.bmp' : '.bmp';
-        ndSteps().forEach((v, i) => sub.file(`nd${i}${ext}`, encodeBmp(renderTileBits(ndLabel(v), L.nd.w, L.nd.h), L.nd.w, L.nd.h)));
+        if (L.nd) ndSteps().forEach((v, i) => sub.file(`nd${i}${ext}`, encodeBmp(renderTileBits(ndLabel(v), L.nd.w, L.nd.h), L.nd.w, L.nd.h)));
         if (L.dio) dioSteps().forEach((v, i) => sub.file(`dio${i}${ext}`, encodeBmp(renderTileBits(dioLabel(v), L.dio.w, L.dio.h), L.dio.w, L.dio.h)));
         // Stadi: colonna del numero e vetri, normali e selezionati (vedi filtersIni).
         const bits = (w, h, draw) => { const [, c] = newCanvas(w, h); draw(c); return encodeBmp(toBits(c, w, h, 'threshold', TEXT_T), w, h); };
@@ -2231,7 +2257,7 @@ async function buildZip() {
             sub.file(`${sel ? 'fxs' : 'fx'}${i}${ext}`, bits(gw, L.listRow * n, c => drawStageGlass(c, 0, 0, gw, L.listRow * n, label, sel, fs))));
         }
         // I vetri ND negli stadi: mai selezionati, quindi solo la versione normale.
-        if (stageCount()) [...state.filters.nd].sort((a, b) => a - b).forEach((v, i) =>
+        if (stageCount()) [...state.filters.nd].sort(ndSort).forEach((v, i) =>
           sub.file(`fxd${i + 1}${ext}`, bits(gw, L.listRow, c => drawStageGlass(c, 0, 0, gw, L.listRow, ndStageLabel(v), false, fs))));
         // La diottria davanti all'ultimo vetro. In modifica si seleziona il suo posto,
         // quando può avanzare per far entrare un vetro: serve anche in negativo (fxso).
@@ -2793,28 +2819,37 @@ function filtersEditor(ed, list = false) {
   const clampPreview = (was = ndUsed()) => { f.previewNd = Math.min(f.previewNd, ndSteps().length - 1); f.previewDio = Math.min(f.previewDio, dioSteps().length - 1); refit(was); };
   // Cambia il kit ND o le coppie tenendo fermo il valore di partenza (non il suo indice).
   const editNd = fn => {
-    const v = ndSteps()[f.previewNd], was = ndUsed(); fn();
-    const ok = new Set(ndComboList().map(c => c.total)); f.ndCombos = f.ndCombos.filter(t => ok.has(t));
-    const i = ndSteps().indexOf(v); if (i >= 0) f.previewNd = i;
+    const k = ndStepKey(ndSteps()[f.previewNd]), was = ndUsed(); fn();
+    const ok = new Set(ndComboList().map(c => c.key)); f.ndCombos = f.ndCombos.filter(x => ok.has(x));
+    const i = ndSteps().findIndex(x => ndStepKey(x) === k); if (i >= 0) f.previewNd = i;
     clampPreview(was); changed(true);
   };
   ed.append(list ? editorHead('Elenco filtri', includeSwitch('filterlist')) : editorHead('Filtri', includeSwitch('filters')));
 
-  // ND: tipo, formato, vetri del kit e totali fatti con due vetri (entrano nella scala solo quelli spuntati).
-  const combos = ndComboList(), nCombos = combos.filter(c => f.ndCombos.includes(c.total)).length;
+  // ND: tipi, formato, vetri del kit (una fila per tipo) e totali fatti con due vetri
+  // dello stesso tipo (entrano nella scala solo quelli spuntati).
+  const combos = ndComboList(), nCombos = combos.filter(c => f.ndCombos.includes(c.key)).length, mixed = ndMixed();
+  const hasNd = (v, ty) => f.nd.some(g => g.v === v && g.t === ty);
+  // Togliendo un tipo escono i suoi vetri.
+  const setType = (ty, on) => editNd(() => { f.ndTypes = ND_TYPES.filter(x => x === ty ? on : f.ndTypes.includes(x)); if (!on) f.nd = f.nd.filter(g => g.t !== ty); });
   const nd = [
-    h('div', { class: 'srow' }, lab('Tipo'),
-      seg([['ND', 'ND'], ['IRND', 'IRND'], ['FSND', 'FSND', 'Full spectrum']], f.ndType, v => { f.ndType = v; changed(true); }, 'Tipo di ND')),
+    h('div', { class: 'srow' }, lab('Tipi', 'Spunta i tipi di ND che hai: ognuno ha la sua fila di vetri. Con più tipi i valori portano il tipo (IRND 0.9) e C/D li scorrono tutti, per densità.'),
+      h('div', { class: 'pills' }, ...ND_TYPES.map(ty => Object.assign(pill(ty, f.ndTypes.includes(ty), on => setType(ty, on)), ty === 'FSND' ? { title: 'Full spectrum' } : {})))),
     h('div', { class: 'srow' }, lab('Formato'),
-      seg([['density', '0.9', 'Densità'], ['stops', '3 stop', 'Stop'], ['factor', `${f.ndType}8`, 'Fattore']], f.ndFormat, v => { f.ndFormat = v; changed(true); }, 'Come mostrare l\'ND')),
+      seg([['density', '0.9', 'Densità'], ['stops', '3 stop', 'Stop'], ['factor', `${f.ndTypes[0] || 'ND'}8`, 'Fattore']], f.ndFormat, v => { f.ndFormat = v; changed(true); }, 'Come mostrare l\'ND')),
     lab('ND nel kit', 'I tasti C/D scorrono solo questi.'),
-    h('div', { class: 'pills' }, ...ND_VALUES.map(v => pill(ndLabel(v), f.nd.includes(v), on => editNd(() => { f.nd = on ? [...f.nd, v] : f.nd.filter(x => x !== v); })))),
+    ...f.ndTypes.map(ty => {
+      const pills = h('div', { class: 'pills' }, ...ND_VALUES.map(v => pill(ndText(v, ty), hasNd(v, ty), on => editNd(() => { f.nd = on ? [...f.nd, { v, t: ty }] : f.nd.filter(g => !(g.v === v && g.t === ty)); }))));
+      return f.ndTypes.length > 1 ? h('div', { class: 'srow' }, lab(ty), pills) : pills;  // con un tipo solo, senza etichetta
+    }),
   ];
+  if (!f.ndTypes.length) nd.push(h('p', { class: 'hint' }, 'Senza ND la schermata filtri non ha il suo riquadro.'));
   if (combos.length) nd.push(section('flt.combos', 'Combinazioni di due ND', nCombos ? t('{} di {}', nCombos, combos.length) : 'nessuna',
-    h('div', { class: 'pills' }, ...combos.map(c => pill(`${ndLabel(c.total)} = ${ndLabel(c.parts[0])} + ${ndLabel(c.parts[1])}`, f.ndCombos.includes(c.total),
-      on => editNd(() => { f.ndCombos = on ? [...f.ndCombos, c.total] : f.ndCombos.filter(t => t !== c.total); })))),
-    nCombos > 0, { sub: true, tip: 'Spunta i totali che fai con due vetri: C/D li scorrono insieme agli altri, e sul dispositivo i due vetri occupano gli stadi 1 e 2.' }));
-  ed.append(section('flt.nd', 'ND', `${f.ndType} · ${plural(f.nd.length, 'vetro', 'vetri')}${nCombos ? ` · ${plural(nCombos, 'coppia', 'coppie')}` : ''}`, nd));
+    h('div', { class: 'pills' }, ...combos.map(c => pill(`${ndText(c.total, c.t, mixed)} = ${ndText(c.parts[0].v, c.t)} + ${ndText(c.parts[1].v, c.t)}`, f.ndCombos.includes(c.key),
+      on => editNd(() => { f.ndCombos = on ? [...f.ndCombos, c.key] : f.ndCombos.filter(x => x !== c.key); })))),
+    nCombos > 0, { sub: true, tip: 'Spunta i totali che fai con due vetri dello stesso tipo: C/D li scorrono insieme agli altri, e sul dispositivo i due vetri occupano gli stadi 1 e 2.' }));
+  const ndTypesSum = ND_TYPES.filter(ty => f.nd.some(g => g.t === ty)).join(' + ');
+  ed.append(section('flt.nd', 'ND', f.nd.length ? `${ndTypesSum} · ${plural(f.nd.length, 'vetro', 'vetri')}${nCombos ? ` · ${plural(nCombos, 'coppia', 'coppie')}` : ''}` : 'nessuno', nd));
 
   // Diottrie: due file di pillole, intere e split.
   const has = (v, split) => f.dio.some(d => d.v === v && d.split === split);
@@ -2886,7 +2921,7 @@ function filtersEditor(ed, list = false) {
     if (n === 'more') { stagesMore = true; renderEditor(); return; }
     stagesMore = false; refit(ndUsed(), n); changed(true);
   };
-  const ndV = ndSteps()[f.previewNd] || 0, cells = stageCells(), range = stageRange(f.stages.length);
+  const ndV = ndSteps()[f.previewNd], cells = stageCells(), range = stageRange(f.stages.length);
   const mb = [
     h('div', { class: 'srow' },
       lab('Stadi', 'L\'ND, quando c\'è, sta nei primi stadi (uno, o due per una coppia) e la diottria subito davanti all\'ultimo vetro (due stadi, o uno): senza ND e senza vetri sta negli stadi 1 e 2. Gli stadi davanti alla diottria restano vuoti. Un vetro segnato "2 stadi" nel kit ne occupa due di seguito. Per aggiungere un vetro davanti all\'ultimo sceglilo nella riga della diottria: lei avanza. I vetri lasciano sempre in fondo il posto per la diottria; quando ND o diottria hanno bisogno di posto si stringono: scalano verso il fronte per l\'ND, verso la lente per la diottria. Se non c\'è posto per tutti escono i vetri più avanti. Quando l\'ND libera uno stadio i vetri tornano indietro verso la lente. Con il + si va oltre il 3, fino a 6: per mattebox più grandi o un vetro montato fuori. Sul dispositivo le righe degli stadi si abbassano per farle entrare tutte.'),
@@ -2920,10 +2955,10 @@ function filtersEditor(ed, list = false) {
   if (!kit.length) mb.push(h('p', { class: 'hint' }, 'Aggiungi dei vetri al kit qui sopra per riempire gli stadi.'));
   // Avvisi: un vetro appena uscito, e ND + diottria che non entrano negli stadi.
   if (stageNote) mb.push(h('p', { class: 'warn' }, stageNote));
-  const need = Math.max(...ndSteps().map(v => ndParts(v).length)) + Math.max(0, ...f.dio.map(dioSlots));
+  const need = Math.max(...ndSteps().map(x => ndParts(x).length)) + Math.max(0, ...f.dio.map(dioSlots));
   if (dioUsed() && range.hi === f.stages.length) mb.push(h('p', { class: 'warn' }, t("La diottria di partenza non entra negli stadi: con l'ND ne servono {}. Resta solo nel riquadro grande.", ndUsed() + dioUsed())));
   else if (f.dio.length && need > f.stages.length) mb.push(h('p', { class: 'warn' }, t('ND e diottria insieme possono occupare {} stadi: quando non ci stanno, la diottria resta solo nel riquadro grande.', need)));
-  const ndSum = ndV ? (f.ndFormat === 'factor' ? ndLabel(ndV) : `ND ${ndLabel(ndV)}`) : t('senza ND');
+  const ndSum = ndV ? ndText(ndV.v, ndV.t, true) : t('senza ND');
   ed.append(section('flt.mb', 'Mattebox e valori di partenza', `${plural(f.stages.length, 'stadio', 'stadi')} · ${ndSum} · ${plural(f.stages.filter(Boolean).length, 'vetro', 'vetri')}`, mb));
 }
 
@@ -3424,7 +3459,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.7.0';
+const FW_VERSION = '0.7.1';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';

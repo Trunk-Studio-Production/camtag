@@ -445,8 +445,12 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   **due vetri** spuntati nel configuratore web (`ndCombos`, `ndComboList`: mai un
   totale che il kit ha già, coppia con il vetro più denso, che va nello stadio
   1); gli stadi si riordinano solo con ND e diottria fermi da 2 s (`simSettle`). Si
-  mostra solo il formato ND scelto (0,9 / 3 stop / ND8). Tipo ND: ND, IRND o
-  FSND (full spectrum).
+  mostra solo il formato ND scelto (0,9 / 3 stop / ND8). Ogni vetro ND ha il suo
+  tipo (`filters.nd` = `{ v, t }`, t = ND, IRND o FSND; `ndTypes` le file aperte
+  nell'editor; dalla v11 del progetto): con più tipi i valori portano il tipo
+  (`ndLabel`, "IRND 0.9"), la scala va per densità e poi per tipo, le coppie solo
+  tra vetri dello stesso tipo. Senza ND nel kit la schermata filtri non ha il
+  riquadro ND (niente `land.nd`/`port.nd`, il firmware lo accetta dalla 0.7.1).
 - Gli altri vetri (diffusione, polarizzatori, colore…) seguono il mattebox
   (`docs/filtri.md`): un **kit** di vetri, uno per tipo, e da 1 a 6 **stadi**
   (`MAX_STAGES`; nel configuratore web il selettore mostra 1–3 e un `+`,

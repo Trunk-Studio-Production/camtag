@@ -250,6 +250,29 @@ int main(int argc, char** argv) {
     }
   }
 
+  // Kit senza ND: niente riquadro ND, C/D senza ruolo, la schermata uguale all'anteprima.
+  {
+    const std::string keep = root;
+    root += "/nond";
+    Config n;
+    FsFile f = openFile("/camtag/01_filters/screen.ini");
+    CHECK(parse(f, n), "nond: screen.ini non letto");
+    CHECK(n.ndCount == 1 && !n.land.nd.ok() && !n.port.nd.ok() && n.dioCount == 4, "nond: conteggi %d", n.ndCount);
+    for (int q = 0; q < 4; q++)
+      for (int k = 0; k < 4; k++) CHECK(n.keys[q][k].role != kNd, "nond: tasto %c a %d° sull'ND", 'A' + k, q * 90);
+    State s;
+    s.dio = s.dioShown = 2;
+    setStages(n, s.stages, "0,3,-1,-1,-1");
+    for (int r = 0; r < 4; r++) {
+      const Canvas::Rotation rot = static_cast<Canvas::Rotation>(r);
+      compose(fb, n, s, 1, rot, kPartAll, true);
+      const int d = diffBits(fb, reference("nond", rot));
+      CHECK(d == 0, "nond a ROT_%d: %d pixel diversi dall'anteprima", r * 90, d);
+      counts[5]++;
+    }
+    root = keep;
+  }
+
   // Indicazioni: dentro lo schermo e fuori dai riquadri e dagli stadi, nei 4 versi.
   for (int q = 0; q < 4; q++) {
     for (int editing = 0; editing < 2; editing++) {

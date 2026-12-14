@@ -7,7 +7,11 @@ il simulatore e per il firmware (`device/`), che devono restare allineati.
 
 - **ND**: un valore solo, quello totale davanti alla lente. Si scorre fra i
   valori del kit ND e le coppie scelte (vedi sotto), nel formato scelto
-  (densità, stop o fattore) e con il tipo scelto (ND, IRND, FSND).
+  (densità, stop o fattore). Ogni vetro ND ha il suo tipo (ND, IRND, FSND) e
+  il kit può averne più d'uno: allora i valori portano il tipo (`IRND 0.9`),
+  la scala li ordina per densità (a parità ND, IRND, FSND) e le coppie si fanno
+  solo tra vetri dello stesso tipo. Senza ND nel kit la schermata non ha il suo
+  riquadro: lo spazio va alla diottria, o agli stadi se manca anche lei.
 - **Diottria**: un valore solo, fra quelli del kit diottrie (intere o split).
   Una diottria occupa di solito **due stadi**; quelle che ne occupano uno solo
   (per esempio una +1/2 a lastra) si segnano nel configuratore web.
@@ -175,7 +179,9 @@ sfondo ha vuoti i riquadri di ND e diottria e l'area degli stadi.
   dalla modifica. `nd.labels` è la scala (passo 0 = nessuno), coppie comprese.
   `nd.glasses` sono i vetri ND del kit; `nd.parts` dice per ogni passo quali
   vetri lo fanno (indici da 1 in `nd.glasses`, `4+1` per una coppia con il
-  primo nello stadio 1, `-` = nessuno).
+  primo nello stadio 1, `-` = nessuno). Senza ND nel kit `nd.count=1` (solo
+  nessuno) e mancano `land.nd` e `port.nd`: il firmware (dalla 0.7.1) non
+  compone il riquadro e C/D non hanno un ruolo.
 - `dio.slots`: stadi occupati da ogni passo della diottria (0 = nessuna).
 - `kit.count`, `kit.labels`, `kit.slots`: i vetri, nell'ordine in cui si
   scorrono, e quanti stadi occupa ognuno (1 o 2).
@@ -193,7 +199,7 @@ sfondo ha vuoti i riquadri di ND e diottria e l'area degli stadi.
 
 Pezzi, tutti `.bmp` con `.p.bmp` per il verticale:
 
-- `ndI`, `dioI`: riquadri dei valori (I = passo).
+- `ndI`, `dioI`: riquadri dei valori (I = passo); `ndI` solo con ND nel kit.
 - `stN`, `stsN`: colonna del numero dello stadio N (da 1), normale e selezionata.
 - `fxG`, `fxsG`: vetro G (indice nel kit, `n` = vuoto), normale e selezionato.
   Alto `kit.slots` righe.
