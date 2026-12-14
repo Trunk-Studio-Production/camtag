@@ -555,8 +555,6 @@ orientation and the card on screen, and waits for the X3 if it turns off:
    spontaneous restart after rest, seen once, didn't happen again in 39 h of
    log. Heat above about 50 °C and direct sunlight for months damage the
    panel.
-5. **Filter catalog** (`data/filters.json`) verified against the
-   manufacturers' data sheets: today it is provisional.
 
 ---
 

@@ -244,7 +244,7 @@
           font-size: 13px; font-variant-numeric: tabular-nums; }
   .chip-x { border: 0; background: none; padding: 0 2px; font-size: 11px; line-height: 1; color: inherit; opacity: .55; cursor: pointer; }
   .chip-x:hover { opacity: 1; }
-  .chips input { width: 56px; padding: 4px 6px; font-size: 12px; }
+  .chips input.add-strength { width: 110px; padding: 4px 10px; font-size: 12px; border-radius: 999px; border-style: dashed; }
 
   /* ---------- Simulatore ---------- */
   /* In scala con le misure dell'X3 (5,34 px/mm): scocca 63,7 × 97,6 mm, area attiva
@@ -562,6 +562,7 @@ const DEVICES = { x3: { w: 792, h: 528 } };
 const FONT = '"Inter", sans-serif';
 const TEXT_T = 128;
 const STORE_KEY = 'camtag.project.v1';
+let filterDb = [];  // catalogo vetri (data/filters.json), prima di migrate: addToKit lo legge
 const LENS_ROWS_PER_PAGE = 11;
 // Fasce libere sui lati corti (dove stanno i tasti) per le indicazioni del firmware.
 const STRIP = { port: 40, land: 64 };
@@ -630,6 +631,8 @@ function migrate(s) {
     s.filters.stages = [...st, ...Array(Math.max(0, 3 - st.length)).fill(null)];
   }
   for (const e of s.filters.effects) for (const x of e.strengths) delete x.on;
+  // Il Rota Pola occupa uno stadio solo (dal feedback del set): i progetti dove era su due tornano a uno.
+  for (const e of s.filters.effects) if (e.id === 'generic-rota-pola') delete e.slots;
   normalizeStages(s.filters);  // i vetri vanno al loro posto dopo, con lo stato pronto (fitStart)
   // v6: font, soglia del testo e separatore decimale non sono più opzioni (Inter, 128, punto).
   delete s.typo; delete s.decimal;
@@ -665,6 +668,9 @@ function addToKit(f, id, name, strengths, mounted = []) {
     if (!x) e.strengths.push(x = { s });
     if (mounted.includes(s)) x.on = true;
   }
+  // Le gradazioni del catalogo restano nel suo ordine (1/16 prima di 1/8), quelle a mano in fondo.
+  const cat = id && filterDb.find(y => y.id === id)?.strengths;
+  if (cat) { const at = x => (i => i < 0 ? 1e3 : i)(cat.indexOf(x.s)); e.strengths = e.strengths.map((x, i) => [x, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([x]) => x); }
   return e;
 }
 // Stadi del mattebox: filters.stages[i] = chiave del vetro che comincia nello
@@ -798,7 +804,6 @@ let page = 0;
 let lensDb = null, lensDbError = '';
 let dbSearch = { q: '', brand: '', type: '', mount: '' };
 const dbOpen = new Set();  // serie aperte nel database lenti ("Marca Serie"); le altre mostrano solo l'intestazione
-let filterDb = [];
 const imgCache = new Map();
 
 // ============================================================================
@@ -1325,7 +1330,8 @@ function filterListRows(f = state.filters) {
     const d = dioSteps().filter(x => x && x.split === split);
     if (d.length) rows.push({ name: tc(split ? 'Diottrie split' : 'Diottrie'), values: d.map(x => DIO_LABEL[x.v] || '+' + fmt(x.v)) });
   }
-  for (const e of f.effects) rows.push({ name: e.name, values: e.strengths.map(x => x.s).filter(Boolean) });
+  // Il vetro senza gradazione accanto ad altre (85 con 85B, 85C) si scrive con il nome della famiglia.
+  for (const e of f.effects) rows.push({ name: e.name, values: e.strengths.map(x => x.s || (e.strengths.length > 1 ? e.name : '')).filter(Boolean) });
   return rows;
 }
 // Due disposizioni, scelte da sole: nome e gradazioni affiancati (colonna del
@@ -2500,7 +2506,7 @@ function lensEditor(ed) {
     const p = v.trim().replace(/,/g, '.').split(/\s*[-–—]\s*/).map(Number);
     return p.length > 2 || p.some(n => !(n > 0)) ? null : p;
   };
-  const rangeInp = (k, label, ph) => Object.assign(inp(k, label), { inputMode: 'decimal', placeholder: ph, title: t("{}: un valore o un'escursione", t(label)) });
+  const rangeInp = (k, label, ph) => Object.assign(inp(k, label), { inputMode: 'text', placeholder: ph, title: t("{}: un valore o un'escursione", t(label)) });
   db.push(section('lens.manual', 'Aggiungi una lente a mano', null, [
     h('div', { class: 'two' }, inp('brand', 'Marca'), inp('series', 'Serie')),
     h('div', { class: 'three mt' }, inp('seriesCode', 'Sigla'), rangeInp('focal', 'Focale mm', 'Focale (24-70)'), rangeInp('tstop', 'T', 'T (2.8-4)')),
@@ -2708,7 +2714,7 @@ function renderFilterResults(box, searching = false) {
         h('span', {}, title(x)), h('span', { class: 'n' }, x.category)),
       h('button', { class: 'small', disabled: !missing.length, onclick: () => add(x, missing) }, missing.length ? (all.length > 1 ? t('+ tutte ({})', missing.length) : '+') : 'aggiunto')));
     if (!open) continue;
-    for (const st of all) box.append(h('div', { class: 'it' }, h('span', {}, st || 'senza gradazione'),
+    for (const st of all) box.append(h('div', { class: 'it' }, h('span', {}, st || (all.length > 1 ? x.name : 'senza gradazione')),
       have.has(st) ? h('button', { class: 'small', disabled: true }, '✓') : h('button', { class: 'small', onclick: () => add(x, [st]) }, '+')));
   }
 }
@@ -2773,7 +2779,7 @@ function filtersEditor(ed, list = false) {
     normalizeStages(f); changed(true);
   };
   for (const e of f.effects) {
-    const extra = h('input', { type: 'text', placeholder: '+', size: 4, title: 'Aggiungi una gradazione', 'aria-label': 'Aggiungi una gradazione', onchange: ev => {
+    const extra = h('input', { type: 'text', class: 'add-strength', placeholder: '+ gradazione', size: 12, title: 'Aggiungi una gradazione', 'aria-label': 'Aggiungi una gradazione', onchange: ev => {
       const v = ev.target.value.trim(); if (v) { addToKit(f, e.id, e.name, [v]); changed(true); }
     } });
     const two = canTwoSlots(e) ? pill('2 stadi', e.slots === 2, on => { if (on) e.slots = 2; else delete e.slots; refit(); changed(true); }) : null;
@@ -2782,7 +2788,7 @@ function filtersEditor(ed, list = false) {
       h('div', { class: 'kit-head' }, h('strong', {}, e.name), two,
         h('button', { class: 'small danger', title: 'Togli la famiglia dal kit', 'aria-label': 'Togli la famiglia dal kit', onclick: () => { f.effects = f.effects.filter(x => x !== e); normalizeStages(f); changed(true); } }, '✕')),
       h('div', { class: 'chips' },
-        ...e.strengths.map(st => h('span', { class: 'chip' }, st.s || 'senza gradazione',
+        ...e.strengths.map(st => h('span', { class: 'chip' }, st.s || (e.strengths.length > 1 ? e.name : 'senza gradazione'),
           h('button', { class: 'chip-x', title: 'Togli dal kit', 'aria-label': 'Togli dal kit', onclick: () => dropStrength(e, st) }, '✕'))),
         extra)));
   }
@@ -2790,7 +2796,7 @@ function filtersEditor(ed, list = false) {
     { tip: 'Quello che hai nella valigetta, ND pieni esclusi: diffusione, polarizzatori, degradanti, colore… Sono i vetri che puoi mettere negli stadi. Un vetro che ne occupa due si segna con "2 stadi".' }));
 
   // Catalogo: si cerca come nel database lenti; le famiglie si aprono e mostrano le gradazioni.
-  const cat = [h('p', { class: 'warn' }, 'Catalogo provvisorio: le gradazioni sono da verificare.')];
+  const cat = [];
   if (!filterDb.length) cat.push(h('p', { class: 'warn' }, 'Catalogo vetri non trovato.'));
   else {
     const brands = [...new Set(filterDb.map(x => x.brand || 'Generico'))].sort((a, b) => a.localeCompare(b, 'it'));

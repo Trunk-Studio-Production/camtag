@@ -166,7 +166,10 @@ costruttori di lenti e filtri nei dati vanno bene.
   locali per `id` nel configuratore web (localStorage `camtag.lensOverrides.v1`,
   esportabili), applicate sopra il database quando si disegna. Un valore
   modificato porta un `*` accanto, sulla lens chart e nel configuratore web.
-- `data/filters.json` — catalogo dei vetri (famiglie e gradazioni) **provvisorio, non verificato**.
+- `data/filters.json` — catalogo dei vetri (famiglie e gradazioni), verificato il 14/12/2026:
+  le gradazioni sono quelle dei costruttori, con `sources`, `checked` e `notes` per famiglia
+  (Tiffen: gradazioni vendute nei formati cine; mai gradazioni inventate). Quelle che mancano
+  si aggiungono a mano nel kit ("+ gradazione"). Regole in `data/README.md`.
 - Lancio: i README (`README.md`, `README.it.md`, allineati) aprono per chi
   scopre il progetto (cosa fa, prova nel browser, cosa serve, contribuire); il
   tecnico sta sotto "For developers". `docs/img/` ha immagini provvisorie fatte
@@ -445,7 +448,7 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   vetro sta in un posto solo. Non esiste "montato": la schermata mostra sempre
   tutti gli stadi sotto ND e diottria. Un vetro occupa uno stadio, o due se la
   famiglia è segnata così nel kit (`e.slots`; la casella c'è solo per i vetri
-  personalizzati e per quelli con `twoSlots` nel catalogo, oggi il Rota Pola: `canTwoSlots`): sulla schermata è una casella alta due righe. **L'ND, quando c'è,
+  personalizzati e per quelli con `twoSlots` nel catalogo, oggi nessuno: il Rota Pola ne occupa uno, `canTwoSlots`): sulla schermata è una casella alta due righe. **L'ND, quando c'è,
   occupa i primi stadi** (uno, o due per una coppia) **e la diottria sta subito
   davanti all'ultimo vetro** (o all'ND; da sola negli stadi 1 e 2), davanti a
   tutto ma non per forza negli ultimi stadi (`dioStart`; due, o uno se segnata:

@@ -1,26 +1,916 @@
 {
-  "version": 1,
-  "verified": false,
-  "note": "Famiglie e gradazioni tipiche, scritte a memoria: DA VERIFICARE sui cataloghi dei produttori prima di considerarle affidabili. Nel configuratore web si può sempre scrivere una gradazione libera.",
-  "filters": [
-    { "id": "tiffen-black-pro-mist", "brand": "Tiffen", "name": "Black Pro-Mist", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1", "2"] },
-    { "id": "tiffen-pro-mist", "brand": "Tiffen", "name": "Pro-Mist", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1", "2"] },
-    { "id": "tiffen-glimmerglass", "brand": "Tiffen", "name": "Glimmerglass", "category": "diffusione", "strengths": ["1", "2", "3", "4", "5"] },
-    { "id": "tiffen-black-glimmerglass", "brand": "Tiffen", "name": "Black Glimmerglass", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1"] },
-    { "id": "tiffen-black-satin", "brand": "Tiffen", "name": "Black Satin", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1"] },
-    { "id": "tiffen-pearlescent", "brand": "Tiffen", "name": "Pearlescent", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1"] },
-    { "id": "tiffen-soft-fx", "brand": "Tiffen", "name": "Soft/FX", "category": "diffusione", "strengths": ["1/2", "1", "2", "3"] },
-    { "id": "tiffen-smoque", "brand": "Tiffen", "name": "Smoque", "category": "effetti", "strengths": ["1", "2", "3"] },
-    { "id": "tiffen-low-contrast", "brand": "Tiffen", "name": "Low Contrast", "category": "contrasto", "strengths": ["1", "2", "3"] },
-    { "id": "tiffen-ultra-contrast", "brand": "Tiffen", "name": "Ultra Contrast", "category": "contrasto", "strengths": ["1", "2", "3"] },
-    { "id": "schneider-hollywood-black-magic", "brand": "Schneider", "name": "Hollywood Black Magic", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1", "2"] },
-    { "id": "schneider-classic-soft", "brand": "Schneider", "name": "Classic Soft", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1", "2"] },
-    { "id": "schneider-black-frost", "brand": "Schneider", "name": "Black Frost", "category": "diffusione", "strengths": ["1/8", "1/4", "1/2", "1", "2"] },
-    { "id": "generic-nd-grad-soft-h", "brand": "", "name": "ND Grad Soft Oriz.", "category": "degradante", "strengths": ["0.3", "0.6", "0.9", "1.2"] },
-    { "id": "generic-polarizer", "brand": "", "name": "Polarizzatore", "category": "polarizzatore", "strengths": ["lineare", "circolare"] },
-    { "id": "generic-rota-pola", "brand": "", "name": "Rota Pola", "category": "polarizzatore", "strengths": [], "twoSlots": true },
-    { "id": "generic-clear", "brand": "", "name": "Clear", "category": "protezione", "strengths": [] },
-    { "id": "generic-coral", "brand": "", "name": "Coral", "category": "colore", "strengths": ["1/4", "1/2", "1", "2"] },
-    { "id": "generic-85", "brand": "", "name": "85", "category": "colore", "strengths": [] }
-  ]
+ "version": 1,
+ "verified": true,
+ "note": "Gradazioni dalle schede dei costruttori (fonti in sources). Nel configuratore web si può sempre aggiungere una gradazione a mano.",
+ "filters": [
+  {
+   "id": "tiffen-black-pro-mist",
+   "brand": "Tiffen",
+   "name": "Black Pro-Mist",
+   "category": "diffusione",
+   "strengths": [
+    "1/16",
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-black-pro-mist-filter",
+    "https://tiffen.com/products/tiffen-4-x-5-65-black-pro-mist-5-filter",
+    "https://tiffen.com/products/6-6x6-6-black-pro-mist-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-pro-mist",
+   "brand": "Tiffen",
+   "name": "Pro-Mist",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-pro-mist-filter",
+    "https://tiffen.com/products/6-6-x-6-6-pro-mist-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-warm-black-pro-mist",
+   "brand": "Tiffen",
+   "name": "Warm Black Pro-Mist",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-warm-black-pro-mist-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-warm-pro-mist",
+   "brand": "Tiffen",
+   "name": "Warm Pro-Mist",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-warm-pro-mist-filter"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-glimmerglass",
+   "brand": "Tiffen",
+   "name": "Glimmerglass",
+   "category": "diffusione",
+   "strengths": [
+    "1/16",
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-glimmerglass-filter",
+    "https://tiffen.com/products/6-6-x-6-6-glimmerglass-filter",
+    "https://tiffen.com/products/tiffen-4-x-4-glimmerglass-1-16-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-black-glimmerglass",
+   "brand": "Tiffen",
+   "name": "Black Glimmerglass",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://tiffen.com/products/black-glimmerglass-diffusion-filter",
+    "https://tiffen.com/products/black-glimmerglass-camera-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-bronze-glimmerglass",
+   "brand": "Tiffen",
+   "name": "Bronze Glimmerglass",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-bronze-glimmer-glass",
+    "https://tiffen.com/products/6-6-x-6-6-bronze-glimmerglass-filter"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-black-satin",
+   "brand": "Tiffen",
+   "name": "Black Satin",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-black-satin-filter",
+    "https://tiffen.com/products/6-6-x-6-6-black-satin-fx-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-satin",
+   "brand": "Tiffen",
+   "name": "Satin",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4x565-satin-filter",
+    "https://tiffen.com/products/66x66-satin-filter"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-pearlescent",
+   "brand": "Tiffen",
+   "name": "Pearlescent",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-pearlescent-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-black-pearlescent",
+   "brand": "Tiffen",
+   "name": "Black Pearlescent",
+   "category": "diffusione",
+   "strengths": [
+    "1/16",
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-black-pearlescent-filter",
+    "https://tiffen.com/products/black-pearlescent"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-soft-fx",
+   "brand": "Tiffen",
+   "name": "Soft/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-soft-fx-filter",
+    "https://tiffen.com/products/6-6-x-6-6-soft-fx-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-black-soft-fx",
+   "brand": "Tiffen",
+   "name": "Black Soft/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-black-soft-fx-camera-filter"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-warm-soft-fx",
+   "brand": "Tiffen",
+   "name": "Warm Soft/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-black-diffusion-fx",
+   "brand": "Tiffen",
+   "name": "Black Diffusion/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-black-diffusion-fx-filter",
+    "https://tiffen.com/products/6-6-x-6-6-black-diffusion-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-digital-diffusion-fx",
+   "brand": "Tiffen",
+   "name": "Digital Diffusion/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-digital-diffusion-filter"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-gold-diffusion-fx",
+   "brand": "Tiffen",
+   "name": "Gold Diffusion/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-gold-diffusion-filter"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-hdtv-fx",
+   "brand": "Tiffen",
+   "name": "HDTV/FX",
+   "category": "diffusione",
+   "strengths": [
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-soft-glow",
+   "brand": "Tiffen",
+   "name": "Soft Glow",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-soft-glow-mptv-camera-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-black-soft-glow",
+   "brand": "Tiffen",
+   "name": "Black Soft Glow",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-black-soft-glow-mptv-camera-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-golden-glow",
+   "brand": "Tiffen",
+   "name": "Golden Glow",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-golden-glow-mptv-camera-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-antique-satin",
+   "brand": "Tiffen",
+   "name": "Antique Satin",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-antique-pearlescent",
+   "brand": "Tiffen",
+   "name": "Antique Pearlescent",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-antique-black-pearlescent",
+   "brand": "Tiffen",
+   "name": "Antique Black Pearlescent",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-black-net",
+   "brand": "Tiffen",
+   "name": "Black Net",
+   "category": "diffusione",
+   "strengths": [
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "tiffen-fog",
+   "brand": "Tiffen",
+   "name": "Fog",
+   "category": "effetti",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-double-fog",
+   "brand": "Tiffen",
+   "name": "Double Fog",
+   "category": "effetti",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-black-fog",
+   "brand": "Tiffen",
+   "name": "Black Fog",
+   "category": "effetti",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-night-fog",
+   "brand": "Tiffen",
+   "name": "Night Fog",
+   "category": "effetti",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025."
+  },
+  {
+   "id": "tiffen-smoque",
+   "brand": "Tiffen",
+   "name": "Smoque",
+   "category": "effetti",
+   "strengths": [
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-smoque-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-low-contrast",
+   "brand": "Tiffen",
+   "name": "Low Contrast",
+   "category": "contrasto",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-hard-edge-graduated-nd-filter-horizontal-orientation",
+    "https://tiffen.com/products/6-6-x-6-6-low-contrast-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-ultra-contrast",
+   "brand": "Tiffen",
+   "name": "Ultra Contrast",
+   "category": "contrasto",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4-x-5-65-ultra-contrast-filter",
+    "https://tiffen.com/products/tiffen-4-x-4-ultra-contrast-5-filter",
+    "https://tiffen.com/products/ultra-contrast-filter",
+    "https://cdn.shopify.com/s/files/1/2560/2536/files/Tiffen_Triangle_of_Diffusion.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "In 4x5.65 il negozio ha solo 1/8–1 (il grafico arriva a 5, nelle versioni a vite). Gradazioni dei formati cine 4x5.65 e 6.6x6.6 nel negozio Tiffen (letto dalla vetrina ufficiale ko.tiffen.com, stesso catalogo di tiffen.com, che bloccava la lettura automatica)."
+  },
+  {
+   "id": "tiffen-dark-contrast",
+   "brand": "Tiffen",
+   "name": "Dark Contrast",
+   "category": "contrasto",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4x5-650-dark-contrast"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal grafico Tiffen \"Triangle of Diffusion\" 2025; i formati del negozio non letti."
+  },
+  {
+   "id": "schneider-hollywood-black-magic",
+   "brand": "Schneider",
+   "name": "Hollywood Black Magic",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/diffusion-and-mist",
+    "https://schneiderkreuznach.com/application/files/8516/8024/4715/Fact_Sheet_Hollywood_Black_Magic_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal fact sheet Schneider-Kreuznach (formati 4x5.65 e 6.6x6.6)."
+  },
+  {
+   "id": "schneider-classic-soft",
+   "brand": "Schneider",
+   "name": "Classic Soft",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/diffusion-and-mist",
+    "https://schneiderkreuznach.com/application/files/9716/8024/4537/Fact_Sheet_Classic_Soft_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal fact sheet Schneider-Kreuznach (4x5.65 e 6.6x6.6): la 2 non è più prodotta."
+  },
+  {
+   "id": "schneider-black-frost",
+   "brand": "Schneider",
+   "name": "Black Frost",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/diffusion-and-mist",
+    "https://schneiderkreuznach.com/application/files/2916/8024/4306/Fact_Sheet_Black_Frost_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal fact sheet Schneider-Kreuznach: solo 4x5.65, la 2 non è più prodotta."
+  },
+  {
+   "id": "schneider-radiant-soft",
+   "brand": "Schneider",
+   "name": "Radiant Soft",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/application/files/3917/2742/8612/Fact_Sheet_Radiant_Soft_Schneider-Kreuznach.pdf",
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/diffusion-and-mist"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Fact sheet Schneider-Kreuznach (4x5.65 e 6.6x6.6): 4 e 5 su richiesta; la tabella web non ha l'1/8."
+  },
+  {
+   "id": "schneider-radiant-black",
+   "brand": "Schneider",
+   "name": "Radiant Black",
+   "category": "diffusione",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/application/files/5317/7260/6972/Fact_Sheet_Radiant_Black_Schneider-Kreuznach_R.pdf",
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/diffusion-and-mist"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni dal fact sheet Schneider-Kreuznach (formati 4x5.65 e 6.6x6.6)."
+  },
+  {
+   "id": "schneider-vapour",
+   "brand": "Schneider",
+   "name": "Vapour",
+   "category": "diffusione",
+   "strengths": [
+    "1"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/diffusion-and-mist",
+    "https://schneiderkreuznach.com/application/files/1417/7253/0547/Fact_Sheet_Vapour_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Una sola gradazione (fact sheet Schneider-Kreuznach)."
+  },
+  {
+   "id": "schneider-true-streak",
+   "brand": "Schneider",
+   "name": "True-Streak",
+   "category": "effetti",
+   "strengths": [
+    "1 mm",
+    "2 mm",
+    "3 mm",
+    "4 mm"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/streak",
+    "https://schneiderkreuznach.com/application/files/7216/8024/5413/Fact_Sheet_True-Streak_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazione = passo delle righe (1 mm la più forte); esiste in Clear, Blue e Gold, scelta a parte."
+  },
+  {
+   "id": "generic-nd-grad-soft-h",
+   "brand": "",
+   "name": "ND Grad Soft Oriz.",
+   "category": "degradante",
+   "strengths": [
+    "0.3",
+    "0.6",
+    "0.9",
+    "1.2",
+    "1.5"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/neutral-density",
+    "https://schneiderkreuznach.com/application/files/9117/2742/8870/Fact_Sheet_RHOdium_FSND_Graduated_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Generico: le gradazioni sono quelle di Schneider (RHOdium FSND Graduated) e Tiffen (soft edge, da rivenditori)."
+  },
+  {
+   "id": "generic-polarizer",
+   "brand": "",
+   "name": "Polarizzatore",
+   "category": "polarizzatore",
+   "strengths": [
+    "lineare",
+    "circolare"
+   ],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/pol",
+    "https://schneiderkreuznach.com/application/files/2716/8024/4396/Fact_Sheet_Circular_True-Pol_Schneider-Kreuznach.pdf",
+    "https://schneiderkreuznach.com/application/files/8816/8024/4769/Fact_Sheet_Linear_True-Pol_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Generico: lineare e circolare come i True-Pol Schneider."
+  },
+  {
+   "id": "generic-rota-pola",
+   "brand": "",
+   "name": "Rota Pola",
+   "category": "polarizzatore",
+   "strengths": [],
+   "sources": [],
+   "checked": "2026-12-14",
+   "notes": "Generico. Occupa uno stadio (feedback dal set, 14/12/2026)."
+  },
+  {
+   "id": "generic-clear",
+   "brand": "",
+   "name": "Clear",
+   "category": "protezione",
+   "strengths": [],
+   "sources": [
+    "https://schneiderkreuznach.com/en/cine-optics/filters/cine-filters/protection",
+    "https://schneiderkreuznach.com/application/files/2016/8024/4582/Fact_Sheet_Clear_Schneider-Kreuznach.pdf"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Generico."
+  },
+  {
+   "id": "generic-coral",
+   "brand": "Tiffen",
+   "name": "Coral",
+   "category": "colore",
+   "strengths": [
+    "1/8",
+    "1/4",
+    "1/2",
+    "1",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4x4-coral-filter",
+    "https://tiffen.com/products/coral-filter",
+    "https://tiffen.com/products/6-6x6-6-clr-coral-grad"
+   ],
+   "checked": "2026-12-14",
+   "notes": "Gradazioni del 4x4 nel negozio Tiffen (a vite fino a 8). L'id resta quello di prima, quando era generico."
+  },
+  {
+   "id": "generic-85",
+   "brand": "Tiffen",
+   "name": "85",
+   "category": "colore",
+   "strengths": [
+    "",
+    "B",
+    "C",
+    "1/2"
+   ],
+   "sources": [
+    "https://tiffen.com/products/4x565-combination-85-nd-filter (W456585N3, W456585N12)",
+    "https://tiffen.com/products/4-x-5-65-water-white-glass-combination-85-irnd-filter (W45650IR85ND3/6)",
+    "https://tiffen.com/products/6-6-x-6-6-combination-85-nd-filter (666685N3/6/9/12)",
+    "https://tiffen.com/products/6-6-x-6-6-ir-85-camera-filter (W6666IR85)",
+    "https://tiffen.com/products/85b-color-conversion-screw-in-filter",
+    "https://www.bhphotovideo.com/c/product/86106-REG/Tiffen_4565085B_4x5_65_85B_Color.html",
+    "https://www.bhphotovideo.com/c/product/86107-REG/Tiffen_4565085C_4x5_65_85C_Color.html",
+    "https://www.bhphotovideo.com/c/product/504288-REG/Tiffen_456501285_4x5_65_1_2_85_Color.html",
+    "https://www.adorama.com/tfw4565085.html"
+   ],
+   "checked": "2026-12-14",
+   "notes": "85, 85B, 85C e 1/2 85 in 4x5.65: non dal costruttore (rivenditori con codici Tiffen); nel negozio Tiffen i formati cine hanno solo le combinazioni 85/ND. L'id resta quello di prima, quando era generico."
+  }
+ ]
 }

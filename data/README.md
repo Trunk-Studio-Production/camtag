@@ -25,7 +25,7 @@ i casi `notes` riporta i valori in conflitto.
 **Eccezione (2026-11-19):** per le serie vintage o solo a noleggio di cui il
 costruttore non pubblica nulla (ZEISS Super Speed, Standard Speed, B Speed,
 Variable Prime, LWZ.1; Tribe7 Blackwing7 17 e 23.7; Oppenheimer Zeiss Macro;
-in parte Sony FE C) sono stati usati schede di noleggi o rivenditori. Ogni
+in parte Sony FE C; Canon Super 16 Zoom 8-64 e 11-165, dal 14/12/2026) sono stati usati schede di noleggi o rivenditori. Ogni
 voce lo dice in `notes` ("non dal costruttore") e cita la fonte in `sources`.
 Per i rehousing il costruttore è chi fa il rehousing (Whitepoint, TLS,
 Oppenheimer) e `notes` dice di chi è il vetro.
@@ -54,7 +54,7 @@ Ogni lente ha **tutti** i campi qui sotto (quelli non pertinenti valgono `null`)
 | `mod_m` | numero, m | Distanza minima di messa a fuoco **dal piano focale**, come pubblicata. |
 | `front_mm` | numero, mm | Diametro esterno frontale, quello che serve per l'anello del mattebox. |
 | `filterThread` | stringa | Filettatura filtri come pubblicata: `M82`, oppure con passo `M105x0.75`. `null` se non c'è o non è pubblicata. |
-| `coverage` | stringa | Classe: `MFT`, `S35`, `S35+`, `FF`, `LF`, `65` (vedi convenzioni). |
+| `coverage` | stringa | Classe: `S16`, `MFT`, `S35`, `S35+`, `FF`, `LF`, `65` (vedi convenzioni). |
 | `imageCircle_mm` | numero, mm | Cerchio immagine se pubblicato in mm. |
 | `squeeze` | numero | Anamorfiche fisse e zoom anamorfici (es. `2`); `null` sugli altri. Sulla lens chart va accanto al nome della serie (`×2`). |
 | `mounts` | lista di sigle | Attacchi offerti dal costruttore, il nativo per primo: `PL`, `LPL`, `EF`, `EF-S`, `EF-M`, `RF`, `E` (Sony), `L`, `Z`, `X`, `G` (Fujifilm), `MFT`, `F` (Nikon), `M` (Leica), `SA`, `A` (Sony), `K` (Pentax), `DL` (DJI), `PV`, `SP70`, `PV65` (Panavision System 65), `B4`. `null` se non dichiarati. Con più attacchi il configuratore web chiede quale quando la lente entra nel kit. |
@@ -81,8 +81,8 @@ chiavi mancanti.
   - Usate le unità metriche pubblicate. Dove la fonte dà solo piedi e pollici
     (Panavision in parte, TLS, serie vintage) il valore è convertito e
     `notes` riporta l'originale.
-- **Copertura.** È la classe dichiarata dal costruttore, ricondotta a sei
-  valori: `MFT` (Micro Quattro Terzi, solo ottiche fotografiche); `S35` (anche
+- **Copertura.** È la classe dichiarata dal costruttore, ricondotta a sette
+  valori: `S16` (Super 16: Canon Super 16 Zoom); `MFT` (Micro Quattro Terzi, solo ottiche fotografiche); `S35` (anche
   l'APS-C delle ottiche fotografiche, classe approssimata); `S35+`, più grande del Super 35 ma non full frame (classe
   nostra: Tokina 25-75 "super35+", Blazar Cato 40 e 55 con formato 28,8×24);
   `FF` (fino a ~46,5 mm, compresi "FF+", "VV/FF", "Full Frame and beyond");
@@ -446,3 +446,26 @@ valori e link del costruttore, poi li riportiamo qui con questi passi.
 3. Per una serie nuova scegli una sigla non ancora usata e aggiungila alla
    tabella sopra.
 4. `python3 data/validate.py` deve dare 0 errori.
+
+## Catalogo filtri (`filters.json`)
+
+`{ "version": 1, "verified": true, "filters": [ { ...famiglia... } ] }`. Ogni
+famiglia ha `id` (stabile: il configuratore web lo salva nel kit), `brand` (`""`
+per i vetri generici), `name`, `category` (`diffusione`, `effetti`, `contrasto`,
+`degradante`, `polarizzatore`, `protezione`, `colore`), `strengths` (gradazioni
+come stringhe; `""` = il vetro senza gradazione, vuota se non ne ha), `sources`,
+`checked`, `notes`; `twoSlots: true` se può occupare due stadi del mattebox
+(oggi nessuna).
+
+- Le gradazioni sono quelle che il costruttore produce, mai una scala uguale per
+  tutti: chi ne ha altre le aggiunge a mano nel configuratore web.
+- **Tiffen** (14/12/2026): le gradazioni vendute nei formati cine 4x5.65 e
+  6.6x6.6 sul negozio Tiffen, unite; tiffen.com bloccava la lettura automatica e
+  lo stesso catalogo è stato letto dalla vetrina ufficiale `ko.tiffen.com`. Dove
+  il negozio non è stato letto vale il grafico "Triangle of Diffusion" 2025.
+  85, 85B, 85C e 1/2 85: solo da rivenditori (lo dice `notes`).
+- **Schneider**: fact sheet PDF di ogni famiglia, confrontato con la tabella
+  della pagina web.
+- I generici (ND grad, polarizzatore, Rota Pola, Clear) restano senza marchio;
+  le gradazioni sono quelle comuni ai costruttori citati in `sources`.
+

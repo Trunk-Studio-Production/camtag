@@ -548,8 +548,6 @@ schermo, e aspetta l'X3 se si spegne:
    da solo dopo il riposo, visto una volta, non si è più ripresentato in 39 h
    di registro. Caldo oltre i 50 °C circa e sole diretto per mesi rovinano il
    pannello.
-5. **Catalogo dei filtri** (`data/filters.json`) verificato sulle schede dei
-   costruttori: oggi è provvisorio.
 
 ---
 
