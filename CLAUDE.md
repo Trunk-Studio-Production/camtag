@@ -301,7 +301,9 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   `cardOrder`) mette i tipi di fila (liste e note, se il tipo ha più pagine,
   portano "2/3" in alto a destra come la lens chart: `cardPage`): lenti (lens chart, poi schede lente),
   `filters`, `filterlist`, poi gli altri nell'ordine della lista; ↑↓ spostano
-  la scheda nel suo tipo e, dal capo, il tipo intero.
+  la scheda nel suo tipo e, dal capo, il tipo intero. Una scheda lente sta dopo
+  `c.lensAt` pagine della lens chart (senza: dopo tutte; `lensSeq`), e ↑↓ la spostano
+  anche tra le pagine; nella lista sta subito sotto la Lens chart, con il posto.
 - `NN_filterlist` (facoltativa, `state.auto.filterlist`, accesa nei progetti nuovi; in quelli di prima, se manca, spenta):
   elenco di tutti i vetri a disposizione (ND del kit, diottrie intere e split,
   famiglie con le gradazioni; le coppie di ND no), generato da `filterListRows`.
@@ -430,6 +432,11 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   Insieme / Una per serie, dalla più numerosa / Principale a parte, il set
   principale e poi le altre mescolate; `state.lensSeries` = mix/each/main),
   poi dentro ognuno "Prime e zoom su pagine separate" (`state.lensSplit`).
+  Distanze (`state.distUnit`: m, ft o tutte e due, nel Layout): il CF si salva sempre in
+  metri (`mod_m`), si mostra con `distText` (piedi e pollici, 2'6", arrotondati al pollice;
+  etichetta "CF ft" / "CF m/ft") e i campi del CF leggono anche piedi e pollici
+  (`parseDistance`: 1'6", 1.5ft, 18in, 45 cm; un numero solo è in piedi se l'unità è ft).
+  Il CF della scheda lente è testo libero: se è una distanza segue l'unità.
   Ordine per focale (minima per gli zoom); "Zoom in fondo, dopo i prime"
   (`state.zoomsLast`, in `sortedLenses`) li mette dopo i prime sulla stessa
   lens chart (accesa di partenza), ed è nascosta quando le pagine sono separate.

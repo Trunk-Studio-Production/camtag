@@ -592,7 +592,7 @@ const devText = k => DEV_TEXT[state.deviceLang || cardLang()][k];
 
 function freshState() {
   return {
-    version: 10, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false,
+    version: 10, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
     auto: { lenschart: true, filters: true, filterlist: true },
     lenses: [],
     filters: { ndFormat: 'density', ndType: 'ND', nd: [0.3, 0.6, 0.9, 1.2, 1.5, 1.8], ndCombos: [], dio: [],
@@ -610,7 +610,7 @@ function migrate(s) {
   if (!s || !Array.isArray(s.cards)) return s;
   for (const c of s.cards) { if (!c.formats) c.formats = 'both'; delete c.orient; delete c.mount; }
   const f = freshState(), hadStages = Array.isArray(s.filters?.stages);
-  for (const k of ['production', 'lensByMount', 'lensSplit', 'lensSeries', 'zoomsLast', 'lensFront', 'lensMount', 'lenses', 'filters']) if (s[k] === undefined) s[k] = f[k];
+  for (const k of ['production', 'lensByMount', 'lensSplit', 'lensSeries', 'zoomsLast', 'lensFront', 'lensMount', 'distUnit', 'lenses', 'filters']) if (s[k] === undefined) s[k] = f[k];
   s.filters = Object.assign(f.filters, s.filters);
   // L'elenco filtri è acceso solo nei progetti nuovi: in quelli di prima resta com'era (spento se manca).
   s.auto = Object.assign({ ...f.auto, filterlist: false }, s.auto);
@@ -813,6 +813,31 @@ function fmt(n, max = 2) {
   if (n === null || n === undefined || n === '') return '—';
   const r = Math.round(Number(n) * 10 ** max) / 10 ** max;
   return String(r);
+}
+// Distanze (CF): sempre in metri nel progetto e nel database; sulle card e
+// nell'editor nell'unità scelta (`state.distUnit`: 'm', 'ft' o 'both'). I piedi
+// si scrivono in piedi e pollici (2'6"), arrotondati al pollice.
+const INCH = 0.0254;
+function feetText(m) { const i = Math.round(m / INCH), f = Math.floor(i / 12), r = i % 12; return f ? (r ? `${f}'${r}"` : `${f}'`) : `${r}"`; }
+// `mUnit`: scrive "m" dopo i metri (dove l'etichetta non dice l'unità).
+function distText(m, unit = state.distUnit, mUnit = false) {
+  if (m === null || m === undefined || m === '' || !isFinite(m)) return '—';
+  const mt = fmt(m) + (mUnit ? ' m' : '');
+  return unit === 'ft' ? feetText(m) : unit === 'both' ? `${mt} / ${feetText(m)}` : mt;
+}
+function cfLabel() { return 'CF ' + ({ ft: 'ft', both: 'm/ft' }[state.distUnit] || 'm'); }  // unità minuscole
+// Legge una distanza scritta a mano: 0.45, 0,45 m, 45 cm, 1'6", 1' 6, 1.5ft, 18in.
+// Un numero senza unità è in metri, o in piedi se l'unità scelta è solo ft.
+// Rende i metri, '' se vuota, null se non si capisce.
+function parseDistance(s, unit = state.distUnit) {
+  s = String(s ?? '').trim().toLowerCase().replace(/,/g, '.').replace(/[’′]/g, "'").replace(/[”″]|''/g, '"');
+  if (!s) return '';
+  const N = '(\\d+(?:\\.\\d+)?|\\.\\d+)';
+  let m = s.match(new RegExp(`^${N}\\s*(m|cm|mm)?$`));
+  if (m) { const v = Number(m[1]); return m[2] === 'cm' ? v / 100 : m[2] === 'mm' ? v / 1000 : m[2] || unit !== 'ft' ? v : Math.round(v * 12 * INCH * 10000) / 10000; }
+  m = s.match(new RegExp(`^(?:${N}\\s*(?:'|ft|feet|foot))?\\s*(?:${N}\\s*("|in|inch|inches)?)?$`));
+  if (!m || (!m[1] && !m[3])) return null;
+  return Math.round(((Number(m[1] || 0) * 12) + Number(m[2] || 0)) * INCH * 10000) / 10000;
 }
 function focalText(l) { return l.focal != null ? fmt(l.focal, 1) : `${fmt(l.focalMin, 1)}-${fmt(l.focalMax, 1)}`; }
 function focalSort(l) { return l.focal != null ? l.focal : (l.focalMin ?? 0); }
@@ -1067,7 +1092,7 @@ function drawLensChart(ctx, W, H, { rows, group, mount }, pageIdx, pageCount) {
   }
   const legText = legParts.join('  ·  ');
   // Dati accanto alla focale: T, CF e, se l'utente lo vuole, il Ø frontale (sempre ultimo, indice 2).
-  const specs = l => [['T', tText(l) + star(l, 'tstop', 'tstopLong')], ['CF m', fmt(l.mod_m) + star(l, 'mod_m')],
+  const specs = l => [['T', tText(l) + star(l, 'tstop', 'tstopLong')], [cfLabel(), distText(l.mod_m) + star(l, 'mod_m')],
                       ...(state.lensFront ? [['Ø mm', (l.front_mm != null ? fmt(l.front_mm, 1) : '—') + star(l, 'front_mm')]] : [])];
   const NS = state.lensFront ? 3 : 2;
   // Una sola misura per tipo di testo su tutta la pagina: la più grande che entra ovunque.
@@ -1147,7 +1172,7 @@ function drawLensChart(ctx, W, H, { rows, group, mount }, pageIdx, pageCount) {
   // stringerebbe tutta la tabella: può scendere fino a ZOOM della focale, e
   // risale se avanza spazio. Si misura su tutte le lenti, non solo su quelle
   // della pagina, così ogni pagina ha le stesse misure.
-  const heads = ['FOC', 'T', 'CF m', 'Ø mm'].slice(0, NS + 1);
+  const heads = ['FOC', 'T', cfLabel(), 'Ø mm'].slice(0, NS + 1);
   const gap = 20, box = 8;  // box: margine dentro il riquadro della focale
   const GUTTER = 32;        // tra due tabelle affiancate, con la riga verticale in mezzo
   const all = group;
@@ -1457,6 +1482,9 @@ function drawFocal(ctx, big, x, maxW, maxSize, y, centredOnY) {
   return s;
 }
 
+// CF della scheda lente: scritto a mano; se è una distanza si mostra nell'unità
+// scelta, se no com'è (es. "1'6\" segnato").
+function lensCardDist(v) { const m = parseDistance(v, 'm'); return m === null || m === '' ? v : distText(m, state.distUnit, true); }
 function drawLens(ctx, W, H, c) {
   const pad = Math.round(W * 0.045);
   const barH = Math.round(H * 0.17);
@@ -1470,7 +1498,7 @@ function drawLens(ctx, W, H, c) {
 
   ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const portrait = H > W;
-  const specs = [['T', c.tstop], ['CF', c.mod], [tc('Ø FRONTALE'), c.front], [tc('FILETTO FILTRI'), c.thread]].filter(s => s[1]);
+  const specs = [['T', c.tstop], ['CF', lensCardDist(c.mod)], [tc('Ø FRONTALE'), c.front], [tc('FILETTO FILTRI'), c.thread]].filter(s => s[1]);
   const notesH = c.notes ? Math.round(H * 0.11) : 0;
 
   if (!portrait) {
@@ -2099,14 +2127,22 @@ function cardOrder() {
   const types = [...new Set(['lens', ...state.cards.map(c => c.type)])];
   return types.flatMap(k => state.cards.map((c, i) => (c.type === k ? i : -1)).filter(i => i >= 0));
 }
-// Ordine sul dispositivo: lenti (lens chart e schede lente), filtri, elenco filtri, poi
+// Lenti sul dispositivo: le pagine della lens chart e le schede lente, che si possono
+// mettere tra una pagina e l'altra. Una scheda lente sta dopo `c.lensAt` pagine
+// (senza: dopo tutte, anche quando le pagine aumentano); a parità nell'ordine della lista.
+function lensChartPages() { return state.auto.lenschart && state.lenses.length ? lensPages().length : 0; }
+function lensSeq() {
+  const n = lensChartPages(), cards = cardOrder().filter(i => state.cards[i].type === 'lens');
+  const at = i => Math.min(state.cards[i].lensAt ?? n, n), seq = [];
+  for (let p = 0; p <= n; p++) { for (const i of cards) if (at(i) === p) seq.push({ card: i }); if (p < n) seq.push({ page: p }); }
+  return seq;
+}
+// Ordine sul dispositivo: lenti (lens chart e schede lente, lensSeq), filtri, elenco filtri, poi
 // le altre schede manuali per tipo (cardOrder). Una scheda immagine vuota non esce:
 // sull'X3 resterebbe solo il segnaposto dell'anteprima.
 function exportPlan() {
   const plan = [], ord = cardOrder(), add = i => { const c = state.cards[i]; if (!c.off && !(c.type === 'patch' && !c.img)) plan.push({ kind: 'card', card: c, base: `${c.type}_${slug(cardTitle(c))}` }); };
-  if (state.auto.lenschart && state.lenses.length)
-    lensPages().forEach((_, i) => plan.push({ kind: 'lenschart', page: i, base: i ? `lenschart-${i + 1}` : 'lenschart' }));
-  ord.filter(i => state.cards[i].type === 'lens').forEach(add);
+  lensSeq().forEach(x => x.page == null ? add(x.card) : plan.push({ kind: 'lenschart', page: x.page, base: x.page ? `lenschart-${x.page + 1}` : 'lenschart' }));
   if (state.auto.filters) plan.push({ kind: 'filters', base: 'filters' });
   if (state.auto.filterlist) plan.push({ kind: 'filterlist', base: 'filterlist' });
   ord.filter(i => state.cards[i].type !== 'lens').forEach(add);
@@ -2399,12 +2435,21 @@ function renderList() {
         h('span', { class: 'n' }, num), h('span', { class: 't' }, title), h('span', { class: 'd' }, detail))));
   };
   item('◆', 'Lens chart', pages > 1 ? t('{} · {} pag.', plural(state.lenses.length, 'lente', 'lenti'), pages) : plural(state.lenses.length, 'lente', 'lenti'), { kind: 'lenschart' }, !state.auto.lenschart || !state.lenses.length);
+  // Le schede lente subito dopo la lens chart, nell'ordine del dispositivo, con il posto tra le pagine.
+  const seen = {}, n = lensChartPages();
+  const num = c => String(seen[c.type] = (seen[c.type] || 0) + 1).padStart(2, '0');
+  let before = 0;
+  for (const x of lensSeq()) {
+    if (x.page != null) { before++; continue; }
+    const c = state.cards[x.card]; if (c.off) continue;
+    const where = !n || before === n ? '' : !before ? t('prima della lens chart') : t('tra pag. {} e {}', before, before + 1);
+    item(num(c), cardTitle(c), where ? `${t(TYPE_LABEL.lens)} · ${where}` : TYPE_LABEL.lens, { kind: 'card', i: x.card });
+  }
   item('◆', 'Filtri', 'ND, diottrie, stadi', { kind: 'filters' }, !state.auto.filters);
   item('◆', 'Elenco filtri', 'tutti i vetri del kit', { kind: 'filterlist' }, !state.auto.filterlist);
   // Le schede nell'ordine del dispositivo (cardOrder), numerate dentro il loro tipo; quella
   // da spento non sta fra loro: è la voce Spento, sempre in fondo.
-  const seen = {};
-  cardOrder().filter(i => !state.cards[i].off).forEach(i => { const c = state.cards[i]; item(String(seen[c.type] = (seen[c.type] || 0) + 1).padStart(2, '0'), cardTitle(c), TYPE_LABEL[c.type], { kind: 'card', i }); });
+  cardOrder().filter(i => !state.cards[i].off && state.cards[i].type !== 'lens').forEach(i => { const c = state.cards[i]; item(num(c), cardTitle(c), TYPE_LABEL[c.type], { kind: 'card', i }); });
   const oc = offCard();
   item('⏻', 'Spento', oc ? t('scheda «{}»', tExact(cardTitle(oc))) : [state.off.img && 'immagine', state.off.text.trim() && 'scritta', state.off.keys && 'tasti'].filter(Boolean).map(x => t(x)).join(', ') || t('solo il nome'), { kind: 'off' });
 }
@@ -2431,6 +2476,7 @@ function lensEditor(ed) {
     { mix: t('Insieme'), each: t('Una per serie'), main: t('Principale a parte') }[state.lensSeries],
     state.lensSplit ? t('prime e zoom a parte') : null,
     state.lensFront ? 'Ø' : null,
+    state.distUnit !== 'm' ? { ft: 'ft', both: 'm/ft' }[state.distUnit] : null,
     state.lensMount && !byMount ? t('attacco') : null,
   ].filter(Boolean).join(' · ');
   ed.append(editorHead('Lens chart', includeSwitch('lenschart')),
@@ -2447,6 +2493,8 @@ function lensEditor(ed) {
         { tip: 'Senza, gli zoom stanno tra i prime in ordine di focale minima.' })]),
       toggle('Mostra il diametro frontale (Ø)', state.lensFront, v => { state.lensFront = v; changed(); },
         { tip: 'Senza il diametro restano focale, T e CF, più grandi.' }),
+      h('div', { class: 'srow' }, lab('Distanze', 'Il fuoco minimo (CF) in metri, in piedi e pollici (2\'6") o tutti e due, sulla lens chart e sulle schede lente. Nei campi del CF puoi scrivere in tutte e due le unità: 0.45, 45 cm, 1\'6", 1.5ft, 18in.'),
+        seg([['m', 'm'], ['ft', 'ft'], ['both', 'm e ft']], state.distUnit, v => { state.distUnit = v; changed(true); }, 'Unità delle distanze')),
       ...(byMount ? [] : [toggle('Mostra l\'attacco (PL, LPL, EF…)', state.lensMount, v => { state.lensMount = v; changed(); },
         { tip: 'L\'attacco di quasi tutte le lenti va in basso accanto alla serie; quello delle altre accanto alla focale.' })])],
       false, { tip: 'Come si dividono le lenti sulle pagine e cosa mostra la lens chart. Di solito si sceglie una volta per produzione.' }),
@@ -2510,7 +2558,7 @@ function lensEditor(ed) {
   db.push(section('lens.manual', 'Aggiungi una lente a mano', null, [
     h('div', { class: 'two' }, inp('brand', 'Marca'), inp('series', 'Serie')),
     h('div', { class: 'three mt' }, inp('seriesCode', 'Sigla'), rangeInp('focal', 'Focale mm', 'Focale (24-70)'), rangeInp('tstop', 'T', 'T (2.8-4)')),
-    h('div', { class: 'three mt' }, inp('mod_m', 'CF m', 'number'), inp('front_mm', 'Ø mm', 'number'),
+    h('div', { class: 'three mt' }, Object.assign(inp('mod_m', 'CF'), { placeholder: state.distUnit === 'ft' ? 'CF (1\'6")' : 'CF (0.45)', title: t('CF: in metri o in piedi e pollici (0.45, 1\'6")') }), inp('front_mm', 'Ø mm', 'number'),
       h('select', { 'aria-label': 'Tipo', onchange: e => m.type = e.target.value }, ...Object.entries(LENS_TYPES).map(([k, v]) => h('option', { value: k }, v)))),
     h('div', { class: 'three mt' }, mountSelect('', v => m.mount = v)),
     h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: () => {
@@ -2518,11 +2566,13 @@ function lensEditor(ed) {
       const f = range(m.focal), ts = m.tstop.trim() ? range(m.tstop) : [null];
       if (!f) { say(t('Focale non valida: scrivi un numero (35) o un\'escursione (24-70).')); return; }
       if (!ts) { say(t('T non valido: scrivi un numero (2.8) o un\'escursione (2.8-4).')); return; }
+      const mod = parseDistance(m.mod_m);
+      if (mod === null) { say(t('CF non valido: scrivi i metri (0.45) o piedi e pollici (1\'6").')); return; }
       const zoom = f.length === 2, num = v => v === '' ? null : Number(v);
       state.lenses.push({ uid: 'm-' + Date.now(), dbId: null, brand: m.brand || 'Manuale', series: m.series || m.brand || 'Manuale',
         seriesCode: (m.seriesCode || slug(m.series).slice(0, 3)).toUpperCase(), type: zoom && m.type === 'prime' ? 'zoom' : m.type,
         focal: zoom ? null : f[0], focalMin: zoom ? Math.min(...f) : null, focalMax: zoom ? Math.max(...f) : null,
-        tstop: ts[0], tstopLong: ts[1] ?? null, mod_m: num(m.mod_m), front_mm: num(m.front_mm), filterThread: null, squeeze: null, mount: m.mount || null, highlight: 'auto' });
+        tstop: ts[0], tstopLong: ts[1] ?? null, mod_m: mod === '' ? null : mod, front_mm: num(m.front_mm), filterThread: null, squeeze: null, mount: m.mount || null, highlight: 'auto' });
       changed(true);
     } }, 'Aggiungi'))], false, { sub: true }));
   ed.append(section('lens.db', 'Database lenti', lensDb ? plural(lensDb.length, 'lente', 'lenti') : null, db, true,
@@ -2554,13 +2604,22 @@ function lensDataEditor(l, e) {
     mountSelect(e.mount, v => { l.mount = v || null; changed(true); }, base?.mounts))));
   const grid = h('div', { class: 'three' });
   for (const [k, label, type] of OVR_FIELDS) {
-    const cur = e[k] ?? '';
+    // Il CF si scrive e si legge nell'unità scelta (con m e ft insieme, in metri) e si salva in metri.
+    const dist = k === 'mod_m', du = state.distUnit === 'ft' ? 'ft' : 'm';
+    const show = v => v == null || v === '' ? '' : dist ? distText(v, du) : v;
     const differs = base && lensOverrides[l.dbId] && k in lensOverrides[l.dbId];
     grid.append(h('label', { class: 'fld' },
-      h('span', { class: 'lab' }, label, differs ? h('span', { class: 'out' }, t('scheda: {}', base[k] ?? '—')) : null),
-      h('input', { type, step: 'any', value: cur, onchange: ev => {
-        if (base) setOverride(l.dbId, k, ev.target.value, type);
-        else l[k] = ev.target.value === '' ? null : type === 'number' ? Number(ev.target.value) : ev.target.value;
+      h('span', { class: 'lab' }, dist ? `CF ${du}` : label, differs ? h('span', { class: 'out' }, t('scheda: {}', show(base[k]) || '—')) : null),
+      h('input', { type: dist ? 'text' : type, step: 'any', value: show(e[k]), title: dist ? t('CF: in metri o in piedi e pollici (0.45, 1\'6")') : null, onchange: ev => {
+        let raw = ev.target.value;
+        if (dist) {
+          const v = parseDistance(raw, du);
+          if (v === null) { say(t('CF non valido: scrivi i metri (0.45) o piedi e pollici (1\'6").')); ev.target.value = show(e[k]); return; }
+          // Se si legge come quello della scheda (in metri e in piedi) resta quello della scheda.
+          raw = v === '' ? '' : base && base[k] != null && distText(v, 'both') === distText(base[k], 'both') ? String(base[k]) : String(v);
+        }
+        if (base) setOverride(l.dbId, k, raw, type);
+        else l[k] = raw === '' ? null : type === 'number' ? Number(raw) : raw;
         changed(true);
       } })));
   }
@@ -2669,7 +2728,7 @@ function renderDbResults(box, query, brand, type, searching = false) {
     if (!open) continue;
     for (const l of ls) {
       const v = effective({ dbId: l.id });
-      const meta = `${v.stopType === 'f' ? '' : 'T'}${tText(v)}${star(v, 'tstop', 'tstopLong')} · CF ${fmt(v.mod_m)}${star(v, 'mod_m')} m · Ø ${v.front_mm != null ? fmt(v.front_mm, 1) : '—'}${star(v, 'front_mm')}${l.type !== 'prime' ? ' · ' + t(LENS_TYPES[l.type]) : ''}${v.squeeze && l.type !== 'anamorphic' ? ` ×${fmt(v.squeeze)}` : ''}${l.mounts?.length ? ' · ' + l.mounts.join('/') : ''}`;
+      const meta = `${v.stopType === 'f' ? '' : 'T'}${tText(v)}${star(v, 'tstop', 'tstopLong')} · CF ${distText(v.mod_m, state.distUnit, true)}${star(v, 'mod_m')} · Ø ${v.front_mm != null ? fmt(v.front_mm, 1) : '—'}${star(v, 'front_mm')}${l.type !== 'prime' ? ' · ' + t(LENS_TYPES[l.type]) : ''}${v.squeeze && l.type !== 'anamorphic' ? ` ×${fmt(v.squeeze)}` : ''}${l.mounts?.length ? ' · ' + l.mounts.join('/') : ''}`;
       box.append(h('div', { class: 'it' }, h('span', {}, `${focalText(l)} mm`), h('span', { class: 'meta' }, meta),
         chosen.has(l.id) ? h('button', { class: 'small', disabled: true }, '✓') :
         h('button', { class: 'small', onclick: () => { addDbLenses(name, [l]); keepScroll(() => changed(true)); } }, '+')));
@@ -2886,6 +2945,18 @@ function field(c, label, key, type = 'text', opts) {
 function moveCard(d, dry = false) {
   if (sel.kind !== 'card') return false;
   const c = state.cards[sel.i], groups = [];
+  // Una scheda lente si sposta tra le pagine della lens chart e le altre schede lente.
+  if (c.type === 'lens') {
+    const seq = lensSeq().filter(x => x.page != null || !state.cards[x.card].off), k = seq.findIndex(x => x.card === sel.i), o = seq[k + d];
+    if (!o) return false;
+    if (dry) return true;
+    const n = lensChartPages(), before = seq.slice(0, k).filter(x => x.page != null).length;
+    const setAt = (x, v) => { if (v >= n) delete x.lensAt; else x.lensAt = v; };
+    if (o.page != null) setAt(c, before + d);
+    else { const oc = state.cards[o.card]; state.cards[sel.i] = oc; state.cards[o.card] = c; setAt(c, before); setAt(oc, before); }
+    sel = { kind: 'card', i: state.cards.indexOf(c) }; save(); refresh();
+    return true;
+  }
   cardOrder().forEach(i => { const x = state.cards[i]; let g = groups.find(g => g.k === x.type); if (!g) groups.push(g = { k: x.type, cards: [] }); g.cards.push(x); });
   const gi = groups.findIndex(g => g.k === c.type), g = groups[gi], j = g.cards.indexOf(c), o = groups[gi + d];
   if (g.cards[j + d]) { if (dry) return true; [g.cards[j], g.cards[j + d]] = [g.cards[j + d], g.cards[j]]; }
