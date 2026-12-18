@@ -29,7 +29,12 @@ function camtagCount(event, once, visit) {
       if (from && from !== location.hostname) u.searchParams.set('r', 'https://' + from);
     } else u.searchParams.set('e', 'true');
     u.searchParams.set('rnd', Math.random().toString(36).slice(2));
-    fetch(u, { mode: 'no-cors', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {});
+    // Come lo script ufficiale di GoatCounter: sendBeacon, se no un'immagine.
+    if (!(navigator.sendBeacon && navigator.sendBeacon(u.href))) {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = u.href;
+    }
   } catch {}
 }
 
