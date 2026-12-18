@@ -217,6 +217,7 @@
 </dialog>
 
 <script src="../i18n.js"></script>
+<script src="../count.js"></script>
 <script type="module">
 import { md5 } from './md5.js';
 import { readFlash, stats } from './readflash.js';
@@ -465,6 +466,7 @@ async function install() {
   await loader.after('custom_reset', undefined, 'D0|R1|W200|R0');
   await disconnect();
   step(4, 'ok', t("Fatto: CamTag {} è sull'X3. Al primo avvio chiede la lingua (A o B inglese, C o D italiano). Se lo schermo non cambia entro 10 secondi, premi RESET, poi tieni premuto power per 3-5 secondi.", imageVersion));
+  camtagCount('install/' + imageVersion);
   $('#s4more').hidden = false;
   $('#s3more').hidden = true;  // il backup è salvato: il riquadro lascia posto al risultato
   $('#s4more').scrollIntoView({ block: 'nearest' });

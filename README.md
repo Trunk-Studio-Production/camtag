@@ -215,6 +215,13 @@ License 1.1), included in `companion/fonts/` together with its license.
 
 Data stays in the browser; "Save project" exports a JSON file to import again later.
 
+**Privacy.** Your projects never leave the browser. To know how many X3s run
+CamTag, the published web configurator sends one anonymous count, with no
+cookies and no personal data: when the install page finishes an install
+(`install/0.7.1`), and the first time this browser connects to an X3 over
+Bluetooth (`x3/0.7.1`). Nothing else is counted, and without a network nothing
+happens. The counter is in `companion/count.js`.
+
 Screens:
 - **Lens chart** (automatic): search the database and add lenses, one by one
   or a whole series; missing lenses can be entered by hand. The lens that

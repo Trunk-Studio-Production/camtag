@@ -214,6 +214,13 @@ Open Font License 1.1), incluso in `companion/fonts/` insieme alla sua licenza.
 
 I dati restano nel browser; "Salva progetto" esporta un JSON da reimportare.
 
+**Privacy.** I progetti non escono mai dal browser. Per sapere quanti X3 usano
+CamTag, il configuratore web pubblicato manda un conteggio anonimo, senza cookie
+né dati personali: quando la pagina di installazione finisce un'installazione
+(`install/0.7.1`) e la prima volta che questo browser si collega a un X3 via
+Bluetooth (`x3/0.7.1`). Non conta nient'altro, e senza rete non succede nulla.
+Il contatore è in `companion/count.js`.
+
 Schermate:
 - **Lens chart** (automatica): cerchi nel database e aggiungi le lenti, una
   per una o tutta la serie; le lenti mancanti si inseriscono a mano. La lente

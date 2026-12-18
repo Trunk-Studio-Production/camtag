@@ -84,6 +84,10 @@ costruttori di lenti e filtri nei dati vanno bene.
   Feedback: modulo Google (`FEEDBACK`, url per rispondere + campo `entry.NNN`
   "Dati tecnici" precompilato con versioni, lingue e tipo di schermo, mai dati
   personali); link discreto in fondo all'editor e nei credits, nascosto senza url.
+  Contatore anonimo (`count.js`, `camtagCount`, GoatCounter in `COUNTER`, spento senza url):
+  solo `install/<versione>` a installazione riuscita e `x3/<versione>` al primo
+  collegamento di un X3 per browser; mai da copie locali né in modalità sviluppatore.
+  Detto nei README ("Privacy"): un conteggio nuovo va scritto anche lì.
   Niente `confirm()`/`alert()` del browser: alcuni browser per iPhone con Web
   Bluetooth non rendono la risposta. Si usano `ask(msg, sì)` e `say(msg)`
   (finestra `#askDlg`), e `bleAsk` dentro la finestra Bluetooth.

@@ -13,6 +13,7 @@
 <title>CamTag Cards</title>
 <script src="jszip.min.js"></script>  <!-- JSZip 3.10.1 (MIT o GPLv3), nel repo: funziona offline -->
 <script src="i18n.js"></script>
+<script src="count.js"></script>  <!-- contatore anonimo degli X3 -->
 <!-- Inter (font delle schermate) è incluso nel repo: funziona offline e uguale su ogni computer.
      Licenza: fonts/Inter-LICENSE.txt (SIL OFL 1.1). -->
 <style>
@@ -3801,6 +3802,7 @@ async function bleSession(work, onFail) {
         bleShowFw(fw, link.version);
         mtu = +h[4] || 23;
       }
+      camtagCount('x3/' + (link.fw || '?'), 'x3:' + (device.id || link.fw));
       link.chunkSize = Math.max(20, Math.min(512, mtu - 3));
       link.dataNotify = () => data.startNotifications();
     };
