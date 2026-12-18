@@ -217,8 +217,10 @@ I dati restano nel browser; "Salva progetto" esporta un JSON da reimportare.
 **Privacy.** I progetti non escono mai dal browser. Per sapere quanti X3 usano
 CamTag, il configuratore web pubblicato manda un conteggio anonimo, senza cookie
 né dati personali: quando la pagina di installazione finisce un'installazione
-(`install/0.7.1`) e la prima volta che questo browser si collega a un X3 via
-Bluetooth (`x3/0.7.1`). Non conta nient'altro, e senza rete non succede nulla.
+(`install/0.7.1`), la prima volta che questo browser si collega a un X3 via
+Bluetooth (`x3/0.7.1`) e quando si apre il configuratore web o la pagina di
+installazione (`visita/…`, con il solo nome del sito da cui si arriva). Non
+conta nient'altro, e senza rete non succede nulla.
 Il contatore è in `companion/count.js`.
 
 Schermate:
