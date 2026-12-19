@@ -50,7 +50,10 @@ CamTag is an independent, open-source project, not affiliated with Xteink.
 ## What you need
 
 - An **[Xteink X3](https://www.xteink.com)**, to install CamTag on in place of
-  the original firmware.
+  the original firmware. The **X4 Pro** is not supported: it uses a different
+  chip, and the install page stops before writing anything. A port is possible
+  if someone who owns one wants to help test it:
+  [open an issue](https://github.com/Trunk-Studio-Production/camtag/issues).
 - The **X3's USB cable** (the one in the box, plugged in directly) **and a
   computer with Chrome or Edge** for the first install. After that, cards and updates travel over Bluetooth.
 - A way to mount it: adhesive velcro on the cover that comes with the X3
