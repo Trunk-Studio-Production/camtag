@@ -1,0 +1,25 @@
+# Prove senza hardware: dati delle lenti, schermata filtri del firmware contro il
+# configuratore web, protocollo Bluetooth. Sulle pull request, e prima di ogni
+# pubblicazione (pages.yml la richiama).
+name: Test
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Database lenti
+        run: python3 data/validate.py
+      - name: Schermata filtri
+        run: sh device/test/filters_test.sh
+      - name: Protocollo Bluetooth
+        run: |
+          c++ -std=c++17 -I device/src device/test/upload_proto_test.cpp -o "$RUNNER_TEMP/upt"
+          "$RUNNER_TEMP/upt"

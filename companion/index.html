@@ -317,10 +317,14 @@
   /* Feedback: discreto, in fondo all'editor. */
   .feedback { margin: 28px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
   .feedback a { color: inherit; }
-  #newBuild { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 10px;
-    max-width: calc(100vw - 32px); padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink);
-    font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
-  #newBuild[hidden] { display: none; }
+  /* Riquadri in basso: versione nuova, salvataggio non riuscito, progetto illeggibile. */
+  #toasts { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1100; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: max-content; max-width: calc(100vw - 32px); }
+  #toasts > div { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel); color: var(--ink); font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+  #toasts > div[hidden] { display: none; }
+  #toasts button { flex: none; }
+  #toasts > .bad { border-color: var(--danger); }
   #bleDetail a { color: var(--accent); }
 
   /* ---------- 700–1099 px: due colonne; a sinistra, fisse, striscia e anteprima ---------- */
@@ -448,7 +452,11 @@
   <button data-add="patch" role="menuitem">Immagine</button>
 </div>
 <div class="pop tip" id="tip" role="tooltip"></div>
-<div id="newBuild" role="status" hidden><span>C'è una versione più nuova del configuratore web.</span><button id="newBuildGo" class="primary">Aggiorna</button></div>
+<div id="toasts">
+  <div id="badStore" class="bad" role="alert" hidden><span>Il progetto salvato in questo browser non si legge: ne è cominciato uno nuovo.</span><button id="badStoreGet">Scarica la copia</button><button id="badStoreClose" aria-label="Chiudi">✕</button></div>
+  <div id="saveFail" class="bad" role="alert" hidden><span>Le modifiche non si salvano più in questo browser: lo spazio è pieno o bloccato. Salva il progetto in un file; poi togli o alleggerisci qualche immagine.</span><button id="saveFailGo" class="primary">Salva progetto</button></div>
+  <div id="newBuild" role="status" hidden><span>C'è una versione più nuova del configuratore web.</span><button id="newBuildGo" class="primary">Aggiorna</button></div>
+</div>
 
 <!-- Domande e avvisi al posto di confirm() e alert(): alcuni browser per iPhone
      con Web Bluetooth non li gestiscono (il confirm non rende la risposta). -->
@@ -700,6 +708,18 @@ function addToKit(f, id, name, strengths, mounted = []) {
 // fino a MAX_STAGES (mattebox più grandi o un vetro montato fuori). Aperto solo in
 // questa pagina (stagesMore) o quando gli stadi sono già più di BOX_STAGES.
 const MAX_STAGES = 6, BOX_STAGES = 3;
+// Vetri del kit e valori della scala ND che il firmware accetta (kMaxKit e kMaxSteps in
+// device/src/Filters.h, dove kMaxSteps conta anche "nessuno"): con uno in più rifiuta
+// screen.ini, e la schermata filtri resta senza valori né tasti.
+const MAX_KIT = 64, MAX_ND = 39;
+function kitTooBig() {
+  const n = kitGlasses().length;
+  return n > MAX_KIT ? t("Il kit ha {} vetri e l'X3 ne accetta {}: togline {}.", n, MAX_KIT, n - MAX_KIT) : '';
+}
+function ndTooBig() {
+  const n = ndSteps().length - 1;
+  return n > MAX_ND ? t("La scala ND ha {} valori, coppie comprese, e l'X3 ne accetta {}: togline {}.", n, MAX_ND, n - MAX_ND) : '';
+}
 let stagesMore = false;
 function glassKey(e, s) { return `${e.id || 'c:' + e.name}|${s}`; }
 // I vetri nell'ordine in cui si scorrono sul dispositivo (per famiglia).
@@ -802,11 +822,51 @@ function stageOptions(i, stages = state.filters.stages, hi = stageRange(stages.l
   return [null, ...kitGlasses().filter(g => !used.has(g.key) && (g.slots < 2 || (i + 1 < hi && !stages[i + 1]))).map(g => g.key)];
 }
 
-function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; } }
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
+// Un progetto letto da fuori (localStorage, file, X3): lo controlla e lo porta alla
+// versione di oggi lavorando su una copia, così chi chiama non ha toccato nulla se non va
+// bene (errore). `lensOverrides` sono le modifiche delle sue lenti, a parte.
+function parseProject(d) {
+  const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const all = (a, ok) => Array.isArray(a) && a.every(ok), opt = (v, ok) => v === undefined || ok(v);
+  const f = d?.filters, ok = obj(d) && all(d.cards, c => obj(c) && (c.type === 'crew' || Object.hasOwn(DEFAULTS, c.type)) && (c.type !== 'list' || all(c.rows, obj)))
+    && opt(d.lenses, a => all(a, obj)) && opt(d.auto, obj) && (d.off == null || obj(d.off)) && opt(d.lensOverrides, obj)
+    && opt(f, () => obj(f) && opt(f.nd, a => all(a, g => Number.isFinite(obj(g) ? g.v : g))) && ['ndCombos', 'ndTypes'].every(k => opt(f[k], Array.isArray)) && opt(f.dio, a => all(a, obj))
+      && opt(f.effects, a => all(a, e => obj(e) && all(e.strengths, obj))) && opt(f.stages, Array.isArray));
+  if (!ok) throw new Error('not a CamTag project');
+  const { lensOverrides = {}, savedAt, ...project } = structuredClone(d);
+  return { project: migrate(project), lensOverrides };
+}
 
-const stored = load();
-let state = migrate(stored) || freshState();
+// Scritture nel localStorage. Se non riescono (spazio finito: le immagini stanno nel
+// progetto) lo dice il riquadro #saveFail, finché una scrittura non va a buon fine.
+const storeBad = new Set();
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); storeBad.delete(key); } catch { storeBad.add(key); }
+  document.querySelector('#saveFail').hidden = !storeBad.size;
+}
+// Il progetto si scrive poco dopo la modifica, non a ogni tasto (con le immagini pesa), e
+// subito quando la pagina si nasconde o si chiude.
+const SAVE_MS = 300;
+let saveTimer = 0;
+function save() { if (!saveTimer) saveTimer = setTimeout(saveNow, SAVE_MS); }
+function saveNow() { clearTimeout(saveTimer); saveTimer = 0; store(STORE_KEY, state); }
+function flushSave() { if (saveTimer) saveNow(); }
+addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+
+// Un progetto salvato che non si legge non ferma la pagina: il testo resta da parte
+// (BAD_KEY) finché chi lo usa non chiude il riquadro #badStore, che lo fa scaricare.
+const BAD_KEY = 'camtag.project.bad';
+const storedText = (() => { try { return localStorage.getItem(STORE_KEY); } catch { return null; } })();
+const stored = (() => { try { return storedText ? parseProject(JSON.parse(storedText)).project : null; } catch (e) { console.error('Progetto salvato:', e); return null; } })();
+const badText = (() => {
+  try {
+    if (!storedText || storedText === 'null' || stored) return localStorage.getItem(BAD_KEY);
+    localStorage.setItem(BAD_KEY, storedText);
+  } catch {}
+  return storedText;
+})();
+let state = stored || freshState();
 // Al primo avvio (nessun progetto salvato) un kit di esempio: cinque prime e due
 // zoom diffusi, presi dal database quando è arrivato (vedi in fondo).
 const STARTER_LENSES = !stored && ['cooke-s4i-18', 'cooke-s4i-25', 'cooke-s4i-32', 'cooke-s4i-50', 'cooke-s4i-75', 'angenieux-optimo-28-76', 'angenieux-optimo-45-120'];
@@ -914,7 +974,7 @@ const OVR_KEY = 'camtag.lensOverrides.v1';
 const OVR_FIELDS = [['tstop', 'T', 'number'], ['tstopLong', 'T tele', 'number'], ['mod_m', 'CF m', 'number'],
                     ['front_mm', 'Ø mm', 'number'], ['filterThread', 'Filetto', 'text'], ['squeeze', 'Squeeze', 'number']];
 let lensOverrides = (() => { try { return JSON.parse(localStorage.getItem(OVR_KEY))?.overrides || {}; } catch { return {}; } })();
-function saveOverrides() { try { localStorage.setItem(OVR_KEY, JSON.stringify({ version: 1, overrides: lensOverrides })); } catch {} }
+function saveOverrides() { store(OVR_KEY, { version: 1, overrides: lensOverrides }); }
 let lensById = new Map();
 let editingUid = null;
 
@@ -1673,10 +1733,14 @@ function wrapRich(ctx, text, maxW, size) {
   return out;
 }
 
+function patchCaption(W, H, c) {
+  const h = c.caption ? Math.round(H * 0.14) : 0;
+  return { h, y: (c.off ? offStripTop(W, H) : H) - h };
+}
 function drawPatch(ctx, W, H, c) {
   // Sulla scheda da spento la didascalia sta subito sopra la fascia "spento" (che sale
   // con le etichette dei tasti), e il nero continua sotto, dietro fascia ed etichette.
-  const capH = c.caption ? Math.round(H * 0.14) : 0, capY = (c.off ? offStripTop(W, H) : H) - capH;
+  const { h: capH, y: capY } = patchCaption(W, H, c);
   const img = c.img && imgCache.get(c.img);
   if (img) {
     const areaH = capY;
@@ -1789,7 +1853,7 @@ function renderScreen(s, layout, opts = {}) {
     const photo = c.type === 'patch' && c.img && c.dither !== 'none';
     const bits = toBits(ctx, W, H, photo ? c.dither : 'threshold', c.type === 'patch' ? c.threshold : TEXT_T);
     if (c.type === 'patch' && c.invert) {
-      const end = c.caption ? (H - Math.round(H * 0.14)) * W : W * H;
+      const end = c.caption ? patchCaption(W, H, c).y * W : W * H;  // la didascalia no
       for (let i = 0; i < end; i++) bits[i] ^= 1;
     }
     return { bits, w: W, h: H };
@@ -1815,7 +1879,8 @@ function layoutsOf(c) { return c.formats === 'land' ? ['land'] : c.formats === '
 const OFF_BASE = 'off', SETTINGS_FILE = 'settings.ini';
 function offCard() { return state.cards.find(c => c.off) || null; }
 function offComposed() { return !offCard() && !!(state.off.img || state.off.text.trim()); }
-function hasOffBmp() { return !!offCard() || offComposed(); }
+// Una scheda immagine ancora vuota non si esporta, come in exportPlan.
+function hasOffBmp() { const c = offCard(); return c ? !(c.type === 'patch' && !c.img) : offComposed(); }
 function offLayouts() { const c = offCard(); return c ? layoutsOf(c) : ['land', 'port']; }
 // Impostazioni per il firmware (loadSettings): etichette dei tasti e nome da spento.
 // lang= solo se scelta: senza, l'X3 tiene la lingua che ha (scelta al primo avvio).
@@ -2234,6 +2299,8 @@ function filtersIni() {
 }
 
 async function buildZip() {
+  const big = state.auto.filters && (kitTooBig() || ndTooBig());
+  if (big) throw new Error(big);
   const zip = new JSZip(), dir = zip.folder('camtag');
   for (const p of exportPlan()) {
     if (p.kind === 'card') {
@@ -2851,6 +2918,7 @@ function filtersEditor(ed, list = false) {
       on => editNd(() => { f.ndCombos = on ? [...f.ndCombos, c.key] : f.ndCombos.filter(x => x !== c.key); })))),
     nCombos > 0, { sub: true, tip: 'Spunta i totali che fai con due vetri dello stesso tipo: C/D li scorrono insieme agli altri, e sul dispositivo i due vetri occupano gli stadi 1 e 2.' }));
   const ndTypesSum = ND_TYPES.filter(ty => f.nd.some(g => g.t === ty)).join(' + ');
+  if (ndTooBig()) nd.push(h('p', { class: 'warn' }, ndTooBig()));
   ed.append(section('flt.nd', 'ND', f.nd.length ? `${ndTypesSum} · ${plural(f.nd.length, 'vetro', 'vetri')}${nCombos ? ` · ${plural(nCombos, 'coppia', 'coppie')}` : ''}` : 'nessuno', nd));
 
   // Diottrie: due file di pillole, intere e split.
@@ -2868,7 +2936,7 @@ function filtersEditor(ed, list = false) {
     { tip: 'Con almeno una diottria nel kit, nella schermata filtri i tasti A/B sono diottria −/+ (le altre schermate si raggiungono sempre con X e Y). La diottria sta negli stadi del mattebox subito davanti all\'ultimo vetro.' }));
 
   // Kit: i vetri che hai nella valigetta (gli ND pieni stanno nel kit ND qui sopra).
-  const kit = kitGlasses(), kitBody = [];
+  const kit = kitGlasses(), kitBody = kitTooBig() ? [h('p', { class: 'warn' }, kitTooBig())] : [];
   if (!f.effects.length) kitBody.push(h('p', { class: 'hint' }, 'Cerca nel catalogo qui sotto e aggiungi i vetri della valigetta.'));
   const dropStrength = (e, st) => {
     e.strengths = e.strengths.filter(x => x !== st); if (!e.strengths.length) f.effects = f.effects.filter(x => x !== e);
@@ -3342,7 +3410,7 @@ function renderLangMenu() {
     for (const [v, label] of opts) m.append(h('button', { role: 'menuitemradio', 'aria-checked': String(cur === v), onclick: () => { if (v !== cur) set(v); } }, `${cur === v ? '✓ ' : ''}${label}`));
   };
   const langs = Object.entries(LANGS);
-  group('Interfaccia', uiLang, langs, v => { ui.lang = v; saveUi(); location.reload(); });
+  group('Interfaccia', uiLang, langs, v => { ui.lang = v; saveUi(); flushSave(); location.reload(); });
   group('Card', state.lang, langs, v => { state.lang = v; changed(true); renderLangMenu(); });
   group("Scritte dell'X3", state.deviceLang, [['', t('Non cambiare')], ...langs], v => { state.deviceLang = v; changed(); renderLangMenu(); });
   m.append(h('p', { class: 'mnote' }, "Le card si disegnano nella lingua scelta qui sopra. Le scritte dell'X3 (messaggi, Bluetooth, spento) cambiano con il prossimo invio delle card; con \"Non cambiare\" l'X3 tiene quella scelta alla prima accensione."));
@@ -3372,7 +3440,11 @@ $('#bmpBtn').onclick = e => {
   }
   download(encodeBmp(r.bits, r.w, r.h), `${base}${l === 'port' ? '.p' : ''}.bmp`);
 };
-$('#zipBtn').onclick = async () => download(await (await buildZip()).generateAsync({ type: 'blob' }), 'camtag.zip');
+$('#zipBtn').onclick = async () => {
+  let zip;
+  try { zip = await buildZip(); } catch (e) { console.error(e); say(e.message); return; }
+  download(await zip.generateAsync({ type: 'blob' }), 'camtag.zip');
+};
 $('#simHint').append(info('Clic sui tasti come sul dispositivo. Tenuto premuto 0,8 s (o Maiusc+clic): Y blocca la rotazione, X apre il Bluetooth, A o B nei filtri aprono la modifica degli stadi (X o Y la chiudono). L\'azione scatta mentre tieni premuto, senza aspettare il rilascio.\nIl power breve blocca e sblocca i tasti: la pagina resta, con un lucchetto accanto al power. Tenuto premuto un secondo spegne e riaccende: da spento resta la schermata di spento (una scheda con "Schermata di spento" accesa, o il solo nome) e gli altri tasti non fanno nulla. Da acceso l\'X3 sente i tasti in ogni momento.\nDa tastiera: A B C D X Y, P = power. Le funzioni seguono il comportamento previsto per il firmware.'));
 
 // Anteprima e simulatore stanno sempre tutti nello schermo: lo spazio libero sotto la
@@ -3461,7 +3533,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.7.1';
+const FW_VERSION = '0.7.2';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';
@@ -3503,6 +3575,8 @@ const BLE = {
   window: 8192,
   ackEvery: 2048,    // GET: il client conferma ogni 2 KB ricevuti
   timeoutMs: 15000,
+  connectMs: 30000,  // per il collegamento, prima di HELLO
+  abortMs: 2000,
   // Dal collegamento alla risposta a HELLO passano 1-3 s. Oltre, il computer sta
   // servendo l'X3 a singhiozzo (docs/bluetooth.md): lo si dice, invece di tacere.
   slowMs: 4000,
@@ -3680,7 +3754,9 @@ function ask(msg, yes) {
     $('#askYes').onclick = () => end(true);
     $('#askNo').onclick = () => end(!yes);
     dlg.onclick = e => { if (e.target === dlg) end(!yes); };
-    dlg.onclose = () => end(!yes);  // Esc
+    // Esc. L'evento arriva con un po' di ritardo: quello della domanda di prima non deve
+    // chiudere questa, che è già aperta.
+    dlg.onclose = () => { if (!dlg.open) end(!yes); };
     dlg.showModal();
     $('#askYes').focus();
   });
@@ -3710,7 +3786,7 @@ async function bleSession(work, onFail) {
   let device;
   $('#bleFw').hidden = true;
   try { device = await devicePromise; } catch (e) { bleUi(t('Nessun dispositivo scelto.'), { detail: t('Sull\'X3 tieni premuto X finché compare BLUETOOTH, poi riprova.') }); return; }
-  let cancelled = false, disconnected = false, waiter = null;
+  let cancelled = false, disconnected = false, closed = false, waiter = null;
   const link = { acked: 0, inbox: [], rx: [], rxBytes: 0, device };
   const wake = () => { if (waiter) { const w = waiter; waiter = null; w(); } };
   // Il computer serve l'X3 a singhiozzo (docs/bluetooth.md): lo si dice sotto il
@@ -3754,6 +3830,9 @@ async function bleSession(work, onFail) {
     ? timed(ctrl.writeValueWithoutResponse(enc.encode(c)), BLE.timeoutMs) : link.cmd(c));
   link.write = chunk => timed(data.writeValueWithoutResponse ? data.writeValueWithoutResponse(chunk) : data.writeValue(chunk), BLE.timeoutMs);
   link.connected = () => !!ctrl && !disconnected;
+  // Dopo un errore o "Annulla", prima di scollegarsi. Se l'errore l'ha detto l'X3 (e.code)
+  // ha già rimesso a posto da sé, e un ABORT gli toglierebbe dallo schermo il motivo.
+  link.abort = async e => { if (link.connected() && !e.code) try { await timed(link.cmd('ABORT'), BLE.abortMs); } catch {} };
   link.cancelled = () => cancelled;
   bleRun = { cancel: () => { cancelled = true; wake(); } };
   device.addEventListener('gattserverdisconnected', () => { disconnected = true; wake(); });
@@ -3763,7 +3842,12 @@ async function bleSession(work, onFail) {
     // l'X3 conosce FIRMWARE (contratto fisso, docs/bluetooth.md).
     link.open = async ({ firmware = false } = {}) => {
       bleUi(t('Mi collego a {}…', device.name || 'CamTag'), { busy: true, progress: 0 });
-      const server = await device.gatt.connect();
+      // Con waitFor "Annulla" vale anche qui, e un X3 che non risponde non lascia appesi.
+      // Se il collegamento arriva dopo, a sessione finita, lo si chiude.
+      let server = null, failed = null;
+      device.gatt.connect().then(s => { if (closed) device.gatt.disconnect(); server = s; wake(); }, e => { failed = e; wake(); });
+      await link.waitFor(() => server || failed, BLE.connectMs);
+      if (failed) throw failed;
       const svc = await server.getPrimaryService(BLE.service);
       const c = await svc.getCharacteristic(BLE.ctrl);
       data = await svc.getCharacteristic(BLE.data);
@@ -3814,10 +3898,10 @@ async function bleSession(work, onFail) {
     };
     await work(link);
   } catch (e) {
-    onFail(e, link);
+    await onFail(e, link);
   } finally {
-    bleRun = null;
-    if (device.gatt.connected) device.gatt.disconnect();
+    bleRun = null; closed = true;
+    try { device.gatt.disconnect(); } catch {}  // anche a collegamento non ancora riuscito: lo ferma
   }
 }
 
@@ -3865,7 +3949,7 @@ async function bleSend() {
       ? t("Inviati {} file su {} ({} KB in {} s): gli altri {} erano già uguali sull'X3.", files.length - kept, files.length, kb(total - keptBytes), secs, kept)
       : `${t('{} file, {} KB in {} s.', files.length, kb(total), secs)} ${t(link.version < 3 ? 'L\'X3 ha un firmware che non confronta le pagine: le riceve tutte.' : 'Nessuno era uguale a quelli sull\'X3.')}` });
   }, async (e, link) => {
-    if (link.connected()) { try { await link.cmd('ABORT'); } catch {} }
+    await link.abort(e);
     const c = link.cancelled();
     bleUi(c ? t('Invio annullato: sul dispositivo restano le card di prima.') : bleErrText(e), { error: !c, detail: c ? '' : t('Sul dispositivo restano le card di prima.') });
   });
@@ -3941,8 +4025,7 @@ async function bleGet() {
   await bleSession(async link => {
     await link.open();
     const bytes = await linkGet(link, PROJECT_FILE, t('Ricevo il progetto…'));
-    try { project = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new Error(t('Il progetto sull\'X3 non è leggibile.')); }
-    if (!project || !Array.isArray(project.cards)) throw new Error(t('Il progetto sull\'X3 non è leggibile.'));
+    try { project = JSON.parse(new TextDecoder().decode(bytes)); parseProject(project); } catch { throw new Error(t('Il progetto sull\'X3 non è leggibile.')); }
   }, (e, link) => {
     project = null;
     const c = link.cancelled();
@@ -4009,7 +4092,7 @@ async function bleFirmware(file) {
       : bleUi(t('L\'X3 controlla il firmware…'), { busy: true, progress: 1 }));
     installed = { version, secs: Math.max(1, Math.round((Date.now() - t0) / 1000)), kb };
   }, async (e, link) => {
-    if (link.connected()) { try { await link.cmd('ABORT'); } catch {} }
+    await link.abort(e);
     const c = link.cancelled();
     if (!c) console.error('Aggiorna firmware:', e);
     bleUi(c ? t("Aggiornamento annullato: il firmware dell'X3 non è cambiato.") : bleErrText(e), { error: !c,
@@ -4054,7 +4137,7 @@ async function checkBuild() {
   const r = await fetch(`build.txt?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
   const b = r && r.ok ? (await r.text()).trim() : '';
   if (!/^[0-9a-f]{7,40}$/.test(b) || b === BUILD) return;
-  $('#newBuildGo').onclick = () => { const u = new URL(location.href); u.searchParams.set('v', b); location.replace(u); };
+  $('#newBuildGo').onclick = () => { flushSave(); const u = new URL(location.href); u.searchParams.set('v', b); location.replace(u); };
   $('#newBuild').hidden = false;
 }
 checkBuild();
@@ -4109,18 +4192,31 @@ function projectData() {
   return { ...state, lensOverrides: used, savedAt: new Date().toISOString() };
 }
 async function applyProject(d) {
-  d = { ...d };
-  if (d.lensOverrides) { Object.assign(lensOverrides, d.lensOverrides); saveOverrides(); }
-  delete d.lensOverrides; delete d.savedAt;
-  state = migrate(d); fitStart(); sel = { kind: 'lenschart' }; renderLangMenu();
+  const p = parseProject(d);  // se non va bene si ferma qui, con lo stato di prima
+  if (Object.keys(p.lensOverrides).length) { Object.assign(lensOverrides, p.lensOverrides); saveOverrides(); }
+  state = p.project; fitStart(); sel = { kind: 'lenschart' }; renderLangMenu();
   await Promise.all([...state.cards, state.off].map(c => ensureImg(c.img)));
-  save(); refresh();
+  saveNow(); refresh();
 }
-$('#exportJson').onclick = () => download(new Blob([JSON.stringify(projectData(), null, 2)], { type: 'application/json' }), t('camtag-progetto.json'));
+$('#exportJson').onclick = $('#saveFailGo').onclick = () => download(new Blob([JSON.stringify(projectData(), null, 2)], { type: 'application/json' }), t('camtag-progetto.json'));
+let badSaved = false;
+$('#badStore').hidden = !badText;
+$('#badStoreGet').onclick = () => { badSaved = true; download(new Blob([badText], { type: 'application/json' }), t('camtag-progetto-illeggibile.json')); };
+$('#badStoreClose').onclick = async () => {
+  if (!badSaved && !await ask(t('Non hai scaricato la copia del progetto che non si legge: chiudendo si butta.'), t('Butta la copia'))) return;
+  try { localStorage.removeItem(BAD_KEY); } catch {}
+  $('#badStore').hidden = true;
+};
 $('#importBtn').onclick = () => $('#importFile').click();
-$('#importFile').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => applyProject(JSON.parse(t)));
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';  // lo stesso file si può scegliere di nuovo
+  if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); parseProject(d); }
+  catch (err) { console.error('Importa progetto:', err); say(t('{} non è un progetto CamTag: il lavoro in questo browser non è cambiato.', f.name)); return; }
+  if (!sameProject(d, projectData()) && !await ask(t('Il progetto di {} sostituisce quello di questo browser. Se ti serve il lavoro attuale, prima usa "Salva progetto".', f.name), t('Sostituisci'))) return;
+  await applyProject(d);
 };
 
 // ============================================================================
@@ -4386,7 +4482,7 @@ $('#rotR').onclick = () => simTurn(90);
 // tasto ancora giù, e il rilascio che segue non conta; quella breve al rilascio.
 // Maiusc = pressione lunga subito. simHold: tasto giù → timer (0 = nessuno, -1 = già scattata).
 const LONG_PRESS_MS = 800, POWER_HOLD_MS = 1000, simHold = {};
-const simCanHold = k => 'EFP'.includes(k) || ('AB'.includes(k) && simPlan()[sim.i]?.kind === 'filters');
+const simCanHold = k => 'XYP'.includes(k) || ('AB'.includes(k) && simPlan()[sim.i]?.kind === 'filters');
 const simKeyEl = k => document.querySelector(`#simDevice .key[data-key="${k}"]`);
 function simDown(k, shift) {
   if (k in simHold) return;

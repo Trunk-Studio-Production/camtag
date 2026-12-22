@@ -189,7 +189,7 @@ uint8_t changesSinceFull = 0;
 bool fastShadow = false;  // sullo schermo restano ombre di aggiornamenti veloci
 uint32_t lastActivityMs = 0;  // tasti, rotazione, Bluetooth: tiene sveglio per AWAKE_MS
 uint32_t lastKeyMs = 0;       // solo i tasti: per lo spegnimento da dimenticato
-uint32_t awakeUntilMs = 0;    // sveglio almeno fino a qui: dopo l'avvio, o aspettando il computer
+uint32_t awakeUntilMs = 0;    // sveglio almeno fino a qui: dopo l'avvio, o aspettando il computer; 0 = niente attesa
 uint32_t lastImuPollMs = 0;
 
 // Acceso / spento. In NVS "off": 0 acceso, kOffShown con la scheda di spento a
@@ -981,6 +981,10 @@ void showCard(int index, Refresh mode, const char* banner = nullptr) {
   const String path = pathFor(card, rot);
   LOGF("[camtag] card %d rot %d: %s\n", current, rot * 90, path.c_str());
 
+  // Prima di leggere la card: se non si legge, pollUsb non deve ridisegnarla di continuo.
+  usbShown = readUsb();
+  usbPending = false;
+
   Canvas c = canvas(rot);
   c.clear();
   FsFile f = SdMan.open(path.c_str());
@@ -997,8 +1001,6 @@ void showCard(int index, Refresh mode, const char* banner = nullptr) {
     drawHints();
   }
 
-  usbShown = readUsb();
-  usbPending = false;
   drawStatus(c, usbShown);
   if (keysLocked) drawLock(c);
   if (banner) c.banner(banner);
@@ -1848,6 +1850,9 @@ void releaseBus() {
 
 bool canRest() {
   const uint32_t now = millis();
+  // Scaduta, l'attesa si azzera: lasciata lì, dopo 25 giorni senza riavvii il confronto
+  // cambierebbe segno e l'X3 resterebbe sveglio per altrettanti.
+  if (awakeUntilMs && static_cast<int32_t>(now - awakeUntilMs) >= 0) awakeUntilMs = 0;
   if (usbHost()) {
     if (hostTrying) {
       restNote.hostMs = static_cast<int32_t>(now - hostTriedMs);
@@ -1863,7 +1868,7 @@ bool canRest() {
   usbLost = true;
   return !receiving && !arcadeOn() && fltSel < 0 && !fltSettleAt && !bannerUntilMs && !pendingSinceMs && !gaugePending &&
          !powerDownAt && !usbPending && uxQueueMessagesWaiting(keyQueue) == 0 && now - lastActivityMs > AWAKE_MS &&
-         static_cast<int32_t>(now - awakeUntilMs) >= 0 && now - usbHostMs > USB_GONE_MS;
+         !awakeUntilMs && now - usbHostMs > USB_GONE_MS;
 }
 
 // Nel sonno leggero l'ESP32-C3 isola i pin (protezione del framework contro i riavvii
@@ -2299,6 +2304,7 @@ void setup() {
   LOGF("[camtag] verso %u\n", rotation);
 
   sdReady = SdMan.begin();
+  if (sdReady) bleupload::recoverCards();
 
   if (freshOff) offRest();  // la scheda di spento è ancora a schermo
   if (blank) powerOff(Off::Blank);

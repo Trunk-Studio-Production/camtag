@@ -228,7 +228,7 @@ KeepResult keepFile(const upload::Command& c) {
     copied += n;
   }
   src.close();
-  dst.close();
+  if (!dst.close()) ok = false;  // qui si scrivono gli ultimi byte e la dimensione
   if (!ok) return KeepResult::Failed;
   if (n < 0 || copied != c.size || crc != c.crc) {
     SdMan.remove((String(kTmpDir) + "/" + c.path).c_str());
@@ -239,8 +239,9 @@ KeepResult keepFile(const upload::Command& c) {
 
 Event finishFile() {
   const uint32_t t = micros();
-  file.close();
+  const bool closed = file.close();  // scrive gli ultimi byte e la dimensione
   sdUs += micros() - t;
+  if (!closed) return fail("SD", lang::tr(lang::ErrSdFull));
   if (fileCrc != expectedCrc) return fail("CRC", lang::tr(lang::ErrCrc));
   files++;
   sessionBytes += received;
@@ -443,6 +444,9 @@ Event drainData() {
   Event ev = Event::None;
   size_t n;
   while ((n = xStreamBufferReceive(dataBuf, buf, sizeof(buf), 0)) > 0) {
+    // Dopo un errore o ABORT arrivano ancora i pacchetti che il client aveva in volo: si
+    // buttano, o il loro "DATI" coprirebbe l'errore vero sullo schermo.
+    if (phase == Phase::Idle) continue;
     const bool fw = phase == Phase::FwReceiving;
     if ((phase != Phase::Receiving && !fw) || received + n > fileSize) return fail("DATI", lang::tr(lang::ErrProtocol));
     if (fw) {
@@ -488,6 +492,14 @@ void freeBuffers() {
 }
 
 }  // namespace
+
+void recoverCards() {
+  if (SdMan.exists(kCardDir) || !SdMan.exists(kOldDir)) return;
+  // /camtag.old c'è solo dal COMMIT in poi: /camtag.new, se c'è, è completa.
+  const char* from = SdMan.exists(kTmpDir) ? kTmpDir : kOldDir;
+  const bool ok = SdMan.rename(from, kCardDir);
+  BLOG("[ble] /camtag mancava: ripresa da %s%s\n", from, ok ? "" : " (NON RIUSCITA)");
+}
 
 bool start(const char* deviceName) {
   if (running) return true;

@@ -45,6 +45,10 @@ Errori: `ERR <motivo>`, con motivo `CRC`, `SD`, `OVERFLOW`, `STATO`, `DATI`,
 `COMANDO`, `ASSENTE` (solo per `GET`, non interrompe nulla), e per `FIRMWARE`
 `RIFIUTATO`, `BATTERIA`, `FLASH` o `IMMAGINE`. Dopo un errore il dispositivo cancella `/camtag.new` e torna in
 attesa di `BEGIN`. Se il collegamento cade a metà, succede lo stesso.
+I dati che arrivano fuori da una sessione (quelli in volo dopo un errore) si
+buttano senza risposta (dalla 0.7.2: prima davano un secondo `ERR DATI`). Il
+client manda `ABORT` solo se l'errore è suo: dopo un `ERR` toglierebbe dallo
+schermo dell'X3 il motivo.
 
 - **Percorso**: relativo a `/camtag`, segmenti di `[A-Za-z0-9._-]` separati da
   `/`, al massimo 96 caratteri; niente segmenti che iniziano con `.`. Le
@@ -249,7 +253,9 @@ versioni precedenti che accetta sono la 2 e la 3, che ha tutto tranne
 
 Al `COMMIT`: `/camtag` diventa `/camtag.old`, `/camtag.new` diventa
 `/camtag`, poi `/camtag.old` si cancella. Se il secondo passo fallisce,
-`/camtag.old` torna al suo posto.
+`/camtag.old` torna al suo posto. Se tra i due passi manca l'alimentazione,
+`/camtag` non c'è: all'avvio (`recoverCards`, dalla 0.7.2) la riprende da
+`/camtag.new`, completa perché il `COMMIT` era arrivato, o da `/camtag.old`.
 
 ## Aggiornamento del firmware
 

@@ -56,6 +56,7 @@ struct WebView: UIViewRepresentable {
         private var files: [ObjectIdentifier: URL] = [:]
         private let store = SiteStore.shared
         private var migrating = false
+        private var saveMigrated = false   // dati del vecchio indirizzo in viaggio verso la copia
         private var checkAfterLoad = false
         private var pageReady = false   // la copia è aperta: un aggiornamento non la cambia più sotto la pagina
         private let migratedKey = "CamTagMigrated"
@@ -81,13 +82,16 @@ struct WebView: UIViewRepresentable {
         // Fino alla 0.1.0 (build 2) l'app apriva il sito pubblicato e il lavoro stava nel
         // localStorage di quell'indirizzo. Una volta sola lo si legge, senza rete, con una
         // pagina simulata allo stesso indirizzo, e la copia offline lo riscrive nel suo.
+        // È fatta (migratedKey) solo quando il configuratore web si apre con quei dati: se
+        // prima manca la rete per la copia, o l'app si chiude, alla prossima apertura si rifà.
         private func migrate() {
             migrating = true
             let js = "const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);d[k]=localStorage.getItem(k)}webkit.messageHandlers.camtagMigrate.postMessage(d)"
             webView?.loadSimulatedRequest(URLRequest(url: Site.published), responseHTML: "<!doctype html><script>\(js)</script>")
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in   // se la pagina non risponde
                 guard let self, self.migrating else { return }
-                self.migrated([:])
+                self.migrating = false
+                self.open()
             }
         }
 
@@ -98,8 +102,7 @@ struct WebView: UIViewRepresentable {
 
         private func migrated(_ data: [String: String]) {
             migrating = false
-            UserDefaults.standard.set(true, forKey: migratedKey)
-            if !data.isEmpty { store.migration = data }
+            if data.isEmpty { UserDefaults.standard.set(true, forKey: migratedKey) } else { store.migration = data; saveMigrated = true }
             open()
         }
 
@@ -178,6 +181,10 @@ struct WebView: UIViewRepresentable {
 
         func webView(_ wv: WKWebView, didFinish nav: WKNavigation!) {
             guard checkAfterLoad, wv.url?.scheme == SiteStore.scheme, wv.url?.lastPathComponent != "__migrate.html" else { return }
+            if saveMigrated, store.migration == nil {   // __migrate.html li ha scritti e ha aperto la pagina
+                saveMigrated = false
+                UserDefaults.standard.set(true, forKey: migratedKey)
+            }
             checkAfterLoad = false
             pageReady = true
             checkForUpdate()

@@ -15,6 +15,9 @@ enum class Event {
   FirmwareDone,  // firmware nuovo scritto e scelto per l'avvio: riavviare
 };
 
+// All'avvio, con la microSD pronta: se l'alimentazione è mancata mentre le card nuove
+// prendevano il posto delle vecchie, /camtag non c'è e la si rimette a posto.
+void recoverCards();
 bool start(const char* deviceName);
 void stop();  // annulla un trasferimento in corso e spegne il Bluetooth
 Event poll();

@@ -7,7 +7,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [companion/**, data/**, device/**, third_party/**, scripts/build-site.sh, .github/workflows/pages.yml]
+    paths: [companion/**, data/**, device/**, third_party/**, scripts/build-site.sh, .github/workflows/pages.yml, .github/workflows/test.yml]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,9 @@ concurrency:
 # deploy a volte partiva prima che GitHub avesse registrato l'archivio ("No
 # artifacts named github-pages"); il passaggio tra i job gli dà il tempo.
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -53,7 +56,7 @@ jobs:
       - name: Compila il firmware
         if: steps.fw.outputs.cache-hit != 'true'
         run: |
-          pip install platformio
+          pip install platformio==6.2.0
           cd device && pio run -e x3
       # Il configuratore web si aspetta lo stesso firmware che manda (FW_VERSION):
       # se Version.h e index.html non vanno d'accordo la pubblicazione si ferma.
@@ -77,7 +80,7 @@ jobs:
           include-hidden-files: true  # .nojekyll
 
   deploy:
-    needs: build
+    needs: [test, build]  # senza le prove a posto non si pubblica
     runs-on: ubuntu-latest
     environment:
       name: github-pages

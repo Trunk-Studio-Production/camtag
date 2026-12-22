@@ -624,6 +624,16 @@ const I18N_EN = {
   "Installa via USB": "Install via USB",
   "Prima installazione": "First install",
   "X3 nuovo o da ripristinare, con il cavo USB": "New X3 or one to restore, over the USB cable",
+  "Il progetto salvato in questo browser non si legge: ne è cominciato uno nuovo.": "The project saved in this browser can't be read: a new one was started.",
+  "Scarica la copia": "Download the copy",
+  "camtag-progetto-illeggibile.json": "camtag-unreadable-project.json",
+  "Non hai scaricato la copia del progetto che non si legge: chiudendo si butta.": "You haven't downloaded the copy of the unreadable project: closing this discards it.",
+  "Butta la copia": "Discard the copy",
+  "Le modifiche non si salvano più in questo browser: lo spazio è pieno o bloccato. Salva il progetto in un file; poi togli o alleggerisci qualche immagine.": "Changes are no longer being saved in this browser: storage is full or blocked. Save the project to a file, then remove or shrink some images.",
+  "Il kit ha {} vetri e l'X3 ne accetta {}: togline {}.": "The kit has {} filters and the X3 accepts {}: remove {}.",
+  "La scala ND ha {} valori, coppie comprese, e l'X3 ne accetta {}: togline {}.": "The ND scale has {} values, pairs included, and the X3 accepts {}: remove {}.",
+  "{} non è un progetto CamTag: il lavoro in questo browser non è cambiato.": "{} is not a CamTag project: your work in this browser has not changed.",
+  "Il progetto di {} sostituisce quello di questo browser. Se ti serve il lavoro attuale, prima usa \"Salva progetto\".": "The project in {} replaces the one in this browser. If you need your current work, use \"Save project\" first.",
 };
 
 // Chiavi con le parti fisse, per riconoscere frasi già composte (h() con un testo

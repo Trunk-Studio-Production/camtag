@@ -90,6 +90,13 @@ costruttori di lenti e filtri nei dati vanno bene.
   `visita/app` dall'app iOS, `visita/install`, con il solo host di provenienza);
   mai da copie locali né in modalità sviluppatore.
   Detto nei README ("Privacy"): un conteggio nuovo va scritto anche lì.
+  Un progetto che arriva da fuori (localStorage, file, X3) passa sempre da `parseProject`,
+  che lo controlla e lo porta alla versione di oggi prima di toccare `state`: se cambia la
+  forma del progetto va aggiornata anche lei, o i progetti buoni vengono rifiutati. Uno
+  salvato illeggibile resta in `camtag.project.bad` finché non lo si scarica o butta
+  (`#badStore`). `save()` scrive dopo 300 ms (`flushSave` a pagina nascosta o ricaricata);
+  se il localStorage è pieno lo dice `#saveFail`. Il kit ha i limiti del firmware
+  (`MAX_KIT`, `MAX_ND`, da `Filters.h`): oltre, zip e invio si fermano.
   Niente `confirm()`/`alert()` del browser: alcuni browser per iPhone con Web
   Bluetooth non rendono la risposta. Si usano `ask(msg, sì)` e `say(msg)`
   (finestra `#askDlg`), e `bleAsk` dentro la finestra Bluetooth.
@@ -201,6 +208,9 @@ Repo pubblico `Trunk-Studio-Production/camtag`, licenza GPL-3.0, branch `main`. 
 solo quando l'utente lo chiede. Ogni push su `main` che tocca `companion/`,
 `data/` o `device/` compila il firmware e pubblica il configuratore web su GitHub Pages
 (`.github/workflows/pages.yml`): https://trunk-studio-production.github.io/camtag/
+Prima passano le prove sull'host di `test.yml` (dati delle lenti, filtri, protocollo),
+che girano anche sulle pull request; se falliscono non si pubblica. PlatformIO e
+NimBLE-Arduino hanno la versione fissata (`pages.yml`, `platformio.ini`).
 
 ```bash
 # dopo un clone: sottomodulo, PlatformIO isolato, riferimento CrossPoint
@@ -221,8 +231,9 @@ Sessioni cloud (environment su claude.ai/code): l'hook SessionStart in
 e scarica i pacchetti del firmware) solo con `CLAUDE_CODE_REMOTE=true`. Nel
 cloud niente X3 e niente browser integrato.
 
-Nel browser integrato usa un server avviato da Bash: `preview_start` legge
-ancora un `launch.json` vecchio e serve la cartella sbagliata.
+Nel browser integrato: `preview_start` con `companion` (porta 8766, dalla radice), poi
+apri `/companion/`. Per prove che toccano il localStorage usa `127.0.0.1` al posto di
+`localhost`: è un sito a parte e non tocca il progetto dell'utente.
 
 Usa sempre `.venv/bin/pio`: il PlatformIO globale (6.1.5, quello di VS Code)
 è troppo vecchio per la piattaforma pioarduino. `esptool` è
@@ -252,7 +263,9 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   Controller UC8253 o UC8279 secondo il lotto, rilevato all'avvio.
 - Nel configuratore web i canvas si creano con `newCanvas` (software,
   `willReadFrequently`): la stessa card deve uscire uguale byte per byte, se no
-  l'invio Bluetooth la rimanda.
+  l'invio Bluetooth la rimanda. Vale nello stesso motore: Chrome e Brave sul Mac danno
+  file identici, iPhone e Safari altri (il testo cambia di qualche pixel), quindi il primo
+  invio da un altro tipo di dispositivo rimanda quasi tutto (misurato il 22/12/2026).
 - Nel configuratore web le immagini rimpicciolite vanno ammorbidite, non
   `pixelated` (che butta via righe); i pixel veri si vedono con "Pixel 1:1".
 - Disegnando per l'e-paper, righe sottili su pixel interi e spesse almeno 2 px:
@@ -566,6 +579,11 @@ correggilo. Tienilo corto: solo ciò che non si ricava dal codice; togli ciò ch
 non è più vero invece di aggiungere note.
 
 ## Da tarare sull'hardware (aperto)
+
+Firmware 0.7.2, provato sull'X3 via USB (22/12/2026, firmware di prova): `/camtag` torna
+all'avvio sia da `/camtag.old` sia da `/camtag.new` (`recoverCards`, 97 file identici); con
+una card illeggibile un cambio del cavo (simulato) la ridisegna una volta sola. Invio
+Bluetooth riuscito: 1434 KB in 86 s, poi 28 file su 119.
 
 Provati sull'X3: ricezione Bluetooth dal Mac (1,1 MB in ~40 s) e "Importa dall'X3",
 aggiornamento del firmware via Bluetooth (864 KB in 26 s; il nuovo parte in prova,
