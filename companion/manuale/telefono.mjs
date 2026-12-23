@@ -112,7 +112,7 @@ try {
     await shot(dir, 'phone-fwbtn');
 
     await js(`mark(null); bleUi(t('Invio {} di {}…', 4, 9), { busy: true, progress: 0.56,
-      detail: t('{} · {} di {} KB{}', '/camtag/02_filters.p.bmp', 238, 425, '') }); true`);
+      detail: t('{} · {} di {} KB{}', '/camtag/03_filters.p.bmp', 238, 425, '') }); true`);
     await shot(dir, 'phone-send');
 
     await js(`bleAttention(FW_VERSION, 60); clearInterval(bleAttnTimer); true`);

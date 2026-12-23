@@ -603,8 +603,8 @@ const devText = k => DEV_TEXT[state.deviceLang || cardLang()][k];
 
 function freshState() {
   return {
-    version: 11, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
-    auto: { lenschart: true, filters: true, filterlist: true },
+    version: 12, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
+    auto: { lenschart: true, camera: true, filters: true, filterlist: true },
     lenses: [],
     filters: { ndFormat: 'density', ndTypes: ['ND'], nd: [0.3, 0.6, 0.9, 1.2, 1.5, 1.8].map(v => ({ v, t: 'ND' })), ndCombos: [], dio: [],
       effects: [{ id: 'tiffen-black-pro-mist', name: 'Black Pro-Mist', strengths: ['1/8', '1/4', '1/2', '1', '2'].map(s => ({ s })) }],
@@ -612,9 +612,13 @@ function freshState() {
       stages: [null, 'tiffen-black-pro-mist|1/8', null], previewNd: 1, previewDio: 0 },
     cards: [DEFAULTS.list(), DEFAULTS.notes()],
     off: freshOff(),
+    camera: freshCamera(),
   };
 }
 // Schermata di spento composta dal configuratore web (e le impostazioni di settings.ini).
+// Pagina Camera (docs/camera.md): nome, lente di partenza (uid nel kit, null = la prima)
+// e posto tra i tipi di pagina (dopo `after`; '' = prima di tutti).
+function freshCamera() { return { name: 'CAM A', lens: null, after: 'lens' }; }
 function freshOff() { return { keys: true, logo: true, text: '', img: null, fit: 'cover', dither: 'atkinson', threshold: 128, contrast: 0, pivot: 128 }; }
 
 function migrate(s) {
@@ -624,7 +628,9 @@ function migrate(s) {
   for (const k of ['production', 'lensByMount', 'lensSplit', 'lensSeries', 'zoomsLast', 'lensFront', 'lensMount', 'distUnit', 'lenses', 'filters']) if (s[k] === undefined) s[k] = f[k];
   s.filters = Object.assign(f.filters, s.filters);
   // L'elenco filtri è acceso solo nei progetti nuovi: in quelli di prima resta com'era (spento se manca).
-  s.auto = Object.assign({ ...f.auto, filterlist: false }, s.auto);
+  s.auto = Object.assign({ ...f.auto, filterlist: false, camera: false }, s.auto);
+  // v12: pagina Camera, accesa solo nei progetti nuovi.
+  s.camera = Object.assign(freshCamera(), s.camera);
   // v7: schermata di spento composta, etichette dei tasti. Chi aveva già una scheda di
   // spento la ritrova com'era, senza il nome sopra.
   if (!s.off) s.off = { ...f.off, logo: !s.cards.some(c => c.off) };
@@ -674,7 +680,7 @@ function migrate(s) {
   // v8: lingue. I progetti di prima erano in italiano.
   if (!(s.lang in LANGS)) s.lang = 'it';
   if (!(s.deviceLang in LANGS)) s.deviceLang = '';
-  s.device = 'x3'; s.version = 11;
+  s.device = 'x3'; s.version = 12;
   return s;
 }
 
@@ -829,7 +835,7 @@ function parseProject(d) {
   const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const all = (a, ok) => Array.isArray(a) && a.every(ok), opt = (v, ok) => v === undefined || ok(v);
   const f = d?.filters, ok = obj(d) && all(d.cards, c => obj(c) && (c.type === 'crew' || Object.hasOwn(DEFAULTS, c.type)) && (c.type !== 'list' || all(c.rows, obj)))
-    && opt(d.lenses, a => all(a, obj)) && opt(d.auto, obj) && (d.off == null || obj(d.off)) && opt(d.lensOverrides, obj)
+    && opt(d.lenses, a => all(a, obj)) && opt(d.auto, obj) && (d.off == null || obj(d.off)) && (d.camera == null || obj(d.camera)) && opt(d.lensOverrides, obj)
     && opt(f, () => obj(f) && opt(f.nd, a => all(a, g => Number.isFinite(obj(g) ? g.v : g))) && ['ndCombos', 'ndTypes'].every(k => opt(f[k], Array.isArray)) && opt(f.dio, a => all(a, obj))
       && opt(f.effects, a => all(a, e => obj(e) && all(e.strengths, obj))) && opt(f.stages, Array.isArray));
   if (!ok) throw new Error('not a CamTag project');
@@ -1118,6 +1124,12 @@ function dims(layout) { const { w, h } = DEVICES[state.device]; return layout ==
 // ============================================================================
 // Schermata: lens chart
 // ============================================================================
+// Dati di una lente accanto alla focale: T, CF e, se l'utente lo vuole, il Ø frontale
+// (sempre ultimo). Lens chart e pagina Camera.
+function lensSpecs(l) {
+  return [['T', tText(l) + star(l, 'tstop', 'tstopLong')], [cfLabel(), distText(l.mod_m) + star(l, 'mod_m')],
+          ...(state.lensFront ? [['Ø mm', (l.front_mm != null ? fmt(l.front_mm, 1) : '—') + star(l, 'front_mm')]] : [])];
+}
 function drawLensChart(ctx, W, H, { rows, group, mount }, pageIdx, pageCount) {
   const out = outliers(group);
   const pad = Math.round(W * 0.035);
@@ -1176,8 +1188,7 @@ function drawLensChart(ctx, W, H, { rows, group, mount }, pageIdx, pageCount) {
   }
   const legText = legParts.join('  ·  ');
   // Dati accanto alla focale: T, CF e, se l'utente lo vuole, il Ø frontale (sempre ultimo, indice 2).
-  const specs = l => [['T', tText(l) + star(l, 'tstop', 'tstopLong')], [cfLabel(), distText(l.mod_m) + star(l, 'mod_m')],
-                      ...(state.lensFront ? [['Ø mm', (l.front_mm != null ? fmt(l.front_mm, 1) : '—') + star(l, 'front_mm')]] : [])];
+  const specs = lensSpecs;
   const NS = state.lensFront ? 3 : 2;
   // Una sola misura per tipo di testo su tutta la pagina: la più grande che entra ovunque.
   const sizeFor = (texts, weight, maxW, maxSize) => Math.min(...texts.map(t => fitFont(ctx, t, weight, maxW, maxSize)));
@@ -1373,9 +1384,12 @@ function filtersLayout(W, H) {
   // Una riga per stadio, tutte alte uguali (80 px al massimo, meno se gli stadi
   // sono tanti): entrano sempre tutte. Il firmware
   // compone ogni riga con due pezzi: colonna del numero (listNum) + vetro.
-  const n = stageCount();
-  L.listRow = n ? Math.min(80, Math.floor(L.list.h / n)) : 0;
+  // Se la pagina Camera mostra gli stadi usa gli stessi pezzi: altezza di riga e misura
+  // del testo sono quelle che entrano in tutte e due le pagine (docs/camera.md).
+  const n = stageCount(), cam = cameraBox() === 'list';
+  L.listRow = n ? Math.min(80, Math.floor((cam ? Math.min(L.list.h, CAM_LIST_H[port ? 'port' : 'land']) : L.list.h) / n)) : 0;
   L.listNum = Math.round(L.listRow * 0.8);
+  L.listText = (cam ? Math.min(L.list.w, cameraListW(W, H)) : L.list.w) - L.listNum;  // larghezza per il testo dei vetri
   return L;
 }
 
@@ -1406,7 +1420,7 @@ function drawStageGlass(ctx, x, y, w, h, label, selected, size) {
 // stadio di un vetro da due solo sotto la colonna del numero.
 // sel = stadio selezionato in modifica (in negativo per tutti gli stadi che occupa).
 function drawStages(ctx, L, cells, sel = -1) {
-  const gw = L.list.w - L.listNum, fs = stageFontSize(gw, L.listRow), selEnd = sel >= 0 ? sel + (cells[sel]?.span || 1) : -1;
+  const gw = L.list.w - L.listNum, fs = stageFontSize(L.listText, L.listRow), selEnd = sel >= 0 ? sel + (cells[sel]?.span || 1) : -1;
   cells.forEach((c, i) => {
     const y = L.list.y + i * L.listRow, on = i >= sel && i < selEnd;
     drawStageNum(ctx, L.list.x, y, L.listNum, L.listRow, i + 1, on);
@@ -1542,17 +1556,162 @@ function drawTile(ctx, x, y, w, h, text) {
 }
 
 // Indicazioni dei tasti come le disegnerà il firmware (solo anteprima verticale).
-function hintLabels() {
+function hintLabels(hint = rockerHint) {
   const h = {};
-  for (const k of ['A', 'B', 'C', 'D']) { const t = rockerHint(k, 0); if (t) h[k] = t; }
+  for (const k of ['A', 'B', 'C', 'D']) { const t = hint(k, 0); if (t) h[k] = t; }
   return h;
 }
-function drawHintsPreview(ctx, W, H) {
+function drawHintsPreview(ctx, W, H, hint) {
   if (H <= W) return;
   ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `700 15px ui-monospace, Menlo, monospace`;
-  for (const [k, t] of Object.entries(hintLabels())) ctx.fillText(t, KEY_POS[k] * W, H - STRIP.port / 2);
+  for (const [k, t] of Object.entries(hintLabels(hint))) ctx.fillText(t, KEY_POS[k] * W, H - STRIP.port / 2);
 }
+
+// ============================================================================
+// Schermata: Camera (nome, lente montata, mattebox). Specifica: docs/camera.md
+// ============================================================================
+// Altezza dell'area degli stadi sulla pagina Camera, per verso.
+const CAM_LIST_H = { port: 282, land: 400 };
+// Le lenti nell'ordine in cui si scorrono sull'X3: quello della lens chart, pagina dopo pagina.
+const CAM_MAX_LENSES = 99;
+function cameraLenses() { return lensPages().flatMap(p => p.rows).slice(0, CAM_MAX_LENSES); }
+function cameraStart(ls = cameraLenses()) { return Math.max(0, ls.findIndex(l => l.uid === state.camera.lens)); }
+function cameraOn() { return state.auto.camera && state.lenses.length > 0; }
+// Il mattebox come lo mostra la schermata filtri: 'list' = righe degli stadi, 'tiles' =
+// riquadri grandi di ND e diottria (kit senza altri vetri), null = niente (senza la
+// schermata filtri non ci sono né i pezzi né lo stato).
+function matteboxKind() {
+  const f = state.filters;
+  return !state.auto.filters ? null : stageCount() ? 'list' : f.nd.length || f.dio.length ? 'tiles' : null;
+}
+function cameraBox() { return cameraOn() ? matteboxKind() : null; }
+function cameraListW(W, H) { const a = W - 2 * STRIP.land; return H > W ? W - 44 : Math.round(a - Math.round(a * 0.5) - 33); }
+function cameraLayout(W, H) {
+  const port = H > W, s = port ? STRIP.port : STRIP.land, pad = 22, box = matteboxKind(), F = box ? filtersLayout(W, H) : null;
+  const L = { port, pad, box }, on = ['nd', 'dio'].filter(k => F && F[k]);
+  // Riquadri grandi: quelli della schermata filtri, ognuno con la sua etichetta sopra.
+  const tilesH = gap => on.reduce((a, k) => a + 28 + F[k].h + gap, -gap);
+  const tiles = (x, y, gap) => { for (const k of on) { L[k + 'Label'] = { x, y }; L[k] = { x, y: y + 28, w: F[k].w, h: F[k].h }; y += 28 + F[k].h + gap; } };
+  if (port) {
+    const barH = 92, x = pad, w = W - 2 * pad, top = s + barH + 12, bottom = H - s;
+    L.bar = { x: 0, y: 0, w: W, h: s + barH }; L.name = { x, y: s + barH / 2 + 2, w, size: barH * 0.8 };
+    let boxY = bottom + 34;  // senza mattebox la lente arriva in fondo
+    if (box === 'list') { L.list = { x, y: bottom - 8 - CAM_LIST_H.port, w }; boxY = L.list.y; }
+    else if (box === 'tiles') { boxY = bottom - 12 - tilesH(10); tiles(x, boxY, 10); }
+    // Tra la lente e il mattebox una fascia vuota e un filo spesso.
+    if (box) L.rule = { x, y: boxY - 16, w, h: 6 };
+    L.lens = { x, y: top, w, h: boxY - 46 - top };
+  } else {
+    const area = { x: s, w: W - 2 * s }, colW = Math.round(area.w * 0.5), barH = 96, x = area.x + pad, top = barH + 14;
+    L.bar = { x: 0, y: 0, w: W, h: barH }; L.name = { x, y: barH / 2 + 2, w: area.w - 2 * pad, size: barH * 0.74 };
+    L.lens = { x, y: top, w: box ? Math.round(colW - pad * 1.5) : area.w - 2 * pad, h: H - 16 - top };
+    if (box) {
+      const rx = Math.round(area.x + colW + pad * 0.5);
+      L.divider = { x: area.x + colW - 2, y: barH + 16, w: 3, h: H - barH - 32 };
+      if (box === 'list') L.list = { x: rx, y: barH + 16, w: cameraListW(W, H) }; else tiles(rx, barH + 16, 8);
+    }
+  }
+  // Righe degli stadi: le stesse della schermata filtri (con la pagina accesa coincidono).
+  if (L.list) {
+    L.listRow = Math.min(F.listRow, Math.floor(CAM_LIST_H[port ? 'port' : 'land'] / stageCount()));
+    L.listNum = Math.round(L.listRow * 0.8); L.listText = Math.min(F.listText, L.list.w - L.listNum);
+  }
+  return L;
+}
+// Sfondo: banda con il nome, fili, etichette dei riquadri grandi. Restano vuoti il
+// riquadro della lente e il mattebox, che cambiano sul dispositivo.
+function drawCameraBackground(ctx, W, H) {
+  const L = cameraLayout(W, H), name = String(state.camera.name || '').trim();
+  ctx.fillStyle = '#000'; ctx.fillRect(L.bar.x, L.bar.y, L.bar.w, L.bar.h);
+  if (name) { ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; fitFont(ctx, name, 900, L.name.w, L.name.size); ctx.fillText(name, L.name.x, L.name.y); }
+  ctx.fillStyle = '#000';
+  if (L.rule) ctx.fillRect(L.rule.x, L.rule.y, L.rule.w, L.rule.h);
+  if (L.divider) ctx.fillRect(L.divider.x, L.divider.y, L.divider.w, L.divider.h);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `700 22px ${FONT}`;
+  if (L.nd) ctx.fillText(ndTitle(), L.ndLabel.x, L.ndLabel.y + 20);
+  if (L.dio) ctx.fillText(tc('DIOTTRIA'), L.dioLabel.x, L.dioLabel.y + 20);
+  return L;
+}
+// Il pezzo di una lente nel riquadro r: serie in piccolo, focale grande, poi i valori
+// della lens chart (lensSpecs). Ogni lente prende la disposizione che dà la focale più
+// grande: valori accanto alla focale, oppure sotto (in riga se il riquadro è largo, uno
+// per riga se è stretto). Tutte le coordinate sono intere rispetto a r: il pezzo
+// esportato da solo e quello dell'anteprima escono uguali.
+const FOCAL_CAP = 0.73;  // altezza delle cifre rispetto alla misura del font
+function focalWidth(ctx, big, s) {
+  ctx.font = `900 ${s}px ${FONT}`; const bw = ctx.measureText(big).width;
+  ctx.font = `700 ${Math.round(s * 0.28)}px ${FONT}`; return bw + 8 + ctx.measureText('mm').width;
+}
+function fitFocal(ctx, big, maxW, maxSize) { let s = Math.round(maxSize); for (; s > 20; s -= 2) if (focalWidth(ctx, big, s) <= maxW) break; return s; }
+function drawFocalAt(ctx, big, x, baseY, s) {
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `900 ${s}px ${FONT}`; const bw = ctx.measureText(big).width; ctx.fillText(big, x, baseY);
+  ctx.font = `700 ${Math.round(s * 0.28)}px ${FONT}`; ctx.fillText('mm', Math.round(x + bw + 8), baseY);
+}
+// Un valore con la sua etichetta piccola davanti (unità minuscole, mai sotto i 16 px).
+const specLabel = size => Math.max(16, Math.round(size * 0.45));
+function specWidth(ctx, k, v, size) {
+  ctx.font = `800 ${size}px ${FONT}`; const vw = ctx.measureText(v).width;
+  ctx.font = `600 ${specLabel(size)}px ${FONT}`; return ctx.measureText(k).width + 8 + vw;
+}
+function drawSpecAt(ctx, k, v, x, baseY, size) {
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `600 ${specLabel(size)}px ${FONT}`; ctx.fillText(k, x, baseY); const lw = ctx.measureText(k).width;
+  ctx.font = `800 ${size}px ${FONT}`; ctx.fillText(v, Math.round(x + lw + 8), baseY);
+}
+function drawLensPiece(ctx, r, l) {
+  ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const head = seriesName(l) + ((state.lensMount || mountSplit()) && l.mount ? `  ·  ${l.mount}` : '');
+  fitFont(ctx, head, 700, r.w, 24); ctx.fillText(head, r.x, r.y + 22);
+  const top = r.y + 34, h = r.h - 34, big = focalText(l), specs = lensSpecs(l), ns = specs.length, wide = r.w > 400;
+  const sub = i => (i < 2 ? 1 : 0.76);  // il Ø frontale, dato secondario, più piccolo
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  // a) valori accanto alla focale, uno per riga, allineati a destra
+  const rowA = Math.min(62, h / ns);
+  let sizeA = Math.round(rowA * 0.74);
+  const colA = () => Math.max(...specs.map(([k, v], i) => specWidth(ctx, k, v, Math.round(sizeA * sub(i)))));
+  while (sizeA > 18 && colA() > r.w * 0.45) sizeA -= 2;
+  const sSide = Math.min(fitFocal(ctx, big, r.w - colA() - 24, 400), Math.floor((h - 8) / FOCAL_CAP));
+  // b) valori sotto la focale
+  const rowsH = wide ? Math.min(64, Math.round(h * 0.3)) : Math.min(ns * 54, Math.round(h * 0.48));
+  const sStack = Math.min(fitFocal(ctx, big, r.w, 400), Math.floor((h - rowsH - 30) / FOCAL_CAP));
+  if (sSide >= sStack) {
+    drawFocalAt(ctx, big, r.x, Math.round(top + (h + sSide * FOCAL_CAP) / 2), sSide);
+    const y0 = top + (h - rowA * ns) / 2;
+    specs.forEach(([k, v], i) => { const size = Math.round(sizeA * sub(i)); drawSpecAt(ctx, k, v, Math.round(r.x + r.w - specWidth(ctx, k, v, size)), Math.round(y0 + rowA * (i + 0.78)), size); });
+    return;
+  }
+  const fh = h - rowsH, y0 = Math.round(top + fh);
+  drawFocalAt(ctx, big, r.x, Math.round(top + (fh + sStack * FOCAL_CAP) / 2), sStack);
+  if (wide) {
+    let size = Math.round(rowsH * 0.62);
+    const widths = () => specs.map(([k, v], i) => specWidth(ctx, k, v, Math.round(size * sub(i))));
+    while (size > 18 && sum(widths()) + 16 * (ns - 1) > r.w) size -= 2;
+    const ws = widths(), gap = ns > 1 ? (r.w - sum(ws)) / (ns - 1) : 0;
+    ctx.fillRect(r.x, y0, r.w, 2);
+    let x = r.x;
+    specs.forEach(([k, v], i) => { drawSpecAt(ctx, k, v, Math.round(x), Math.round(y0 + rowsH * 0.8), Math.round(size * sub(i))); x += ws[i] + gap; });
+  } else {
+    const rowH = rowsH / ns;
+    specs.forEach(([k, v], i) => {
+      const y = Math.round(y0 + rowH * i); ctx.fillRect(r.x, y, r.w, 2);
+      ctx.font = `600 ${Math.max(16, Math.round(rowH * 0.36))}px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(k, r.x, Math.round(y + rowH * 0.74));
+      const lw = ctx.measureText(k).width;
+      fitFont(ctx, v, 800, r.w - lw - 12, Math.round(rowH * 0.74 * sub(i))); ctx.textAlign = 'right'; ctx.fillText(v, r.x + r.w, Math.round(y + rowH * 0.78));
+    });
+  }
+}
+// Tasti: l'ND sul bilanciere della schermata filtri (A|B solo a 90°), la lente
+// sull'altro; senza ND da cambiare tutti e due sulla lente. "+" in alto o a destra (keyDir).
+function cameraAction(k, rot) {
+  if (!'ABCD'.includes(k)) return { role: null, dir: 0 };
+  let role = (k === 'A' || k === 'B') === (rot === 90) ? 'nd' : 'lens';
+  if (role === 'nd' && !(matteboxKind() && state.filters.nd.length)) role = 'lens';
+  if (role === 'lens' && cameraLenses().length < 2) role = null;
+  return { role, dir: keyDir(k, rot) };
+}
+function cameraHint(k, rot) { const a = cameraAction(k, rot); return a.role ? `${a.dir > 0 ? '+' : '-'}${a.role === 'nd' ? 'ND' : 'MM'}` : ''; }
 
 // ============================================================================
 // Schede manuali (lente singola, lista, note, immagine)
@@ -1845,6 +2004,16 @@ function renderScreen(s, layout, opts = {}) {
     }
   } else if (s.kind === 'filterlist') {
     drawFilterList(ctx, W, H);
+  } else if (s.kind === 'camera') {
+    const L = drawCameraBackground(ctx, W, H);
+    if (opts.preview) {
+      const f = state.filters, ls = cameraLenses(), l = ls[opts.lens ?? cameraStart(ls)];
+      if (l) drawLensPiece(ctx, L.lens, l);
+      if (L.list) drawStages(ctx, L, stageCells(opts.stages ?? f.stages, opts.nd ?? f.previewNd, opts.dio ?? f.previewDio));
+      if (L.nd) drawTile(ctx, L.nd.x, L.nd.y, L.nd.w, L.nd.h, ndLabel(ndSteps()[opts.nd ?? f.previewNd]));
+      if (L.dio) drawTile(ctx, L.dio.x, L.dio.y, L.dio.w, L.dio.h, dioLabel(dioSteps()[opts.dio ?? f.previewDio] || null));
+      if (!opts.noHints) drawHintsPreview(ctx, W, H, cameraHint);
+    }
   } else if (s.kind === 'off') {
     return renderOff(layout);
   } else {
@@ -2220,6 +2389,15 @@ function cardOrder() {
   const types = [...new Set(['lens', ...state.cards.map(c => c.type)])];
   return types.flatMap(k => state.cards.map((c, i) => (c.type === k ? i : -1)).filter(i => i >= 0));
 }
+// Tipi di pagina nell'ordine del dispositivo (X e Y li scorrono così): lenti, filtri,
+// elenco filtri, poi le schede manuali per tipo. La pagina Camera sta dopo
+// `state.camera.after` ('' = prima di tutti; se quel tipo non c'è più, dopo le lenti).
+function typeOrder() {
+  const manual = [...new Set(cardOrder().map(i => state.cards[i]).filter(c => !c.off && c.type !== 'lens').map(c => c.type))];
+  const base = ['lens', 'filters', 'filterlist', ...manual], a = state.camera.after;
+  const at = a === '' ? 0 : (base.includes(a) ? base.indexOf(a) : 0) + 1;
+  return [...base.slice(0, at), 'camera', ...base.slice(at)];
+}
 // Lenti sul dispositivo: le pagine della lens chart e le schede lente, che si possono
 // mettere tra una pagina e l'altra. Una scheda lente sta dopo `c.lensAt` pagine
 // (senza: dopo tutte, anche quando le pagine aumentano); a parità nell'ordine della lista.
@@ -2230,15 +2408,18 @@ function lensSeq() {
   for (let p = 0; p <= n; p++) { for (const i of cards) if (at(i) === p) seq.push({ card: i }); if (p < n) seq.push({ page: p }); }
   return seq;
 }
-// Ordine sul dispositivo: lenti (lens chart e schede lente, lensSeq), filtri, elenco filtri, poi
-// le altre schede manuali per tipo (cardOrder). Una scheda immagine vuota non esce:
+// Ordine sul dispositivo (typeOrder): lenti (lens chart e schede lente, lensSeq), pagina
+// Camera dove l'ha messa l'utente, filtri, elenco filtri, poi le altre schede manuali per tipo (cardOrder). Una scheda immagine vuota non esce:
 // sull'X3 resterebbe solo il segnaposto dell'anteprima.
 function exportPlan() {
   const plan = [], ord = cardOrder(), add = i => { const c = state.cards[i]; if (!c.off && !(c.type === 'patch' && !c.img)) plan.push({ kind: 'card', card: c, base: `${c.type}_${slug(cardTitle(c))}` }); };
-  lensSeq().forEach(x => x.page == null ? add(x.card) : plan.push({ kind: 'lenschart', page: x.page, base: x.page ? `lenschart-${x.page + 1}` : 'lenschart' }));
-  if (state.auto.filters) plan.push({ kind: 'filters', base: 'filters' });
-  if (state.auto.filterlist) plan.push({ kind: 'filterlist', base: 'filterlist' });
-  ord.filter(i => state.cards[i].type !== 'lens').forEach(add);
+  for (const k of typeOrder()) {
+    if (k === 'lens') lensSeq().forEach(x => x.page == null ? add(x.card) : plan.push({ kind: 'lenschart', page: x.page, base: x.page ? `lenschart-${x.page + 1}` : 'lenschart' }));
+    else if (k === 'camera') { if (cameraOn()) plan.push({ kind: 'camera', base: 'camera' }); }
+    else if (k === 'filters') { if (state.auto.filters) plan.push({ kind: 'filters', base: 'filters' }); }
+    else if (k === 'filterlist') { if (state.auto.filterlist) plan.push({ kind: 'filterlist', base: 'filterlist' }); }
+    else ord.filter(i => state.cards[i].type === k).forEach(add);
+  }
   plan.forEach((p, i) => p.name = `${String(i + 1).padStart(2, '0')}_${p.base}`);
   return plan;
 }
@@ -2298,6 +2479,27 @@ function filtersIni() {
   return out.join('\n') + '\n';
 }
 
+// Pagina Camera (docs/camera.md): lenti nell'ordine in cui si scorrono, riquadro della
+// lente, dove va il mattebox (stadi o riquadri grandi, composti con i pezzi e lo
+// screen.ini della schermata filtri), tasti e indicazioni per verso.
+function cameraIni() {
+  const out = ['# camtag screen v1', 'type=camera'], ls = cameraLenses();
+  out.push(`lens.count=${ls.length}`, `lens.labels=${ls.map(focalText).join('|')}`, `lens.start=${cameraStart(ls)}`);
+  for (const layout of ['land', 'port']) {
+    const [W, H] = dims(layout), L = cameraLayout(W, H);
+    out.push(`${layout}.lens=${L.lens.x},${L.lens.y},${L.lens.w},${L.lens.h}`);
+    if (L.list) out.push(`${layout}.list=${L.list.x},${L.list.y},${L.list.w}`);
+    if (L.nd) out.push(`${layout}.nd=${L.nd.x},${L.nd.y}`);
+    if (L.dio) out.push(`${layout}.dio=${L.dio.x},${L.dio.y}`);
+  }
+  for (const rot of [0, 90, 180, 270]) {
+    const acts = ['A', 'B', 'C', 'D'].map(k => [k, cameraAction(k, rot)]).filter(([, a]) => a.role);
+    out.push(`keys.${rot}=${acts.map(([k, a]) => `${k}:${a.role}${a.dir > 0 ? '+' : '-'}`).join('|')}`);
+    out.push(`hints.${rot}=${acts.map(([k]) => `${k}:${cameraHint(k, rot)}`).join('|')}`);
+  }
+  return out.join('\n') + '\n';
+}
+
 async function buildZip() {
   const big = state.auto.filters && (kitTooBig() || ndTooBig());
   if (big) throw new Error(big);
@@ -2308,6 +2510,18 @@ async function buildZip() {
       continue;
     }
     for (const l of ['land', 'port']) { const r = renderScreen(p, l); dir.file(`${p.name}${l === 'port' ? '.p' : ''}.bmp`, encodeBmp(r.bits, r.w, r.h)); }
+    if (p.kind === 'camera') {
+      // Un pezzo per lente, grande quanto il riquadro: lo stesso disegno dell'anteprima.
+      const sub = dir.folder(p.name);
+      sub.file('screen.ini', cameraIni());
+      for (const l of ['land', 'port']) {
+        const [W, H] = dims(l), r = cameraLayout(W, H).lens;
+        cameraLenses().forEach((lens, i) => {
+          const [, c] = newCanvas(r.w, r.h); drawLensPiece(c, { x: 0, y: 0, w: r.w, h: r.h }, lens);
+          sub.file(`ln${i}${l === 'port' ? '.p.bmp' : '.bmp'}`, encodeBmp(toBits(c, r.w, r.h, 'threshold', TEXT_T), r.w, r.h));
+        });
+      }
+    }
     if (p.kind === 'filters') {
       const sub = dir.folder(p.name);
       sub.file('screen.ini', filtersIni());
@@ -2317,7 +2531,7 @@ async function buildZip() {
         if (L.dio) dioSteps().forEach((v, i) => sub.file(`dio${i}${ext}`, encodeBmp(renderTileBits(dioLabel(v), L.dio.w, L.dio.h), L.dio.w, L.dio.h)));
         // Stadi: colonna del numero e vetri, normali e selezionati (vedi filtersIni).
         const bits = (w, h, draw) => { const [, c] = newCanvas(w, h); draw(c); return encodeBmp(toBits(c, w, h, 'threshold', TEXT_T), w, h); };
-        const gw = L.list.w - L.listNum, fs = stageCount() ? stageFontSize(gw, L.listRow) : 0;
+        const gw = L.list.w - L.listNum, fs = stageCount() ? stageFontSize(L.listText, L.listRow) : 0;
         for (const sel of [false, true]) {
           for (let n = 1; n <= stageCount(); n++)
             sub.file(`${sel ? 'sts' : 'st'}${n}${ext}`, bits(L.listNum, L.listRow, c => drawStageNum(c, 0, 0, L.listNum, L.listRow, n, sel)));
@@ -2476,6 +2690,7 @@ function selectedScreen() {
   if (sel.kind === 'lenschart') return { kind: 'lenschart', page: Math.min(page, Math.max(lensPages().length - 1, 0)) };
   if (sel.kind === 'filters') return { kind: 'filters' };
   if (sel.kind === 'filterlist') return { kind: 'filterlist' };
+  if (sel.kind === 'camera') return { kind: 'camera' };
   // La scheda da spento è la voce Spento: selezionarla vuol dire selezionare Spento.
   const c = sel.kind === 'off' ? offCard() : state.cards[sel.i];
   return c ? { kind: 'card', card: c } : sel.kind === 'off' ? { kind: 'off' } : null;
@@ -2509,7 +2724,7 @@ function drawPreview() {
                        h('button', { class: 'small', 'aria-label': 'Pagina successiva', disabled: s.page >= n - 1, onclick: () => turnPage(1) }, '›'));
   $('#fPrev').hidden = $('#fNext').hidden = n < 2;
   $('#fPrev').disabled = !s.page; $('#fNext').disabled = s.page >= n - 1;
-  $('#previewNote').textContent = t(s.kind === 'filters'
+  $('#previewNote').textContent = t(s.kind === 'filters' || s.kind === 'camera'
     ? (layout === 'port' ? 'Anteprima: le indicazioni dei tasti in basso le disegna il dispositivo, sul bordo dei tasti.' : 'Le fasce libere ai lati ospitano le indicazioni dei tasti, disegnate dal dispositivo.')
     : isOff ? `Schermata di spento: ${state.off.logo ? 'il nome, ' : ''}la fascia in basso, la batteria${state.off.keys ? ' e le etichette dei tasti' : ''} li disegna il dispositivo.`
     : 'Anteprima a 1 bit, identica a ciò che vedrai sull\'e-paper.');
@@ -2529,22 +2744,28 @@ function renderList() {
       h('button', { class: 'scr', 'aria-current': on ? 'true' : null, title: off ? 'Non inclusa nell\'esportazione' : null, onclick: () => selectScreen(to) },
         h('span', { class: 'n' }, num), h('span', { class: 't' }, title), h('span', { class: 'd' }, detail))));
   };
-  item('◆', 'Lens chart', pages > 1 ? t('{} · {} pag.', plural(state.lenses.length, 'lente', 'lenti'), pages) : plural(state.lenses.length, 'lente', 'lenti'), { kind: 'lenschart' }, !state.auto.lenschart || !state.lenses.length);
-  // Le schede lente subito dopo la lens chart, nell'ordine del dispositivo, con il posto tra le pagine.
   const seen = {}, n = lensChartPages();
   const num = c => String(seen[c.type] = (seen[c.type] || 0) + 1).padStart(2, '0');
-  let before = 0;
-  for (const x of lensSeq()) {
-    if (x.page != null) { before++; continue; }
-    const c = state.cards[x.card]; if (c.off) continue;
-    const where = !n || before === n ? '' : !before ? t('prima della lens chart') : t('tra pag. {} e {}', before, before + 1);
-    item(num(c), cardTitle(c), where ? `${t(TYPE_LABEL.lens)} · ${where}` : TYPE_LABEL.lens, { kind: 'card', i: x.card });
+  // I tipi di pagina nell'ordine del dispositivo (typeOrder); la scheda da spento non
+  // sta fra loro: è la voce Spento, sempre in fondo.
+  for (const k of typeOrder()) {
+    if (k === 'lens') {
+    item('◆', 'Lens chart', pages > 1 ? t('{} · {} pag.', plural(state.lenses.length, 'lente', 'lenti'), pages) : plural(state.lenses.length, 'lente', 'lenti'), { kind: 'lenschart' }, !state.auto.lenschart || !state.lenses.length);
+      // Le schede lente subito dopo la lens chart, nell'ordine del dispositivo, con il posto tra le pagine.
+      let before = 0;
+      for (const x of lensSeq()) {
+        if (x.page != null) { before++; continue; }
+        const c = state.cards[x.card]; if (c.off) continue;
+        const where = !n || before === n ? '' : !before ? t('prima della lens chart') : t('tra pag. {} e {}', before, before + 1);
+        item(num(c), cardTitle(c), where ? `${t(TYPE_LABEL.lens)} · ${where}` : TYPE_LABEL.lens, { kind: 'card', i: x.card });
+      }
+    } else if (k === 'camera') {
+      const ls = cameraLenses(), l = ls[cameraStart(ls)];
+      item('◆', 'Camera', [String(state.camera.name || '').trim(), l ? `${focalText(l)} mm` : t('nessuna lente')].filter(Boolean).join(' · '), { kind: 'camera' }, !cameraOn());
+    } else if (k === 'filters') item('◆', 'Filtri', 'ND, diottrie, stadi', { kind: 'filters' }, !state.auto.filters);
+    else if (k === 'filterlist') item('◆', 'Elenco filtri', 'tutti i vetri del kit', { kind: 'filterlist' }, !state.auto.filterlist);
+    else cardOrder().filter(i => !state.cards[i].off && state.cards[i].type === k).forEach(i => { const c = state.cards[i]; item(num(c), cardTitle(c), TYPE_LABEL[c.type], { kind: 'card', i }); });
   }
-  item('◆', 'Filtri', 'ND, diottrie, stadi', { kind: 'filters' }, !state.auto.filters);
-  item('◆', 'Elenco filtri', 'tutti i vetri del kit', { kind: 'filterlist' }, !state.auto.filterlist);
-  // Le schede nell'ordine del dispositivo (cardOrder), numerate dentro il loro tipo; quella
-  // da spento non sta fra loro: è la voce Spento, sempre in fondo.
-  cardOrder().filter(i => !state.cards[i].off && state.cards[i].type !== 'lens').forEach(i => { const c = state.cards[i]; item(num(c), cardTitle(c), TYPE_LABEL[c.type], { kind: 'card', i }); });
   const oc = offCard();
   item('⏻', 'Spento', oc ? t('scheda «{}»', tExact(cardTitle(oc))) : [state.off.img && 'immagine', state.off.text.trim() && 'scritta', state.off.keys && 'tasti'].filter(Boolean).map(x => t(x)).join(', ') || t('solo il nome'), { kind: 'off' });
 }
@@ -3209,6 +3430,30 @@ function imageControls(ed, c) {
     ed.append(tWrap);
 }
 
+// ---------- editor: pagina Camera ----------
+// Sposta la pagina Camera di un tipo di pagina alla volta (typeOrder).
+function moveCamera(d, dry = false) {
+  const ord = typeOrder(), j = ord.indexOf('camera') + d;
+  if (j < 0 || j >= ord.length) return false;
+  if (!dry) { state.camera.after = j ? ord.filter(k => k !== 'camera')[j - 1] : ''; changed(true); }
+  return true;
+}
+function cameraEditor(ed) {
+  const c = state.camera, ls = cameraLenses(), start = cameraStart(ls);
+  ed.append(editorHead('Camera',
+    info('Una pagina sola con il nome della camera, la lente montata e i filtri nel mattebox. Sull\'X3 un bilanciere cambia la lente e l\'altro l\'ND; diottrie e altri vetri si cambiano nella pagina Filtri.\nI filtri sono quelli della pagina Filtri: senza quella pagina qui resta solo la lente.\n↑ e ↓ spostano la pagina tra i tipi di pagina, che sull\'X3 si scorrono con X e Y.'),
+    h('button', { class: 'icon', title: 'Sposta su', 'aria-label': 'Sposta su', disabled: !moveCamera(-1, true), onclick: () => moveCamera(-1) }, '↑'),
+    h('button', { class: 'icon', title: 'Sposta giù', 'aria-label': 'Sposta giù', disabled: !moveCamera(1, true), onclick: () => moveCamera(1) }, '↓'),
+    includeSwitch('camera')));
+  if (!ls.length) ed.append(h('p', { class: 'warn' }, 'Nessuna lente nel kit: aggiungile nella Lens chart. Senza lenti la pagina Camera non si esporta.'));
+  ed.append(h('label', { class: 'fld' }, h('span', { class: 'lab' }, 'Nome della camera'),
+    h('input', { type: 'text', value: c.name, placeholder: 'CAM A', oninput: e => { c.name = e.target.value; changed(); } })));
+  if (ls.length) ed.append(h('label', { class: 'fld' },
+    h('span', { class: 'lab' }, 'Lente di partenza ', info('La lente che l\'X3 mostra dopo un invio con un kit diverso. Sul set si cambia con i tasti, e l\'X3 ricorda l\'ultima.')),
+    h('select', { onchange: e => { c.lens = e.target.value; changed(); } },
+      ...ls.map((l, i) => h('option', { value: l.uid, selected: i === start }, `${focalText(l)} mm · ${seriesName(l)}`)))));
+}
+
 // ---------- editor: schermata di spento ----------
 function offInfo() { return info('Quello che l\'X3 mostra da spento (power tenuto premuto un secondo). Il dispositivo ci disegna sopra la fascia in basso che dice che è spento e come si riaccende, la batteria al momento dello spegnimento, il nome CAMTAG e le etichette dei tasti, se li tieni. Dopo tre giorni da spento lo schermo passa al bianco con la sola fascia, che lo conserva meglio.'); }
 function offToggles(ed) {
@@ -3237,6 +3482,7 @@ function renderEditor() {
     if (sel.kind === 'lenschart') return lensEditor(ed);
     if (sel.kind === 'filters') return filtersEditor(ed);
     if (sel.kind === 'filterlist') return filtersEditor(ed, true);
+    if (sel.kind === 'camera') return cameraEditor(ed);
     if (sel.kind === 'off') return offEditor(ed);
     const c = state.cards[sel.i];
     if (!c) { ed.append(h('div', { class: 'empty' }, 'Seleziona una schermata')); return; }
@@ -3533,7 +3779,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.7.2';
+const FW_VERSION = '0.8.0';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';
@@ -3639,6 +3885,7 @@ function bleBtnLabel() {
 // Confronto di versioni "1.2.3": negativo se a è più vecchia di b. Una build di prova
 // ("0.5.8-diag") viene prima della stessa versione pubblicata, e due prove con la
 // stessa versione ma suffissi diversi sono diverse (1).
+const CAMERA_FW = '0.8.0';  // primo firmware con la pagina Camera (docs/camera.md)
 function fwCompare(a, b) {
   const [na, sa = ''] = a.split(/-(.*)/), [nb, sb = ''] = b.split(/-(.*)/);
   const pa = na.split('.').map(Number), pb = nb.split('.').map(Number);
@@ -3917,6 +4164,13 @@ async function bleSend() {
     if (!files.some(f => f.path.endsWith('.bmp'))) throw new Error(t('Non ci sono card da inviare.'));
     const total = files.reduce((s, f) => s + f.bytes.length, 0);
     await link.open();
+    // Un firmware di prima non conosce la pagina Camera: la mostrerebbe con i riquadri vuoti.
+    if (files.some(f => /^\d+_camera\//.test(f.path)) && (!link.fw || fwCompare(link.fw, CAMERA_FW) < 0)
+        && !await bleAsk(t("L'X3 ha il firmware {}: la pagina Camera funziona dalla {}.", link.fw || t('precedente alla 0.1.0'), CAMERA_FW),
+          t("Con questo firmware l'X3 la mostra con i riquadri vuoti. Aggiorna prima il firmware, oppure spegni la pagina Camera."), t('Invia comunque'))) {
+      bleUi(t('Invio annullato: sul dispositivo restano le card di prima.'));
+      return;
+    }
 
     await link.cmd('BEGIN'); await link.next();
     let sent = 0, kept = 0, keptBytes = 0, moved = 0;  // moved: byte viaggiati davvero (non KEEP)
@@ -4225,7 +4479,7 @@ $('#importFile').onchange = async e => {
 // rot = rotazione fisica del dispositivo in gradi, in senso orario (0 = verticale, tasti in basso).
 // rot: verso del dispositivo (0/90/180/270); turn: gli stessi quarti di giro senza ridurli
 // a un giro, così il disegno ruota sempre di 90° per il verso più corto.
-const sim = { i: 0, rot: 0, turn: 0, locked: false, lockRot: 0, off: false, keyLock: false, nd: null, ndShown: 0, dio: null, dioShown: 0, stages: [], sig: '', msg: '' };
+const sim = { i: 0, rot: 0, turn: 0, locked: false, lockRot: 0, off: false, keyLock: false, nd: null, ndShown: 0, dio: null, dioShown: 0, stages: [], sig: '', lens: 0, camSig: '', msg: '' };
 let simOn = false;
 
 function simPlan() { return exportPlan(); }
@@ -4319,10 +4573,24 @@ function simSettle() {
   else if (dioNew && noDio) sim.msg = noDio;
 }
 
+// Pagina Camera: gli stadi come saranno con l'ND appena scelto, calcolati da capo dallo
+// stato confermato (il riordino di simSettle su una copia). Lo stato vero cambia solo
+// quando l'ND resta fermo.
+function stagesPreview(stages, ndShown, nd, dio) {
+  const st = [...stages];
+  if (stageCount() && ndShown !== nd) {
+    const { lo, hi } = stageRange(st.length, nd, dio);
+    fitStages(st, lo, hi, Math.max(0, ndUsed(ndShown) - ndUsed(nd)));
+  }
+  return st;
+}
+function simStagesPreview() { return stagesPreview(sim.stages, sim.ndShown, sim.nd, sim.dio); }
+
 function simPress(k, long) {
   const plan = simPlan(), cur = plan[sim.i] || plan[0], isFilters = cur?.kind === 'filters';
+  const cam = cur?.kind === 'camera' && !sim.off && !sim.keyLock ? cameraAction(k, simContentRot()) : null;
   // Qualsiasi tasto che non sia ±ND o ±diottria applica subito il riordino in sospeso.
-  if (!(isFilters && !sim.edit && !sim.off && !(long && (k === 'A' || k === 'B')) && rockerAction(k, true, simContentRot()).role)) simSettle();
+  if (!(isFilters && !sim.edit && !sim.off && !(long && (k === 'A' || k === 'B')) && rockerAction(k, true, simContentRot()).role) && cam?.role !== 'nd') simSettle();
   // Power tenuto premuto: spegne e accende. Power breve: blocca e sblocca i tasti,
   // con la pagina che resta e il lucchetto accanto al power. Acceso, l'X3 sente i tasti
   // in ogni momento (tra una pressione e l'altra riposa, ma da fuori non si vede).
@@ -4354,11 +4622,16 @@ function simPress(k, long) {
     sim.msg = t(sim.locked ? 'ROTAZIONE BLOCCATA' : 'ROTAZIONE AUTOMATICA');
   } else if (k === 'X' && long) {
     sim.msg = t('BLUETOOTH: in attesa del configuratore web ("Bluetooth"). X o Y per uscire.');
-  } else if (act.role === 'dio' || act.role === 'nd') {
+  } else if (act.role === 'dio' || act.role === 'nd' || cam?.role === 'nd') {
     if (act.role === 'dio') sim.dio = Math.max(0, Math.min(dioSteps().length - 1, sim.dio + act.dir));
-    else sim.nd = Math.max(0, Math.min(ndSteps().length - 1, sim.nd + act.dir));
+    else sim.nd = Math.max(0, Math.min(ndSteps().length - 1, sim.nd + (cam ? cam.dir : act.dir)));
     clearTimeout(simSettleTimer);
     simSettleTimer = setTimeout(() => { sim.msg = ''; simSettle(); renderSim(); }, SETTLE_S * 1000);
+  } else if (cam?.role === 'lens') {
+    // Pagina Camera: la lente successiva o precedente del kit, in ciclo.
+    const n = cameraLenses().length; sim.lens = (sim.lens + cam.dir + n) % n;
+  } else if (cam && 'ABCD'.includes(k)) {
+    sim.msg = t('Una sola lente nel kit: qui questo tasto non fa nulla.');
   } else if ('ABCD'.includes(k)) {
     // A–D sfogliano le pagine del tipo, in ciclo (lensPageDir); sui filtri no.
     if (isFilters) sim.msg = t('Nessuna funzione per questo tasto qui: i tipi di pagina si cambiano con X e Y.');
@@ -4374,6 +4647,9 @@ function renderSim() {
   // Se cambiano i filtri nel configuratore web, il dispositivo riparte dai valori iniziali.
   const sig = JSON.stringify(f);
   if (sig !== sim.sig) { sim.sig = sig; sim.nd = Math.min(f.previewNd, ndSteps().length - 1); sim.dio = Math.min(f.previewDio, dioSteps().length - 1); sim.stages = [...f.stages]; sim.ndShown = sim.nd; sim.dioShown = sim.dio; clearTimeout(simSettleTimer); }
+  // Pagina Camera: se cambia il suo screen.ini (un kit diverso) riparte dalla lente di partenza.
+  const camSig = cameraOn() ? cameraIni() : '';
+  if (camSig !== sim.camSig) { sim.camSig = camSig; sim.lens = cameraStart(); }
   if (sim.i >= plan.length) sim.i = 0;
   const dev = $("#simDevice"), cv = $('#simScreen'), ctx = cv.getContext('2d');
   dev.style.transform = `rotate(${sim.turn}deg)`;
@@ -4411,7 +4687,9 @@ function renderSim() {
     let layout = angle % 180 === 90 ? 'land' : 'port';
     const avail = item.kind === 'card' ? layoutsOf(item.card) : ['land', 'port'];
     if (!avail.includes(layout)) { layout = layout === 'land' ? 'port' : 'land'; angle = (angle + 270) % 360; }
-    const r = renderScreen(item, layout, { preview: true, noHints: true, nd: sim.nd, ndStages: sim.ndShown, dio: sim.dio, dioStages: sim.dioShown, stages: sim.stages, sel: sim.edit ? sim.edit.i : -1 });
+    const r = renderScreen(item, layout, item.kind === 'camera'
+      ? { preview: true, noHints: true, lens: sim.lens, nd: sim.nd, dio: sim.dio, stages: simStagesPreview() }
+      : { preview: true, noHints: true, nd: sim.nd, ndStages: sim.ndShown, dio: sim.dio, dioStages: sim.dioShown, stages: sim.stages, sel: sim.edit ? sim.edit.i : -1 });
     const [tmp, tctx] = newCanvas(r.w, r.h), img = tctx.createImageData(r.w, r.h);
     for (let i = 0; i < r.w * r.h; i++) { const c = r.bits[i] ? 255 : 0; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = c; img.data[i * 4 + 3] = 255; }
     tctx.putImageData(img, 0, 0);
@@ -4419,13 +4697,13 @@ function renderSim() {
     ctx.drawImage(tmp, -r.w / 2, -r.h / 2); ctx.restore();
     // Indicazioni sul bordo dei tasti (fisso), con il testo nel verso del contenuto:
     // dritto per chi guarda, salvo con la rotazione bloccata, che ferma tutto.
-    if (item.kind === 'filters') {
+    if (item.kind === 'filters' || item.kind === 'camera') {
       const rot = simContentRot();
       ctx.font = `700 15px ui-monospace, Menlo, monospace`;
       // Come drawHints nel firmware: due riquadri vicini si allontanano in parti
       // uguali finché tra loro restano HINT_GAP px (lungo il bordo).
       const hs = ['A', 'B', 'C', 'D'].map(k => {
-        const t = sim.edit ? editHint(k, rot) : rockerHint(k, rot);
+        const t = item.kind === 'camera' ? cameraHint(k, rot) : sim.edit ? editHint(k, rot) : rockerHint(k, rot);
         const w = t ? ctx.measureText(t).width + 10 : 0;
         return { t, w, len: rot % 180 ? 22 : w, x: KEY_POS[k] * cv.width };
       });
@@ -4445,7 +4723,7 @@ function renderSim() {
     }
     if (sim.keyLock) drawLockIcon(ctx, POWER_POS * cv.width, LOCK_BOX / 2 + 4, angle);  // dritto come il contenuto
   }
-  const name = sim.edit ? t('Filtri · modifica stadi') : item ? (item.kind === 'lenschart' ? `Lens chart${plan.filter(p => p.kind === 'lenschart').length > 1 ? ` ${item.page + 1}` : ''}` : item.kind === 'filters' ? t('Filtri') : item.kind === 'filterlist' ? t('Elenco filtri') : tExact(cardTitle(item.card))) : '—';
+  const name = sim.edit ? t('Filtri · modifica stadi') : item ? (item.kind === 'lenschart' ? `Lens chart${plan.filter(p => p.kind === 'lenschart').length > 1 ? ` ${item.page + 1}` : ''}` : item.kind === 'filters' ? t('Filtri') : item.kind === 'filterlist' ? t('Elenco filtri') : item.kind === 'camera' ? 'Camera' : tExact(cardTitle(item.card))) : '—';
   $('#simStatus').textContent = [sim.off ? t('Spento') : `${sim.i + 1}/${plan.length} · ${name}`, sim.locked ? t('rotazione bloccata') : '', sim.keyLock && !sim.off ? t('tasti bloccati') : '', sim.msg].filter(Boolean).join(' · ');
 }
 

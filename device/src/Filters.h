@@ -11,13 +11,14 @@
 #include <cstdint>
 
 #include "Canvas.h"
+#include "Ini.h"
 
 namespace filters {
 
 constexpr int kMaxSteps = 40;   // passi di ND o diottria
 constexpr int kMaxKit = 64;     // vetri del kit
 constexpr int kMaxStages = 6;   // MAX_STAGES nel configuratore web
-constexpr int kHintLen = 8;     // testo di un'indicazione, terminatore compreso
+constexpr int kHintLen = ini::kHintLen;  // testo di un'indicazione, terminatore compreso
 
 enum Role : uint8_t { kNone = 0, kNd = 1, kDio = 2 };
 
@@ -79,6 +80,9 @@ void stageRange(const Config& c, int nd, int dio, int& lo, int& hi);
 bool fitStages(const Config& c, int8_t* stages, int lo, int hi, int back);
 // Applica ND e diottria agli stadi (simSettle). true se è cambiato qualcosa.
 bool settle(const Config& c, State& s);
+// Lo stato come sarà dopo il riordino, senza toccare quello vero (simStagesPreview):
+// la pagina Camera mostra subito gli stadi così.
+State preview(const Config& c, const State& s);
 
 enum CellKind : uint8_t { kCellNd, kCellDio, kCellGlass, kCellEmpty, kCellFront, kCellCont };
 struct Cell {
@@ -104,10 +108,20 @@ int editFix(const Config& c, const State& s, int sel);
 // con filtersOpen, definita da chi usa il modulo (SD sul dispositivo, file sull'host).
 enum Part : uint8_t { kPartNd = 1, kPartDio = 2, kPartList = 4, kPartAll = 7 };
 bool drawParts(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, uint8_t parts);
+// Le stesse parti in un'altra posizione, per la pagina Camera (docs/camera.md): le
+// righe degli stadi da (x, y), tagliate alla larghezza w, e un riquadro grande
+// (kNd o kDio) con l'angolo in (x, y).
+bool drawList(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, int x, int y, int w);
+bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Role role, int x, int y);
+// Un pezzo BMP di una cartella: `name` senza estensione, con ".p" per il verticale.
+// maxH / maxW >= 0 lo tagliano a quella misura.
+bool drawPiece(Canvas& c, const char* dir, bool port, const char* name, int x, int y, int maxH = -1, int maxW = -1);
 // Indicazioni dei tasti sul bordo fisico, nel verso del contenuto: `phys` è la tela
 // del contenuto (dritta per chi guarda, salvo con la rotazione bloccata), `natural`
 // quella della posizione naturale (tasti in basso), q = quarti di giro del contenuto.
 void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bool editing);
+// Lo stesso con le quattro scritte date (A, B, C, D), per le altre pagine con i tasti.
+void drawHints(Canvas& phys, const Canvas& natural, const char (*hints)[kHintLen], int q);
 
 }  // namespace filters
 

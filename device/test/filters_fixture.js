@@ -1,6 +1,7 @@
-// Genera device/test/filters_fixture.zip per filters_test.cpp: i pezzi della
-// schermata filtri come li esporta il configuratore web, le anteprime di riferimento
-// (le stesse del simulatore) e le regole degli stadi calcolate dal configuratore web.
+// Genera device/test/filters_fixture.zip per filters_test.cpp e camera_test.cpp: i pezzi
+// della schermata filtri e della pagina Camera come li esporta il configuratore web, le
+// anteprime di riferimento (le stesse del simulatore) e le regole degli stadi calcolate
+// dal configuratore web.
 //
 // Uso: servi la radice del repo (python3 -m http.server 8766), apri
 // http://localhost:8766/companion/, incolla questo file nella console e salva lo
@@ -78,6 +79,54 @@ async function makeFiltersFixture(save = true) {
       for (const i of ok) lines.push(`options ${nd1} ${dio1} ${list(st)} ${i} ${stageOptions(i, st, hi).map(idx).join(',')}`);
     }
     zip.file('cases.txt', lines.join('\n') + '\n');
+
+    // Pagina Camera, tre varianti con tre lenti a mano (docs/camera.md):
+    // cam/  stadi con i pezzi della schermata filtri, mostrati come saranno dopo il riordino;
+    // camt/ kit senza altri vetri: riquadri grandi di ND e diottria;
+    // camn/ kit senza ND né diottrie: in orizzontale l'elenco dei filtri è largo tutta
+    //       la pagina e la pagina Camera ne disegna i pezzi tagliati.
+    const lens = (uid, o) => ({ uid, dbId: null, brand: 'Test', series: 'Serie', seriesCode: 'TS', type: 'prime', focal: null, focalMin: null, focalMax: null,
+      tstopLong: null, filterThread: null, squeeze: null, mount: null, highlight: 'auto', ...o });
+    const camState = () => {
+      state.lenses = [lens('t-50', { focal: 50, tstop: 2, mod_m: 0.5, front_mm: 110 }), lens('t-135', { focal: 135, tstop: 2, mod_m: 0.85, front_mm: 110 }),
+        lens('t-zoom', { type: 'zoom', focalMin: 45, focalMax: 120, tstop: 2.8, mod_m: 0.94, front_mm: 114 })];
+      Object.assign(state, { lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm' });
+      state.auto.camera = true; state.camera = { name: 'CAM A', lens: 't-zoom', after: 'lens' };
+    };
+    const camVariant = async (dir, setup, cases) => {
+      const keepState = JSON.stringify(state);
+      camState(); setup(); fitStart();
+      const kit = kitGlasses(), key = i => (i < 0 ? null : kit[i].key), idx = k => (k ? kit.findIndex(g => g.key === k) : -1);
+      const z = await buildZip(), lines = [], n = stageCount() ? state.filters.stages.length : 0;
+      for (const [name, file] of Object.entries(z.files)) if (!file.dir && /^camtag\/\d+_(camera|filters)/.test(name)) zip.file(`${dir}/${name}`, await file.async('uint8array'));
+      // lens, nd (appena scelto), ndShown (già applicato agli stadi), dio, stadi confermati.
+      for (const c of cases) {
+        const st = c.stages.slice(0, n).map(key);
+        if (n) { const r0 = stageRange(n, c.ndShown, c.dio); fitStages(st, r0.lo, r0.hi); }
+        for (const layout of ['land', 'port']) {
+          const r = renderScreen({ kind: 'camera' }, layout, { preview: true, noHints: true, lens: c.lens, nd: c.nd, dio: c.dio, stages: stagesPreview(st, c.ndShown, c.nd, c.dio) });
+          zip.file(`${dir}/ref/${c.name}.${layout}.bmp`, encodeBmp(r.bits, r.w, r.h));
+        }
+        lines.push(`case ${c.name} ${c.lens} ${c.nd} ${c.ndShown} ${c.dio} ${n ? st.map(idx).join(',') : '-'}`);
+      }
+      for (const rot of [0, 90, 180, 270])
+        lines.push(`keys ${rot / 90} ${['A', 'B', 'C', 'D'].map(k => { const a = cameraAction(k, rot); return `${a.role || '-'}${a.role ? (a.dir > 0 ? '+' : '-') : ''}`; }).join(' ')}`);
+      zip.file(`${dir}/cases.txt`, lines.join('\n') + '\n');
+      state = JSON.parse(keepState);
+    };
+    await camVariant('cam', () => {}, [
+      { name: 'fermo', lens: 0, nd: 1, ndShown: 1, dio: 2, stages: [-1, 2, -1, -1, -1] },
+      { name: 'coppia', lens: 2, nd: 5, ndShown: 1, dio: 0, stages: [-1, 0, 1, 2, -1] },   // l'ND diventa una coppia: i vetri scalano subito
+      { name: 'tolto', lens: 1, nd: 0, ndShown: 5, dio: 1, stages: [-1, -1, 0, 2, -1] },    // ND tolto: tornano verso la lente
+      { name: 'pieno', lens: 0, nd: 5, ndShown: 0, dio: 0, stages: [3, -1, 2, 0, 1] },      // non c'è posto: un vetro esce già nell'anteprima
+    ]);
+    await camVariant('camt', () => { state.filters.effects = []; }, [
+      { name: 'riquadri', lens: 1, nd: 3, ndShown: 3, dio: 2, stages: [] },
+      { name: 'nessuno', lens: 2, nd: 0, ndShown: 0, dio: 0, stages: [] },
+    ]);
+    await camVariant('camn', () => { state.filters.nd = []; state.filters.ndTypes = []; state.filters.ndCombos = []; state.filters.previewNd = 0; state.filters.dio = []; state.filters.previewDio = 0; }, [
+      { name: 'tagliati', lens: 0, nd: 0, ndShown: 0, dio: 0, stages: [0, 3, -1, 2, -1] },
+    ]);
 
     // Kit senza ND (nond/): la schermata non ha il riquadro ND, C/D non fanno nulla.
     state.filters.nd = []; state.filters.ndTypes = []; state.filters.ndCombos = []; state.filters.previewNd = 0;

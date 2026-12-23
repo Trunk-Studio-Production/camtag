@@ -36,15 +36,15 @@ class Canvas {
   enum class BmpResult { Ok, OpenFailed, NotBmp, Unsupported };
   // Draws a 1-bit uncompressed BMP centred on the screen (cropped if larger).
   BmpResult drawBmp(FsFile& file);
-  // Draws it with its top-left corner at (x, y); maxH >= 0 crops it to that height.
-  BmpResult drawBmpAt(FsFile& file, int x, int y, int maxH = -1);
+  // Draws it with its top-left corner at (x, y); maxH / maxW >= 0 crop it to that size.
+  BmpResult drawBmpAt(FsFile& file, int x, int y, int maxH = -1, int maxW = -1);
 
   // Panel coordinates (native framebuffer) <-> logical coordinates of this canvas.
   void toPanel(int lx, int ly, int& px, int& py) const;
   void fromPanel(int px, int py, int& lx, int& ly) const;
 
  private:
-  BmpResult drawBmpImpl(FsFile& file, bool centred, int x, int y, int maxH);
+  BmpResult drawBmpImpl(FsFile& file, bool centred, int x, int y, int maxH, int maxW);
 
   uint8_t* fb_;
   uint16_t pw_;

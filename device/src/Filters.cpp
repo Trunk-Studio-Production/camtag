@@ -12,59 +12,11 @@ namespace {
 
 // --- Lettura di screen.ini -----------------------------------------------------
 
-uint32_t crc32Update(uint32_t crc, uint8_t b) {
-  crc ^= b;
-  for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
-  return crc;
-}
-
-// Legge il file un blocco alla volta, tenendo il CRC di tutto.
-class Reader {
- public:
-  explicit Reader(FsFile& f) : f_(f) {}
-  int get() {
-    if (pos_ == len_) {
-      const int n = f_.read(buf_, sizeof(buf_));
-      if (n <= 0) return -1;
-      len_ = n;
-      pos_ = 0;
-    }
-    const uint8_t b = buf_[pos_++];
-    crc_ = crc32Update(crc_, b);
-    return b;
-  }
-  uint32_t crc() const { return ~crc_; }
-
- private:
-  FsFile& f_;
-  uint8_t buf_[64];
-  int len_ = 0, pos_ = 0;
-  uint32_t crc_ = 0xFFFFFFFFu;
-};
-
-// Rotazione in gradi ("0", "90", …) -> quarti di giro, -1 se non valida.
-int quarter(const char* s) {
-  static const char* const kDeg[4] = {"0", "90", "180", "270"};
-  for (int q = 0; q < 4; q++)
-    if (!strcmp(s, kDeg[q])) return q;
-  return -1;
-}
-
-int keyIndex(char k) { return k >= 'A' && k <= 'D' ? k - 'A' : -1; }
-
-// Chiama fn(item, index) per ogni voce separata da '|'. Le voci vuote contano.
-template <typename Fn>
-int eachItem(char* v, Fn fn) {
-  int i = 0;
-  if (!*v) return 0;
-  for (char* p = v;; i++) {
-    char* bar = strchr(p, '|');
-    if (bar) *bar = 0;
-    fn(p, i);
-    if (!bar) return i + 1;
-    p = bar + 1;
-  }
-}
+using ini::eachItem;
+using ini::keyIndex;
+using ini::parseHints;
+using ini::quarter;
+using ini::sign;
 
 bool parseRect(const char* v, Rect& r) {
   int x, y, w, h;
@@ -74,40 +26,6 @@ bool parseRect(const char* v, Rect& r) {
   r.w = static_cast<int16_t>(w);
   r.h = static_cast<int16_t>(h);
   return true;
-}
-
-// Testo di un'indicazione: ASCII, più ▲ ▼ − in UTF-8.
-void copyHint(const char* src, char* dst) {
-  int n = 0;
-  for (const uint8_t* p = reinterpret_cast<const uint8_t*>(src); *p && n < kHintLen - 1;) {
-    if (p[0] == 0xE2 && p[1] == 0x96 && p[2] == 0xB2) {
-      dst[n++] = tinyfont::kUp;
-      p += 3;
-    } else if (p[0] == 0xE2 && p[1] == 0x96 && p[2] == 0xBC) {
-      dst[n++] = tinyfont::kDown;
-      p += 3;
-    } else if (p[0] == 0xE2 && p[1] == 0x88 && p[2] == 0x92) {
-      dst[n++] = '-';
-      p += 3;
-    } else if (*p < 0x80) {
-      dst[n++] = static_cast<char>(*p++);
-    } else {
-      p++;
-    }
-  }
-  dst[n] = 0;
-}
-
-void parseHints(char* v, char (*out)[kHintLen]) {
-  eachItem(v, [&](char* item, int) {
-    const int k = keyIndex(item[0]);
-    if (k >= 0 && item[1] == ':') copyHint(item + 2, out[k]);
-  });
-}
-
-int sign(const char* s) {
-  const size_t n = strlen(s);
-  return n && s[n - 1] == '+' ? 1 : -1;
 }
 
 void apply(Config& c, const char* key, char* v, bool& type) {
@@ -205,35 +123,11 @@ bool layoutOk(const Layout& L, const Config& c) {
 bool parse(FsFile& f, Config& c) {
   c = Config();
   if (!f) return false;
-  Reader r(f);
-  char key[24];
-  char val[512];
-  bool header = false, type = false, first = true;
-  for (int ch = r.get(); ch >= 0;) {
-    // Una riga: chiave fino a '=', poi il valore (saltato se la chiave non serve).
-    int kn = 0, vn = 0;
-    bool inVal = false, comment = ch == '#';
-    for (; ch >= 0 && ch != '\n'; ch = r.get()) {
-      if (ch == '\r') continue;
-      if (comment) {
-        if (first && vn < static_cast<int>(sizeof(val)) - 1) val[vn++] = static_cast<char>(ch);
-      } else if (!inVal) {
-        if (ch == '=') inVal = true;
-        else if (kn < static_cast<int>(sizeof(key)) - 1) key[kn++] = static_cast<char>(ch);
-      } else if (vn < static_cast<int>(sizeof(val)) - 1) {
-        val[vn++] = static_cast<char>(ch);
-      }
-    }
-    if (ch == '\n') ch = r.get();
-    key[kn] = 0;
-    val[vn] = 0;
-    if (comment && first) header = strstr(val, "screen v3") != nullptr;
-    else if (!comment && inVal) apply(c, key, val, type);
-    first = false;
-  }
-  c.crc = r.crc();
+  char header[32];
+  bool type = false;
+  c.crc = ini::read(f, header, sizeof(header), [&](const char* key, char* val) { apply(c, key, val, type); });
 
-  if (!header || !type) return false;
+  if (!strstr(header, "screen v3") || !type) return false;
   if (c.ndCount < 1 || c.ndCount > kMaxSteps || c.dioCount > kMaxSteps || c.kitCount > kMaxKit) return false;
   if (c.stageCount > kMaxStages || (c.stageCount && !c.kitCount)) return false;
   if (!layoutOk(c.land, c) || !layoutOk(c.port, c)) return false;
@@ -333,6 +227,12 @@ bool settle(const Config& c, State& s) {
     fitStages(c, s.stages, lo, hi, was > now ? was - now : 0);
   }
   return true;
+}
+
+State preview(const Config& c, const State& s) {
+  State p = s;
+  settle(c, p);
+  return p;
 }
 
 static int dioStart(const Config& c, const int8_t* stages, int lo, int hi) {
@@ -439,60 +339,72 @@ void editValue(const Config& c, State& s, int sel, int dir) {
 
 // --- Composizione -----------------------------------------------------------------
 
-namespace {
-
-bool piece(Canvas& c, const char* dir, bool port, const char* name, int x, int y, int maxH = -1) {
+bool drawPiece(Canvas& c, const char* dir, bool port, const char* name, int x, int y, int maxH, int maxW) {
   char path[96];
   snprintf(path, sizeof(path), "%s/%s%s", dir, name, port ? ".p.bmp" : ".bmp");
   FsFile f = filtersOpen(path);
-  const bool ok = c.drawBmpAt(f, x, y, maxH) == Canvas::BmpResult::Ok;
+  const bool ok = c.drawBmpAt(f, x, y, maxH, maxW) == Canvas::BmpResult::Ok;
   f.close();
   return ok;
 }
 
-}  // namespace
+bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Role role, int x, int y) {
+  const bool port = c.height() > c.width();
+  char name[16];
+  if (role == kNd) {
+    if (cfg.ndCount < 2) return true;  // senza ND nel kit non c'è il riquadro
+    snprintf(name, sizeof(name), "nd%u", s.nd);
+  } else {
+    if (!cfg.dioCount) return true;
+    snprintf(name, sizeof(name), "dio%u", s.dio);
+  }
+  return drawPiece(c, dir, port, name, x, y);
+}
 
-bool drawParts(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, uint8_t parts) {
+bool drawList(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, int x0, int y0, int w) {
   const bool port = c.height() > c.width();
   const Layout& L = cfg.layout(port);
   char name[16];
   bool ok = true;
-  if ((parts & kPartNd) && L.nd.ok()) {
-    snprintf(name, sizeof(name), "nd%u", s.nd);
-    ok &= piece(c, dir, port, name, L.nd.x, L.nd.y);
-  }
-  if ((parts & kPartDio) && cfg.dioCount && L.dio.ok()) {
-    snprintf(name, sizeof(name), "dio%u", s.dio);
-    ok &= piece(c, dir, port, name, L.dio.x, L.dio.y);
-  }
-  if ((parts & kPartList) && cfg.stageCount) {
-    Cell cells[kMaxStages];
-    stageCells(cfg, s.stages, s.ndShown, s.dioShown, cells);
-    const int selEnd = sel >= 0 && sel < cfg.stageCount ? sel + cells[sel].span : -1;
-    for (int i = 0; i < cfg.stageCount; i++) {
-      const Cell& x = cells[i];
-      const int y = L.list.y + i * L.row;
-      const bool on = i >= sel && i < selEnd;
-      snprintf(name, sizeof(name), on ? "sts%d" : "st%d", i + 1);
-      ok &= piece(c, dir, port, name, L.list.x, y);
-      if (x.kind != kCellCont) {
-        switch (x.kind) {
-          case kCellNd:    snprintf(name, sizeof(name), "fxd%d", x.glass); break;
-          case kCellDio:   snprintf(name, sizeof(name), on ? "fxso%u" : "fxo%u", s.dioShown); break;
-          case kCellGlass: snprintf(name, sizeof(name), on ? "fxs%d" : "fx%d", x.glass); break;
-          default:         snprintf(name, sizeof(name), on ? "fxsn" : "fxn"); break;
-        }
-        ok &= piece(c, dir, port, name, L.list.x + L.num, y, L.row * x.span);
+  Cell cells[kMaxStages];
+  stageCells(cfg, s.stages, s.ndShown, s.dioShown, cells);
+  const int selEnd = sel >= 0 && sel < cfg.stageCount ? sel + cells[sel].span : -1;
+  for (int i = 0; i < cfg.stageCount; i++) {
+    const Cell& x = cells[i];
+    const int y = y0 + i * L.row;
+    const bool on = i >= sel && i < selEnd;
+    snprintf(name, sizeof(name), on ? "sts%d" : "st%d", i + 1);
+    ok &= drawPiece(c, dir, port, name, x0, y);
+    if (x.kind != kCellCont) {
+      switch (x.kind) {
+        case kCellNd:    snprintf(name, sizeof(name), "fxd%d", x.glass); break;
+        case kCellDio:   snprintf(name, sizeof(name), on ? "fxso%u" : "fxo%u", s.dioShown); break;
+        case kCellGlass: snprintf(name, sizeof(name), on ? "fxs%d" : "fx%d", x.glass); break;
+        default:         snprintf(name, sizeof(name), on ? "fxsn" : "fxn"); break;
       }
-      // Separatore in cima a ogni riga dopo la prima; nel secondo stadio di un
-      // vetro da due solo sotto la colonna del numero.
-      if (i > 0) c.fillRect(L.list.x, y, x.kind == kCellCont ? L.num : L.list.w, 2, true);
+      ok &= drawPiece(c, dir, port, name, x0 + L.num, y, L.row * x.span, w - L.num);
     }
+    // Separatore in cima a ogni riga dopo la prima; nel secondo stadio di un
+    // vetro da due solo sotto la colonna del numero.
+    if (i > 0) c.fillRect(x0, y, x.kind == kCellCont ? L.num : w, 2, true);
   }
   return ok;
 }
 
+bool drawParts(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, uint8_t parts) {
+  const Layout& L = cfg.layout(c.height() > c.width());
+  bool ok = true;
+  if ((parts & kPartNd) && L.nd.ok()) ok &= drawTile(c, cfg, s, dir, kNd, L.nd.x, L.nd.y);
+  if ((parts & kPartDio) && cfg.dioCount && L.dio.ok()) ok &= drawTile(c, cfg, s, dir, kDio, L.dio.x, L.dio.y);
+  if ((parts & kPartList) && cfg.stageCount) ok &= drawList(c, cfg, s, dir, sel, L.list.x, L.list.y, L.list.w);
+  return ok;
+}
+
 void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bool editing) {
+  drawHints(phys, natural, editing ? cfg.editHints[q & 3] : cfg.hints[q & 3], q);
+}
+
+void drawHints(Canvas& phys, const Canvas& natural, const char (*hints)[kHintLen], int q) {
   // Centro dei tasti sul bordo in basso, nella posizione naturale (KEY_POS).
   static constexpr float kKeyPos[4] = {0.14f, 0.44f, 0.57f, 0.86f};
   q &= 3;
@@ -506,7 +418,7 @@ void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bo
   const char* txt[4];
   int cx[4], len[4];
   for (int k = 0; k < 4; k++) {
-    txt[k] = editing ? cfg.editHints[q][k] : cfg.hints[q][k];
+    txt[k] = hints[k];
     const int bw = tinyfont::textWidth(txt[k], scale) + 2 * pad, bh = 7 * scale + 2 * pad;
     cx[k] = static_cast<int>(kKeyPos[k] * natural.width() + 0.5f);
     len[k] = along ? bw : bh;

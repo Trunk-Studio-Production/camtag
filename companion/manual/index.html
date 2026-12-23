@@ -217,7 +217,7 @@
   <main>
     <div class="hero">
       <div>
-        <div class="eyebrow">User manual · firmware 0.5.1</div>
+        <div class="eyebrow">User manual · firmware 0.8.0</div>
         <h1><span class="logo">CAM<span class="logo-t">T</span>AG</span> <em>step by step</em></h1>
         <p class="lede">The e-paper badge for the camera department: lens chart, filters, crew and notes always in view, even when it's off. Here you'll find how to prepare the cards, the buttons, when to press them and what you'll see on the screen.</p>
         <p class="hw">CamTag is firmware for the <a href="https://www.xteink.com" target="_blank" rel="noopener">Xteink X3</a>, a small e-paper reader. It's an independent, <a href="https://github.com/Trunk-Studio-Production/camtag" target="_blank" rel="noopener">open-source</a> project, not affiliated with Xteink.</p>
@@ -289,6 +289,7 @@
               <dt><span class="hold">hold 1 s</span></dt><dd>turns off and on</dd></dl></div>
         <div class="card"><h3><kbd>A|B</kbd><kbd>C|D</kbd> Bottom</h3>
           <dl><dt>lenses, notes…</dt><dd>A|B page back, C|D page forward</dd>
+              <dt>camera</dt><dd>A|B lens, C|D ND</dd>
               <dt>filters</dt><dd>A|B diopter, C|D ND</dd>
               <dt>A or B <span class="hold">hold</span></dt><dd>edit the matte box stages</dd></dl></div>
         <div class="card"><h3><kbd>RESET</kbd> Restart</h3>
@@ -334,7 +335,7 @@
     <!-- 4 -->
     <section class="s" id="browsing" data-title="Browsing the screens">
       <header><div class="num">04</div><h2>Browsing the screens</h2>
-        <p class="intro">The screens are grouped by kind: the lenses (the lens chart pages and the lens cards), the filters, the filter list, then notes, lists and images, in the order of the web configurator.</p></header>
+        <p class="intro">The screens are grouped by kind: the lenses (the lens chart pages and the lens cards), the Camera page, the filters, the filter list, then notes, lists and images, in the order of the web configurator.</p></header>
       <div class="row">
         <figure class="fig" data-dev='{"screen":"crew-port","k":0.85,"hi":[{"keys":"X","text":"previous kind"},{"keys":"Y","text":"next kind"}]}'></figure>
         <div>
@@ -352,7 +353,7 @@
             <li><kbd>C</kbd>|<kbd>D</kbd>, on the right: <strong>page forward</strong>.</li>
           </ul>
           <p>With the X3 rotated, what counts is what you see: the rocker on the right or at the bottom goes forward, the one on the left or at the top goes back.</p>
-          <p>With a single page, A–D do nothing. On the filters they change diopter and ND: the filter list is a kind of its own, right after.</p>
+          <p>With a single page, A–D do nothing. On the Camera page they change lens and ND, on the filters diopter and ND: the filter list is a kind of its own, right after.</p>
         </div>
       </div>
     </section>
@@ -391,8 +392,39 @@
     </section>
 
     <!-- 7 -->
+    <section class="s" id="camera" data-title="Camera page">
+      <header><div class="num">07</div><h2>Camera page</h2>
+        <p class="intro">What's on the camera right now, on a single page: the name in large type, the lens on the camera with its data and the filters in the matte box. You change lens and ND from here, with the rockers.</p></header>
+      <div class="row">
+        <figure class="fig" data-dev='{"screen":"camera-port","k":0.85,"hi":[{"keys":"AB","text":"lens − / +"},{"keys":"CD","text":"ND − / +"}]}'>
+          <figcaption>The hints next to the buttons: MM for the lens, ND for the ND.</figcaption>
+        </figure>
+        <div>
+          <p>In portrait, <kbd>A</kbd>|<kbd>B</kbd> change the <strong>lens</strong> and <kbd>C</kbd>|<kbd>D</kbd> the <strong>ND</strong>. The "+" is always on the right or top end as you look at it.</p>
+          <p>The <strong>lens</strong> steps through the ones in your kit in the order of the lens chart, in a loop: after the last comes the first. Below the focal length are T, CF and front Ø, the same data as the lens chart.</p>
+          <p>The <strong>ND</strong> is the one of the <a href="#filters">filter screen</a>, on the same rocker: the two pages always show the same matte box. Here the stages update at every press; if you scroll past a value and go straight back, the glasses return to where they were.</p>
+        </div>
+      </div>
+      <div class="row flip top wide">
+        <figure class="fig" data-dev='{"screen":"camera-land","rot":90,"k":0.75,"hi":[{"keys":"AB","text":"ND + / −"},{"keys":"CD","text":"lens + / −"}]}'>
+          <figcaption>Rotated clockwise: A|B, now at the top, change the ND.</figcaption>
+        </figure>
+        <div>
+          <h3 style="margin-top:0">Good to know</h3>
+          <ul>
+            <li>Diopter and other glasses are read-only here: you change them on the filter screen, which by default is the next page (<kbd>Y</kbd>).</li>
+            <li>With only NDs and diopters in the kit, you get their values in large type instead of the stages.</li>
+            <li>With no NDs in the kit both rockers change the lens.</li>
+            <li>The X3 remembers the lens on the camera, even when off.</li>
+            <li>Camera name and starting lens are chosen in the <a href="#configurator">web configurator</a>, under <strong>Camera</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
     <section class="s" id="filters" data-title="Filter screen">
-      <header><div class="num">07</div><h2>Filter screen</h2>
+      <header><div class="num">08</div><h2>Filter screen</h2>
         <p class="intro">ND and diopter in large type, and below them the matte box stages, from the lens side (1) toward the front. You change ND and diopter with the rockers, scrolling only through the glasses in your kit. With no NDs in the kit the ND box isn't there.</p></header>
       <div class="row">
         <figure class="fig" data-dev='{"screen":"filters-port","k":0.85,"hi":[{"keys":"AB","text":"diopter − / +"},{"keys":"CD","text":"ND − / +"}]}'>
@@ -420,9 +452,9 @@
       </div>
     </section>
 
-    <!-- 8 -->
+    <!-- 9 -->
     <section class="s" id="editing" data-title="Editing the stages">
-      <header><div class="num">08</div><h2>Editing the matte box stages</h2>
+      <header><div class="num">09</div><h2>Editing the matte box stages</h2>
         <p class="intro">Swapped a glass on set? Update it from the X3, on the filter screen, without going through the phone.</p></header>
       <div class="row top">
         <figure class="fig" data-dev='{"screen":"filters-edit","k":0.85,"hi":[{"keys":"AB","text":"▲ ▼ stage"},{"keys":"CD","text":"− + glass"}]}'>
@@ -443,9 +475,9 @@
         </ul></div>
     </section>
 
-    <!-- 9 -->
+    <!-- 10 -->
     <section class="s" id="install" data-title="Installing CamTag">
-      <header><div class="num">09</div><h2>Installing CamTag</h2>
+      <header><div class="num">10</div><h2>Installing CamTag</h2>
         <p class="intro">The first time, CamTag is installed over the USB cable from the <a href="../install/" target="_blank" rel="noopener">install page</a>: it opens in your computer's browser, with nothing to install. After that, updates come over Bluetooth.</p></header>
       <div class="note warn"><b class="t">Before you start</b>
         <ul>
@@ -464,20 +496,21 @@
       <p>From then on the firmware updates over Bluetooth, no cable needed (<a href="#firmware">Updating the firmware</a>).</p>
     </section>
 
-    <!-- 10 -->
+    <!-- 11 -->
     <section class="s" id="configurator" data-title="Preparing the cards">
-      <header><div class="num">10</div><h2>Preparing the cards</h2>
+      <header><div class="num">11</div><h2>Preparing the cards</h2>
         <p class="intro">You prepare the cards in the <strong>web configurator</strong>, a page that opens in the browser of your phone or computer, with nothing to install: <a href="../">trunk-studio-production.github.io/camtag</a>. Here are the basics; every option has its explanation behind the ⓘ.</p></header>
       <h3>How it's laid out</h3>
       <ul class="parts">
         <li>At the top, the <strong>preview</strong>: the screen as it will look on the X3. ⟳ turns it between landscape and portrait, ⤢ opens it full screen. On a phone it closes and reopens with the <strong>⌃</strong> arrow to the left of the strip, and it gets out of the way by itself when you scroll down the editor.</li>
-        <li>Below it, the <strong>strip of screens</strong>: Lens chart, Filters, Filter list, the cards you add and Off. The order is the X3's, where screens are grouped by kind: <kbd>X</kbd> and <kbd>Y</kbd> move from one kind to the next, A–D page through it; struck-through screens aren't sent (turn them on with <strong>Include</strong>).</li>
+        <li>Below it, the <strong>strip of screens</strong>: Lens chart, Camera, Filters, Filter list, the cards you add and Off. The order is the X3's, where screens are grouped by kind: <kbd>X</kbd> and <kbd>Y</kbd> move from one kind to the next, A–D page through it; struck-through screens aren't sent (turn them on with <strong>Include</strong>).</li>
         <li>Further down, the <strong>editor</strong> of the chosen screen.</li>
         <li>On a computer, next to Preview, there's the <strong>Simulator</strong>: try the buttons and the rotation as on the X3, before sending the cards.</li>
       </ul>
       <h3>First steps</h3>
       <ol class="steps">
         <li><strong>The lenses.</strong> The first time you'll find an example kit: five Cooke S4/i primes, two Angénieux Optimo zooms, the NDs and the Black Pro-Mists; remove what you don't have with ✕. Open <strong>Lens chart</strong> and type the title, usually the production name. In <strong>Lens database</strong> search for brand, series or focal length (for example “signature 35”), tap the series to see its focal lengths, then <strong>+</strong> for one lens or <strong>+ all</strong> for the whole series. If the series comes in more than one mount, it asks which; if you pick the mount first in the <strong>Mount</strong> menu, you only see the lenses that offer it and it uses that one. Beyond 11 lenses the pages split by themselves. In <strong>Layout</strong>, <strong>Distances</strong> shows the CF in metres, in feet and inches (2'6") or both; in the CF fields you can write either unit.</li>
+        <li><strong>The camera.</strong> In <strong>Camera</strong> type the camera name (CAM A, CAM B…) and choose the starting lens: on set you change it from the X3 (<a href="#camera">Camera page</a>). ↑ and ↓ move the page among the others; if you don't need it, turn <strong>Include</strong> off.</li>
         <li><strong>The filters.</strong> In <strong>Filters</strong> tick the NDs (IRND and FSND too, together, under <strong>Types</strong>) and diopters in your kit and add the other glasses from the <strong>Glass catalog</strong>. In <strong>Matte box and starting values</strong> choose how many stages the matte box has and what's mounted: on set you change it from the X3 (<a href="#filters">Filter screen</a>, <a href="#editing">Editing the stages</a>).</li>
         <li><strong>The other cards.</strong> With <strong>+</strong> (on a phone, the green button at the end of the screens strip) add <strong>List</strong> (Item and Value rows: a crew to start with, but it works for contacts or radio channels too), <strong>Notes</strong>, <strong>Single lens</strong> or <strong>Image</strong>, such as a logo or a QR code. In the notes text <code>*this*</code> becomes bold and <code>_this_</code> italic. Reorder them with ↑ and ↓ at the top of the editor; a single lens can also move between the lens chart pages.</li>
         <li><strong>When it's off.</strong> In <strong>Off</strong> choose what stays on the screen when you turn the X3 off: some text (a name, a contact) or an image.</li>
@@ -497,9 +530,9 @@
       <p>In the web configurator's toolbar, the language button (<strong>EN</strong> or <strong>IT</strong>) sets three separate things: the language of the <strong>web configurator</strong>, the one the <strong>cards</strong> are drawn in, and the one for the <strong>X3 messages</strong>. The last one reaches the X3 with the next card upload; with <em>Don't change</em> the X3 keeps the one chosen at first start. Cards and X3 in different languages are fine: sending works anyway.</p>
     </section>
 
-    <!-- 11 -->
+    <!-- 12 -->
     <section class="s" id="bluetooth" data-title="Cards via Bluetooth">
-      <header><div class="num">11</div><h2>Sending cards via Bluetooth</h2>
+      <header><div class="num">12</div><h2>Sending cards via Bluetooth</h2>
         <p class="intro">Once the cards are ready in the web configurator, they reach the X3 from your phone or computer, without removing the microSD.</p></header>
       <div class="row top">
         <figure class="fig" data-dev='{"screen":"bluetooth","k":0.85,"hi":[{"keys":"X","text":"hold: receive"}]}'>
@@ -552,9 +585,9 @@
       <p>Alternatively, download the zip from the web configurator (<strong>Project ▾ › Download cards (.zip)</strong>) and copy its <code>camtag/</code> folder to the root of the microSD, replacing the one that's there.</p>
     </section>
 
-    <!-- 12 -->
+    <!-- 13 -->
     <section class="s" id="messages" data-title="Messages and status">
-      <header><div class="num">12</div><h2>Messages and status</h2>
+      <header><div class="num">13</div><h2>Messages and status</h2>
         <p class="intro">When there's no card to show, the X3 says so in a box in the middle of the screen.</p></header>
       <div class="row top">
         <figure class="fig" data-dev='{"screen":"nocard","k":0.8}'>
@@ -582,15 +615,18 @@
       <p>When it's off, the remaining percentage is on the off screen. Charging stops by itself when the battery is full.</p>
     </section>
 
-    <!-- 13 -->
+    <!-- 14 -->
     <section class="s" id="troubleshooting" data-title="If something goes wrong">
-      <header><div class="num">13</div><h2>If something goes wrong</h2></header>
+      <header><div class="num">14</div><h2>If something goes wrong</h2></header>
       <div class="table"><table>
         <thead><tr><th>What happens…</th><th>Try this</th></tr></thead>
         <tbody>
           <tr><td>The buttons do nothing</td><td>Is the padlock there? Press power. If it shows the off screen, turn it on by holding power (1 s).</td></tr>
           <tr><td>The screen doesn't rotate</td><td>Rotation is locked: unlock it by holding Y.</td></tr>
-          <tr><td>A–D do nothing</td><td>That's normal when the kind has a single page (on the filters they change diopter and ND, if the kit has them).</td></tr>
+          <tr><td>A–D do nothing</td><td>That's normal when the kind has a single page (on the Camera page they change lens and ND, on the filters diopter and ND, if the kit has them).</td></tr>
+          <tr><td>The web configurator says changes are no longer being saved</td><td>The browser's storage is full or blocked. Save the project to a file right away with <strong>Project ▾ › Save project</strong>, then remove or lighten some images.</td></tr>
+          <tr><td>On opening it says the saved project can't be read</td><td>It starts a new one and keeps the old one aside: before closing the box, use <strong>Download the copy</strong>.</td></tr>
+          <tr><td>The Camera page has empty boxes</td><td>The X3 has a firmware older than 0.8.0: <a href="#firmware">update it</a> from the web configurator.</td></tr>
           <tr><td>The phone can't find the X3</td><td>Put the X3 in receive mode (hold X) before tapping "Send cards", and use a browser with Bluetooth.</td></tr>
           <tr><td>The firmware update doesn't start</td><td>The X3 has to be in receive mode and the battery above 30% (or charging). Confirm on the X3 with A, B, C or D within a minute.</td></tr>
           <tr><td>It asks for the language when turned on</td><td>It does until you choose one: <kbd>A</kbd> or <kbd>B</kbd> for English, <kbd>C</kbd> or <kbd>D</kbd> for Italian.</td></tr>

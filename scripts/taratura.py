@@ -10,6 +10,7 @@ aspetta che torni.
     .venv/bin/python scripts/taratura.py versi [--carica] [--out risultato.json]
     .venv/bin/python scripts/taratura.py card
     .venv/bin/python scripts/taratura.py filtri
+    .venv/bin/python scripts/taratura.py camera
     .venv/bin/python scripts/taratura.py blocco
     .venv/bin/python scripts/taratura.py reattivita
     .venv/bin/python scripts/taratura.py log [--file x3.log]
@@ -22,6 +23,11 @@ sulla lens chart nelle quattro posizioni, poi il blocco della rotazione.
 `filtri` prova la schermata filtri (card con la schermata filtri v3 sopra):
 indicazioni e bilancieri di ND e diottria nelle quattro posizioni, riordino
 degli stadi, modifica degli stadi e indicazioni con la rotazione bloccata.
+
+`camera` prova la pagina Camera (card con la pagina Camera sopra, firmware dalla
+0.8.0): indicazioni e bilancieri di lente e ND nelle quattro posizioni, stadi che
+rispondono subito, ND scorso avanti e indietro senza spostare i vetri, lente
+ricordata dopo spento e riacceso, lenti che girano in tondo, rotazione bloccata.
 
 `reattivita` confronta ogni pressione sentita dall'hardware con quelle lette dal
 firmware: una pressione persa durante un aggiornamento dello schermo è colpa del
@@ -105,6 +111,9 @@ class X3:
         self.flt = None      # ultimo stato della schermata filtri
         self.flt_events = collections.deque()  # 'nd', 'diottria', 'riordino', 'modifica', 'fine modifica', 'scaduta'
         self.posizione = None  # posizione vera con la rotazione bloccata
+        self.cam_cfg = None  # riepilogo dello screen.ini della pagina Camera: {'lenti': quante}
+        self.cam_lens = None  # lente montata, da 1
+        self.cam_events = collections.deque()  # 'avvio', 'lente', 'ombra'
 
     def wait_port(self):
         told = False
@@ -190,6 +199,20 @@ class X3:
                 continue
             if line.startswith('[filtri] modifica chiusa'):
                 self.flt_events.append('scaduta')
+                continue
+            m = re.match(r'\[camera\] screen\.ini: lenti=(\d+) montata=(\d+)', line)
+            if m:
+                self.cam_cfg = {'lenti': int(m.group(1))}
+                self.cam_lens = int(m.group(2))
+                self.cam_events.append('avvio')
+                continue
+            m = re.match(r'\[camera\] lente (\d+) di \d+', line)
+            if m:
+                self.cam_lens = int(m.group(1))
+                self.cam_events.append('lente')
+                continue
+            if line.startswith('[camera] mezzo refresh'):
+                self.cam_events.append('ombra')
 
     def sample(self):
         if not self.imu:
@@ -445,7 +468,7 @@ def to_filters_page(x3):
 
 
 # Reazioni a un tasto; il riordino e la fine della modifica per tempo arrivano da soli.
-KEY_EVENTS = {'nd', 'diottria', 'modifica', 'fine modifica'}
+KEY_EVENTS = {'nd', 'nd (camera)', 'diottria', 'modifica', 'fine modifica'}
 
 
 def press_filters(x3, key, where, done=None, wait=1.5):
@@ -650,6 +673,272 @@ def settle_test(x3):
         return []
     print(f'   {BAD}✗ nessun riordino dopo 6 s{X}')
     return ['riordino: gli stadi non si aggiornano']
+
+
+# --- Pagina Camera --------------------------------------------------------------------
+# Per posizione (come POSITIONS): verso del firmware, tasti come keys.<gradi> nello
+# screen.ini della pagina (cameraAction nel configuratore web, tabella in
+# docs/camera.md) e indicazioni in ordine per chi guarda. Senza ND da cambiare (kit
+# senza ND o progetto senza schermata filtri) i tasti dell'ND cambiano la lente.
+CAMERA_STEPS = [
+    (3, {'A': 'lens-', 'B': 'lens+', 'C': 'nd-', 'D': 'nd+'}, 'in basso, da sinistra: -MM +MM -ND +ND'),
+    (2, {'A': 'nd+', 'B': 'nd-', 'C': 'lens+', 'D': 'lens-'}, 'a sinistra, dall\'alto: +ND -ND +MM -MM'),
+    (1, {'A': 'lens+', 'B': 'lens-', 'C': 'nd+', 'D': 'nd-'}, 'in alto, da sinistra: -ND +ND -MM +MM'),
+    (0, {'A': 'lens-', 'B': 'lens+', 'C': 'nd-', 'D': 'nd+'}, 'a destra, dall\'alto: +ND -ND +MM -MM'),
+]
+
+
+def is_camera(card):
+    return card is not None and re.match(r'\d+_camera\.', card[1]) is not None
+
+
+def to_camera_page(x3):
+    if not is_camera(x3.card):
+        print('   Premi X o Y fino alla pagina Camera.')
+        wait_until(x3, lambda: is_camera(x3.card), lambda: f'{DIM}in attesa…{X}')
+
+
+def camera_has_nd(x3):
+    """L'ND si cambia dalla pagina Camera solo se la schermata filtri c'è e il kit ha degli ND."""
+    return bool(x3.flt_cfg and x3.flt_cfg['nd'] > 1)
+
+
+def camera_keys(x3, keys, hints):
+    if camera_has_nd(x3):
+        return keys, hints
+    return {k: a.replace('nd', 'lens') for k, a in keys.items()}, hints.replace('ND', 'MM')
+
+
+def check_lens(x3, key, where, sign):
+    """Fa premere un tasto della lente e controlla che vada alla successiva o alla precedente, in ciclo."""
+    n = x3.cam_cfg['lenti']
+    while True:
+        before = x3.cam_lens
+        print(f'   Premi {B}{key}{X}  {DIM}({where}){X}')
+        x3.keys.clear()
+        x3.cam_events.clear()
+        seen = []
+
+        def finished():
+            if x3.keys and not seen:
+                seen.append(time.time())
+            return 'lente' in x3.cam_events or bool(seen and time.time() - seen[0] > 1.5)
+
+        wait_until(x3, finished, lambda: f'{DIM}in attesa di {key}…{X}')
+        got = KEY_NAMES.get(x3.keys[0]) if x3.keys else None
+        if got == key:
+            break
+        print(f'   {WARN}hai premuto {got}, non {key}{X}  {DIM}rifacciamo{X}')
+    want = (before - 1 + sign) % n + 1
+    ok = x3.cam_lens == want
+    turn = "dall'ultima alla prima" if sign > 0 else "dalla prima all'ultima"
+    note = f' {DIM}(giro: {turn}){X}' if abs(want - before) > 1 else ''
+    print(f'   {OK + "✓" if ok else BAD + "✗"} {key}: lente {before} → {x3.cam_lens} di {n}{X}{note}'
+          + ('' if ok else f'  (doveva andare alla {want})'))
+    return ok
+
+
+def camera_position(x3, i, verso, keys, hints, where):
+    bad = []
+    print(f'{B}{i}/4  {where}{X}')
+    wait_until(x3, lambda: x3.verso == verso, lambda: f'{DIM}aspetto che la pagina giri (ora verso {x3.verso}){X}')
+    to_camera_page(x3)
+    time.sleep(1.5)
+    x3.pump()
+    keys, hints = camera_keys(x3, keys, hints)
+    if ask_live(x3, '   La pagina si legge dritta e intera: nome, lente e mattebox? [s/n] ', ['s', 'n']) == 'n':
+        bad.append(f'{where}: pagina storta, tagliata o incompleta')
+    if ask_live(x3, f'   Indicazioni dei tasti {hints}, dritte e accanto ai tasti? [s/n] ', ['s', 'n']) == 'n':
+        bad.append(f'{where}: indicazioni sbagliate')
+    for role in ('lens', 'nd'):
+        for sign in (1, -1):
+            name = f'{"+" if sign > 0 else "-"}{"MM" if role == "lens" else "ND"}'
+            mine = [k for k, a in keys.items() if a == f'{role}{"+" if sign > 0 else "-"}']
+            # Senza ND tutti e due i bilancieri cambiano la lente: si provano tutti i tasti.
+            for key in mine:
+                if role == 'lens':
+                    if x3.cam_cfg['lenti'] < 2:
+                        continue
+                    if not check_lens(x3, key, name, sign):
+                        bad.append(f'{where}: {key} non fa {name}')
+                elif not check_value(x3, key, 'nd', name, sign):
+                    bad.append(f'{where}: {key} non fa {name}')
+    return bad
+
+
+def camera_wrap_test(x3):
+    """Le lenti girano in tondo: dall'ultima alla prima e dalla prima all'ultima."""
+    bad = []
+    print(f'{B}Lenti in giro{X}')
+    to_camera_page(x3)
+    n = x3.cam_cfg['lenti']
+    if n < 2:
+        print(f'   {WARN}una lente sola: salto{X}')
+        return bad
+    step = CAMERA_STEPS[[s[0] for s in CAMERA_STEPS].index(x3.verso)] if x3.verso in (0, 1, 2, 3) else CAMERA_STEPS[0]
+    keys, _ = camera_keys(x3, step[1], step[2])
+    plus, minus = (next(k for k, a in keys.items() if a == f'lens{c}') for c in '+-')
+    # Fino al capo più vicino, poi un passo oltre e uno indietro: due giri.
+    down = x3.cam_lens - 1 <= n - x3.cam_lens
+    key, sign, end = (minus, -1, 1) if down else (plus, 1, n)
+    name = '-MM' if down else '+MM'
+    way = ("dalla prima all'ultima", "dall'ultima alla prima")
+    while x3.cam_lens != end:
+        check_lens(x3, key, f'{name}, fino alla {"prima" if down else "ultima"}', sign)
+    if not check_lens(x3, key, f'{name}: deve girare', sign):
+        bad.append(f'camera: {name} non gira {way[0] if down else way[1]}')
+    back, back_name = (plus, '+MM') if down else (minus, '-MM')
+    if not check_lens(x3, back, f'{back_name}: deve tornare', -sign):
+        bad.append(f'camera: {back_name} non gira {way[1] if down else way[0]}')
+    return bad
+
+
+def camera_nd_keys(x3):
+    """I tasti +ND e -ND nella posizione di adesso."""
+    keys = CAMERA_STEPS[[s[0] for s in CAMERA_STEPS].index(x3.verso)][1] if x3.verso in (0, 1, 2, 3) else CAMERA_STEPS[0][1]
+    return next(k for k, a in keys.items() if a == 'nd+'), next(k for k, a in keys.items() if a == 'nd-')
+
+
+def camera_settle_test(x3):
+    """Gli stadi rispondono subito; lo stato vero cambia dopo 2 s fermi, e un mezzo refresh toglie l'ombra."""
+    bad = []
+    print(f'{B}Stadi che rispondono subito{X}')
+    to_camera_page(x3)
+    if not camera_has_nd(x3):
+        print(f'   {WARN}niente ND da cambiare su questa pagina: salto{X}')
+        return bad
+    plus, minus = camera_nd_keys(x3)
+    key, name = (plus, '+ND') if x3.flt['nd'] < x3.flt_cfg['nd'] - 1 else (minus, '-ND')
+    x3.cam_events.clear()
+    press_filters(x3, key, name)
+    t0 = time.time()
+    if ask_live(x3, '   Il valore dell\'ND sulla pagina è cambiato subito, senza aspettare? [s/n] ', ['s', 'n']) == 'n':
+        bad.append('camera: l\'ND non cambia subito a schermo')
+    wait_until(x3, lambda: 'riordino' in x3.flt_events or time.time() - t0 > 8, lambda: f'{DIM}{time.time() - t0:.1f} s…{X}')
+    if 'riordino' in x3.flt_events:
+        print(f'   {OK}✓ stato confermato dopo i 2 s fermi{X} (ND {x3.flt["nd"]}, stadi {x3.flt["stadi"]})')
+    else:
+        bad.append('camera: il riordino non viene confermato')
+        print(f'   {BAD}✗ nessuna conferma dopo 8 s{X}')
+    wait_until(x3, lambda: 'ombra' in x3.cam_events or time.time() - t0 > 10, lambda: f'{DIM}aspetto il mezzo refresh…{X}')
+    if 'ombra' not in x3.cam_events:
+        bad.append('camera: nessun mezzo refresh dopo i veloci')
+        print(f'   {BAD}✗ nessun mezzo refresh{X}')
+    elif ask_live(x3, '   Dopo un paio di secondi lo schermo si è ripulito, senza ombre? [s/n] ', ['s', 'n']) == 'n':
+        bad.append('camera: restano ombre dopo il mezzo refresh')
+    return bad
+
+
+def camera_scroll_test(x3):
+    """Passare per un valore e tornare indietro in fretta non deve spostare né togliere vetri."""
+    bad = []
+    print(f'{B}ND avanti e indietro{X}')
+    to_camera_page(x3)
+    if not camera_has_nd(x3) or not x3.flt_cfg['stadi']:
+        print(f'   {WARN}servono ND e stadi sulla pagina: salto{X}')
+        return bad
+    plus, minus = camera_nd_keys(x3)
+    while True:
+        before = dict(x3.flt)
+        first, back = (plus, minus) if before['nd'] < x3.flt_cfg['nd'] - 1 else (minus, plus)
+        print(f'   Premi {B}{first}{X} e subito dopo {B}{back}{X}, entro due secondi, poi non toccare nulla.')
+        x3.flt_events.clear()
+        x3.cam_events.clear()
+        wait_until(x3, lambda: list(x3.flt_events).count('nd (camera)') >= 2 or 'riordino' in x3.flt_events,
+                   lambda: f'{DIM}in attesa di {first} e {back}…{X}')
+        if 'riordino' not in x3.flt_events and x3.flt['nd'] == before['nd']:
+            break
+        print(f'   {WARN}troppo lento o tasti diversi{X}: aspetta due secondi e rifacciamo.')
+        time.sleep(2.5)
+        x3.pump()
+    t0 = time.time()
+    wait_until(x3, lambda: 'ombra' in x3.cam_events or time.time() - t0 > 8, lambda: f'{DIM}{time.time() - t0:.1f} s…{X}')
+    ok = x3.flt['stadi'] == before['stadi'] and x3.flt['nd'] == before['nd'] and 'riordino' not in x3.flt_events
+    print(f'   {OK + "✓ nessun vetro spostato" if ok else BAD + "✗ gli stadi sono cambiati"}{X} (stadi {before["stadi"]} → {x3.flt["stadi"]})')
+    if not ok:
+        bad.append('camera: scorrere l\'ND avanti e indietro sposta i vetri')
+    if ask_live(x3, '   A schermo gli stadi sono tornati com\'erano prima? [s/n] ', ['s', 'n']) == 'n':
+        bad.append('camera: a schermo gli stadi non tornano com\'erano')
+    return bad
+
+
+def camera_memory_test(x3):
+    """La lente montata resta dopo spento e riacceso."""
+    bad = []
+    print(f'{B}Lente ricordata{X}')
+    to_camera_page(x3)
+    lens = x3.cam_lens
+    print(f'   Ora è montata la lente {lens} di {x3.cam_cfg["lenti"]}.')
+    boots = x3.boots
+    x3.cam_events.clear()
+    print(f'   Tieni premuto {B}power{X} per spegnere, aspetta la schermata di spento, poi tienilo premuto per riaccendere.')
+    wait_until(x3, lambda: x3.boots != boots and 'avvio' in x3.cam_events, lambda: f'{DIM}aspetto che si riaccenda…{X}', restart=False)
+    ok = x3.cam_lens == lens
+    print(f'   {OK + "✓" if ok else BAD + "✗"} dopo la riaccensione è montata la lente {x3.cam_lens}{X}')
+    if not ok:
+        bad.append('camera: la lente montata non resta dopo lo spento')
+    return bad
+
+
+def camera_lock_test(x3):
+    bad = []
+    print(f'{B}Rotazione bloccata{X}')
+    print('   Rimetti l\'X3 verticale con i tasti in basso.')
+    wait_until(x3, lambda: x3.verso == 3, lambda: f'{DIM}aspetto il verso verticale (ora {x3.verso}){X}')
+    to_camera_page(x3)
+    print(f'   Tieni premuto {B}Y{X} finché compare ROTAZIONE BLOCCATA.')
+    x3.events.clear()
+    wait_until(x3, lambda: 'locked' in x3.events, lambda: f'{DIM}in attesa…{X}')
+    print('   Gira l\'X3 di un quarto in senso orario (tasti a sinistra).')
+    x3.posizione = None
+    wait_until(x3, lambda: x3.posizione == 2, lambda: f'{DIM}aspetto la nuova posizione…{X}')
+    time.sleep(1.5)
+    to_camera_page(x3)
+    if ask_live(x3, '   Pagina e indicazioni sono rimaste ferme, girate insieme all\'X3? [s/n] ', ['s', 'n']) == 'n':
+        bad.append('bloccata: pagina o indicazioni non restano ferme')
+    # Il blocco ferma anche i bilancieri: valgono quelli della posizione verticale.
+    if x3.cam_cfg['lenti'] > 1 and not check_lens(x3, 'B', '+MM: B come in verticale, anche se ora è in alto', 1):
+        bad.append('bloccata: B non fa più +MM')
+    print(f'   Tieni premuto {B}Y{X} per sbloccare.')
+    wait_until(x3, lambda: 'auto' in x3.events, lambda: f'{DIM}in attesa…{X}')
+    print(f'   {OK}✓ sbloccata{X}')
+    return bad
+
+
+def test_camera(x3, start=1):
+    print(f'\n{B}Prova della pagina Camera{X}: tieni l\'X3 in mano, non appoggiato.')
+    t0 = time.time()
+    wait_until(x3, lambda: x3.cam_cfg is not None or time.time() - t0 > 10,
+               lambda: f'{DIM}aspetto che l\'X3 legga screen.ini…{X}', restart=False)
+    if not x3.cam_cfg:
+        print(f'{BAD}Sulle card non c\'è la pagina Camera, o il firmware è di prima della 0.8.0{X}: aggiorna il firmware,\n'
+              'manda le card dal configuratore web (Bluetooth) con la pagina Camera accesa e riprova.')
+        return
+    flt = x3.flt_cfg
+    print(f'   pagina Camera: {x3.cam_cfg["lenti"]} lenti, montata la {x3.cam_lens}; '
+          + (f'filtri: {flt["nd"]} passi di ND, {flt["vetri"]} vetri, {flt["stadi"]} stadi' if flt else 'niente schermata filtri')
+          + ('' if camera_has_nd(x3) else f'\n   {WARN}niente ND da cambiare: tutti e due i bilancieri cambiano la lente{X}') + '\n')
+    bad = []
+    for i, ((verso, keys, hints), where) in enumerate(zip(CAMERA_STEPS, POSITIONS), 1):
+        if i < start:
+            continue
+        while True:
+            try:
+                bad += camera_position(x3, i, verso, keys, hints, where)
+                break
+            except Restart:
+                print(f'   {WARN}l\'X3 si è riavviato: rifaccio la posizione {i}{X}')
+        print()
+    for step in (camera_wrap_test, camera_settle_test, camera_scroll_test, camera_lock_test, camera_memory_test):
+        while True:
+            try:
+                bad += step(x3)
+                break
+            except Restart:
+                print(f'   {WARN}l\'X3 si è riavviato: rifaccio il passo{X}')
+        print()
+    print(f'{OK}Tutto come previsto.{X}' if not bad else f'{BAD}Da correggere:{X}\n   ' + '\n   '.join(bad))
+    print(f'{DIM}Resta da guardare a mano il tempo dell\'invio Bluetooth con un kit grande: lo dice il configuratore web a fine invio.{X}')
 
 
 # Canvas::Rotation -> posizione fisica, secondo kQuarterTurns in device/src/main.cpp.
@@ -1178,11 +1467,11 @@ e spento. Poi ricollega la USB e rilancia questo comando.""")
 
 def main():
     ap = argparse.ArgumentParser(description='Prova guidata dell\'X3 con riscontro dal vivo.')
-    ap.add_argument('prova', choices=['tasti', 'versi', 'card', 'filtri', 'blocco', 'reattivita', 'log', 'batteria',
-                                      'usb'])
+    ap.add_argument('prova', choices=['tasti', 'versi', 'card', 'filtri', 'camera', 'blocco', 'reattivita', 'log',
+                                      'batteria', 'usb'])
     ap.add_argument('--carica', action='store_true', help='compila e carica il firmware prima di cominciare')
     ap.add_argument('--out', help='salva il risultato della prova dei versi in questo file JSON')
-    ap.add_argument('--da', type=int, default=1, help='prove card e filtri: riparti da questa posizione (1-4)')
+    ap.add_argument('--da', type=int, default=1, help='prove card, filtri e camera: riparti da questa posizione (1-4)')
     ap.add_argument('--file', help='salva anche il registro della seriale in questo file')
     ap.add_argument('--porta', help='porta seriale (di solito si trova da sola)')
     ap.add_argument('--azzera', action='store_true', help='batteria: cancella il registro sull\'X3 dopo averlo salvato')
@@ -1209,6 +1498,8 @@ def main():
             test_cards(x3, args.da)
         elif args.prova == 'filtri':
             test_filters(x3, args.da)
+        elif args.prova == 'camera':
+            test_camera(x3, args.da)
         elif args.prova == 'reattivita':
             test_reactivity(x3)
         elif args.prova == 'blocco':

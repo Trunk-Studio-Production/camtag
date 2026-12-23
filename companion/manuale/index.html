@@ -217,7 +217,7 @@
   <main>
     <div class="hero">
       <div>
-        <div class="eyebrow">Manuale d'uso · firmware 0.5.1</div>
+        <div class="eyebrow">Manuale d'uso · firmware 0.8.0</div>
         <h1><span class="logo">CAM<span class="logo-t">T</span>AG</span> <em>passo passo</em></h1>
         <p class="lede">Il badge e-paper del reparto camera: lens chart, filtri, crew e note sempre in vista, anche da spento. Qui trovi come preparare le card, i tasti, quando premerli e cosa vedrai sullo schermo.</p>
         <p class="hw">CamTag è un firmware per lo <a href="https://www.xteink.com" target="_blank" rel="noopener">Xteink X3</a>, un piccolo lettore e-paper. È un progetto indipendente e <a href="https://github.com/Trunk-Studio-Production/camtag" target="_blank" rel="noopener">open source</a>, non affiliato a Xteink.</p>
@@ -289,6 +289,7 @@
               <dt><span class="hold">lungo 1 s</span></dt><dd>spegne e accende</dd></dl></div>
         <div class="card"><h3><kbd>A|B</kbd><kbd>C|D</kbd> In basso</h3>
           <dl><dt>lenti, note…</dt><dd>A|B pagina indietro, C|D avanti</dd>
+              <dt>camera</dt><dd>A|B lente, C|D ND</dd>
               <dt>filtri</dt><dd>A|B diottria, C|D ND</dd>
               <dt>A o B <span class="hold">lungo</span></dt><dd>modifica gli stadi del mattebox</dd></dl></div>
         <div class="card"><h3><kbd>RESET</kbd> Riavvio</h3>
@@ -334,7 +335,7 @@
     <!-- 4 -->
     <section class="s" id="sfogliare" data-title="Sfogliare le schermate">
       <header><div class="num">04</div><h2>Sfogliare le schermate</h2>
-        <p class="intro">Le schermate sono raggruppate per tipo: le lenti (le pagine della lens chart e le schede lente), i filtri, l'elenco dei filtri, poi le note, le liste e le immagini, nell'ordine del configuratore web.</p></header>
+        <p class="intro">Le schermate sono raggruppate per tipo: le lenti (le pagine della lens chart e le schede lente), la pagina Camera, i filtri, l'elenco dei filtri, poi le note, le liste e le immagini, nell'ordine del configuratore web.</p></header>
       <div class="row">
         <figure class="fig" data-dev='{"screen":"crew-port","k":0.85,"hi":[{"keys":"X","text":"tipo precedente"},{"keys":"Y","text":"tipo successivo"}]}'></figure>
         <div>
@@ -352,7 +353,7 @@
             <li><kbd>C</kbd>|<kbd>D</kbd>, a destra: <strong>pagina avanti</strong>.</li>
           </ul>
           <p>Con l'X3 ruotato conta quello che vedi: avanza il bilanciere a destra o in basso, torna indietro quello a sinistra o in alto.</p>
-          <p>Con una sola pagina A–D non fanno nulla. Sui filtri cambiano diottria e ND: l'elenco dei filtri è un tipo a sé, subito dopo.</p>
+          <p>Con una sola pagina A–D non fanno nulla. Sulla pagina Camera cambiano lente e ND, sui filtri diottria e ND: l'elenco dei filtri è un tipo a sé, subito dopo.</p>
         </div>
       </div>
     </section>
@@ -391,8 +392,39 @@
     </section>
 
     <!-- 7 -->
+    <section class="s" id="camera" data-title="Pagina Camera">
+      <header><div class="num">07</div><h2>Pagina Camera</h2>
+        <p class="intro">Com'è fatta la camera in questo momento, in una pagina sola: il nome in grande, la lente montata con i suoi dati e i filtri nel mattebox. Lente e ND si cambiano da qui, con i bilancieri.</p></header>
+      <div class="row">
+        <figure class="fig" data-dev='{"screen":"camera-port","k":0.85,"hi":[{"keys":"AB","text":"lente − / +"},{"keys":"CD","text":"ND − / +"}]}'>
+          <figcaption>Le indicazioni accanto ai tasti: MM per la lente, ND per l'ND.</figcaption>
+        </figure>
+        <div>
+          <p>In verticale <kbd>A</kbd>|<kbd>B</kbd> cambiano la <strong>lente</strong> e <kbd>C</kbd>|<kbd>D</kbd> l'<strong>ND</strong>. Il "+" sta sempre sul capo a destra o in alto per chi guarda.</p>
+          <p>La <strong>lente</strong> scorre quelle del kit nell'ordine della lens chart, in giro: dopo l'ultima torna la prima. Sotto la focale ci sono T, CF e Ø frontale, gli stessi dati della lens chart.</p>
+          <p>L'<strong>ND</strong> è quello della <a href="#filtri">schermata filtri</a>, sullo stesso bilanciere: le due pagine mostrano sempre lo stesso mattebox. Qui gli stadi si aggiornano a ogni tocco; se scorri oltre un valore e torni subito indietro, i vetri tornano dov'erano.</p>
+        </div>
+      </div>
+      <div class="row flip top wide">
+        <figure class="fig" data-dev='{"screen":"camera-land","rot":90,"k":0.75,"hi":[{"keys":"AB","text":"ND + / −"},{"keys":"CD","text":"lente + / −"}]}'>
+          <figcaption>Ruotato in senso orario: A|B, ora in alto, cambiano l'ND.</figcaption>
+        </figure>
+        <div>
+          <h3 style="margin-top:0">Buono a sapersi</h3>
+          <ul>
+            <li>Diottria e altri vetri qui si leggono soltanto: si cambiano nella schermata filtri, che di partenza è la pagina dopo (<kbd>Y</kbd>).</li>
+            <li>Con soli ND e diottrie nel kit, al posto degli stadi trovi i loro valori in grande.</li>
+            <li>Senza ND nel kit tutti e due i bilancieri cambiano la lente.</li>
+            <li>L'X3 ricorda la lente montata, anche da spento.</li>
+            <li>Nome della camera e lente di partenza si scelgono nel <a href="#configuratore">configuratore web</a>, alla voce <strong>Camera</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
     <section class="s" id="filtri" data-title="Schermata filtri">
-      <header><div class="num">07</div><h2>Schermata filtri</h2>
+      <header><div class="num">08</div><h2>Schermata filtri</h2>
         <p class="intro">ND e diottria in grande, e sotto gli stadi del mattebox, dal lato lente (1) verso il fronte. Cambi ND e diottria con i bilancieri, scorrendo solo i vetri del tuo kit. Senza ND nel kit il riquadro dell'ND non c'è.</p></header>
       <div class="row">
         <figure class="fig" data-dev='{"screen":"filters-port","k":0.85,"hi":[{"keys":"AB","text":"diottria − / +"},{"keys":"CD","text":"ND − / +"}]}'>
@@ -420,9 +452,9 @@
       </div>
     </section>
 
-    <!-- 8 -->
+    <!-- 9 -->
     <section class="s" id="modifica" data-title="Modificare gli stadi">
-      <header><div class="num">08</div><h2>Modificare gli stadi del mattebox</h2>
+      <header><div class="num">09</div><h2>Modificare gli stadi del mattebox</h2>
         <p class="intro">Hai cambiato un vetro sul set? Lo aggiorni dall'X3, sulla schermata filtri, senza passare dal telefono.</p></header>
       <div class="row top">
         <figure class="fig" data-dev='{"screen":"filters-edit","k":0.85,"hi":[{"keys":"AB","text":"▲ ▼ stadio"},{"keys":"CD","text":"− + vetro"}]}'>
@@ -443,9 +475,9 @@
         </ul></div>
     </section>
 
-    <!-- 9 -->
+    <!-- 10 -->
     <section class="s" id="installare" data-title="Installare CamTag">
-      <header><div class="num">09</div><h2>Installare CamTag</h2>
+      <header><div class="num">10</div><h2>Installare CamTag</h2>
         <p class="intro">La prima volta CamTag si installa con il cavo USB, dalla <a href="../install/" target="_blank" rel="noopener">pagina di installazione</a>: si apre nel browser del computer, senza installare nulla. Dopo, gli aggiornamenti arrivano via Bluetooth.</p></header>
       <div class="note warn"><b class="t">Prima di cominciare</b>
         <ul>
@@ -464,20 +496,21 @@
       <p>Da qui in poi il firmware si aggiorna via Bluetooth, senza cavo (<a href="#firmware">Aggiornare il firmware</a>).</p>
     </section>
 
-    <!-- 10 -->
+    <!-- 11 -->
     <section class="s" id="configuratore" data-title="Preparare le card">
-      <header><div class="num">10</div><h2>Preparare le card</h2>
+      <header><div class="num">11</div><h2>Preparare le card</h2>
         <p class="intro">Le card si preparano nel <strong>configuratore web</strong>, una pagina che si apre nel browser del telefono o del computer, senza installare nulla: <a href="../">trunk-studio-production.github.io/camtag</a>. Qui trovi le basi; ogni opzione ha la sua spiegazione dietro la ⓘ.</p></header>
       <h3>Com'è fatto</h3>
       <ul class="parts">
         <li>In alto l'<strong>anteprima</strong>: la schermata come uscirà sull'X3. ⟳ la gira tra orizzontale e verticale, ⤢ la apre a tutto schermo. Sul telefono si richiude e si riapre con la freccia <strong>⌃</strong> a sinistra della striscia, e si toglie da sola quando scorri giù l'editor.</li>
-        <li>Sotto, la <strong>striscia delle schermate</strong>: Lens chart, Filtri, Elenco filtri, le schede che aggiungi e Spento. L'ordine è quello dell'X3, dove le schermate sono raggruppate per tipo: <kbd>X</kbd> e <kbd>Y</kbd> passano da un tipo all'altro, A–D ne sfogliano le pagine; le schermate barrate non si mandano (si accendono con <strong>Includi</strong>).</li>
+        <li>Sotto, la <strong>striscia delle schermate</strong>: Lens chart, Camera, Filtri, Elenco filtri, le schede che aggiungi e Spento. L'ordine è quello dell'X3, dove le schermate sono raggruppate per tipo: <kbd>X</kbd> e <kbd>Y</kbd> passano da un tipo all'altro, A–D ne sfogliano le pagine; le schermate barrate non si mandano (si accendono con <strong>Includi</strong>).</li>
         <li>Più giù l'<strong>editor</strong> della schermata scelta.</li>
         <li>Sul computer, accanto ad Anteprima, c'è il <strong>Simulatore</strong>: provi i tasti e la rotazione come sull'X3, prima di mandare le card.</li>
       </ul>
       <h3>Primi passi</h3>
       <ol class="steps">
         <li><strong>Le lenti.</strong> La prima volta trovi un kit di esempio: cinque prime Cooke S4/i, due zoom Angénieux Optimo, gli ND e i Black Pro-Mist; togli con ✕ quello che non hai. Apri <strong>Lens chart</strong> e scrivi il titolo, di solito il nome della produzione. In <strong>Database lenti</strong> cerca marca, serie o focale (per esempio “signature 35”), tocca la serie per vedere le focali, poi <strong>+</strong> per una lente o <strong>+ tutte</strong> per la serie intera. Se la serie esiste con più attacchi, ti chiede quale; se scegli prima l'attacco nel menu <strong>Attacco</strong>, vedi solo le lenti che lo offrono e lo usa da solo. Oltre le 11 lenti le pagine si dividono da sole. In <strong>Layout</strong>, <strong>Distanze</strong> mostra il CF in metri, in piedi e pollici (2'6") o tutti e due; nei campi del CF puoi scrivere in tutte e due le unità.</li>
+        <li><strong>La camera.</strong> In <strong>Camera</strong> scrivi il nome della camera (CAM A, CAM B…) e scegli la lente di partenza: sul set la cambi dall'X3 (<a href="#camera">Pagina Camera</a>). ↑ e ↓ spostano la pagina tra le altre; se non ti serve, spegni <strong>Includi</strong>.</li>
         <li><strong>I filtri.</strong> In <strong>Filtri</strong> spunta gli ND (anche IRND e FSND insieme, in <strong>Tipi</strong>) e le diottrie del kit e aggiungi gli altri vetri dal <strong>Catalogo vetri</strong>. In <strong>Mattebox e valori di partenza</strong> scegli quanti stadi ha il mattebox e cosa c'è montato: sul set lo cambi dall'X3 (<a href="#filtri">Schermata filtri</a>, <a href="#modifica">Modificare gli stadi</a>).</li>
         <li><strong>Le altre schede.</strong> Con <strong>+</strong> (sul telefono è il pulsante verde in fondo alla striscia delle schermate) aggiungi <strong>Lista</strong> (righe Voce e Valore: di partenza una crew, ma va bene anche per contatti o canali radio), <strong>Note</strong>, <strong>Lente singola</strong> o <strong>Immagine</strong>, per esempio un logo o un QR. Nel testo delle note <code>*così*</code> diventa grassetto e <code>_così_</code> corsivo. Si riordinano con ↑ e ↓ in cima all'editor; una lente singola si sposta anche tra le pagine della lens chart.</li>
         <li><strong>Da spento.</strong> In <strong>Spento</strong> scegli cosa resta sullo schermo quando spegni l'X3: una scritta (un nome, un contatto) o un'immagine.</li>
@@ -497,9 +530,9 @@
       <p>Nella barra del configuratore web il pulsante della lingua (<strong>EN</strong> o <strong>IT</strong>) sceglie tre cose separate: la lingua del <strong>configuratore web</strong>, quella in cui si disegnano le <strong>card</strong> e quella delle <strong>scritte dell'X3</strong>. Quest'ultima arriva all'X3 con il prossimo invio delle card; con <em>Non cambiare</em> l'X3 tiene quella scelta alla prima accensione. Card e X3 in lingue diverse vanno bene: l'invio funziona comunque.</p>
     </section>
 
-    <!-- 11 -->
+    <!-- 12 -->
     <section class="s" id="bluetooth" data-title="Card via Bluetooth">
-      <header><div class="num">11</div><h2>Mandare le card via Bluetooth</h2>
+      <header><div class="num">12</div><h2>Mandare le card via Bluetooth</h2>
         <p class="intro">Pronte le card nel configuratore web, arrivano all'X3 dal telefono o dal computer, senza togliere la microSD.</p></header>
       <div class="row top">
         <figure class="fig" data-dev='{"screen":"bluetooth","k":0.85,"hi":[{"keys":"X","text":"lungo: ricevi"}]}'>
@@ -552,9 +585,9 @@
       <p>In alternativa scarica lo zip dal configuratore web (<strong>Progetto ▾ › Scarica le card (.zip)</strong>) e copia la sua cartella <code>camtag/</code> nella radice della microSD, al posto di quella che c'è.</p>
     </section>
 
-    <!-- 12 -->
+    <!-- 13 -->
     <section class="s" id="messaggi" data-title="Messaggi e stato">
-      <header><div class="num">12</div><h2>Messaggi e stato</h2>
+      <header><div class="num">13</div><h2>Messaggi e stato</h2>
         <p class="intro">Quando non c'è una card da mostrare, l'X3 lo dice in un riquadro al centro dello schermo.</p></header>
       <div class="row top">
         <figure class="fig" data-dev='{"screen":"nocard","k":0.8}'>
@@ -582,15 +615,18 @@
       <p>Da spento la percentuale rimasta è sulla schermata di spento. La carica si ferma da sola a batteria piena.</p>
     </section>
 
-    <!-- 13 -->
+    <!-- 14 -->
     <section class="s" id="problemi" data-title="Se qualcosa non va">
-      <header><div class="num">13</div><h2>Se qualcosa non va</h2></header>
+      <header><div class="num">14</div><h2>Se qualcosa non va</h2></header>
       <div class="table"><table>
         <thead><tr><th>Succede che…</th><th>Prova così</th></tr></thead>
         <tbody>
           <tr><td>I tasti non fanno nulla</td><td>C'è il lucchetto? Premi il power. Se mostra la schermata di spento, accendilo con una pressione lunga sul power (1 s).</td></tr>
           <tr><td>La schermata non ruota</td><td>La rotazione è bloccata: sbloccala con una pressione lunga su Y.</td></tr>
-          <tr><td>A–D non fanno nulla</td><td>È normale quando il tipo ha una sola pagina (sui filtri cambiano diottria e ND, se il kit li ha).</td></tr>
+          <tr><td>A–D non fanno nulla</td><td>È normale quando il tipo ha una sola pagina (sulla pagina Camera cambiano lente e ND, sui filtri diottria e ND, se il kit li ha).</td></tr>
+          <tr><td>Il configuratore web dice che le modifiche non si salvano più</td><td>Lo spazio del browser è pieno o bloccato. Salva subito il progetto in un file con <strong>Progetto ▾ › Salva progetto</strong>, poi togli o alleggerisci qualche immagine.</td></tr>
+          <tr><td>All'apertura dice che il progetto salvato non si legge</td><td>Ne comincia uno nuovo e tiene da parte quello di prima: prima di chiudere il riquadro usa <strong>Scarica la copia</strong>.</td></tr>
+          <tr><td>La pagina Camera ha i riquadri vuoti</td><td>L'X3 ha un firmware di prima della 0.8.0: <a href="#firmware">aggiornalo</a> dal configuratore web.</td></tr>
           <tr><td>Il telefono non trova l'X3</td><td>Metti l'X3 in ricezione (pressione lunga su X) prima di toccare "Invia le card", e usa un browser con il Bluetooth.</td></tr>
           <tr><td>L'aggiornamento del firmware non parte</td><td>L'X3 deve essere in ricezione e la batteria sopra il 30% (o in carica). Sull'X3 conferma con A, B, C o D entro un minuto.</td></tr>
           <tr><td>All'accensione chiede la lingua</td><td>Succede finché non ne scegli una: <kbd>A</kbd> o <kbd>B</kbd> per l'inglese, <kbd>C</kbd> o <kbd>D</kbd> per l'italiano.</td></tr>

@@ -36,6 +36,9 @@ CamTag è un progetto indipendente e open source, non affiliato a Xteink.
   ottiche cine e foto (210 serie), con T, distanza minima e Ø frontale presi
   dalle schede dei costruttori. Un esemplare del noleggio diverso (un anello
   frontale diverso, per esempio) è una modifica locale, segnata con `*`.
+- **Pagina Camera.** Il nome della camera in grande, la lente montata in questo
+  momento con i suoi dati e sotto il mattebox. Un bilanciere cambia la lente,
+  l'altro l'ND.
 - **Schermata filtri.** ND e diottria si cambiano con i bilancieri, e gli
   stadi del mattebox mostrano cosa c'è davanti alla lente, stadio per stadio.
 - **Crew, note, immagini.** Tutte le altre card che servono sulla camera.
@@ -108,8 +111,9 @@ provato sul set da assistenti operatore al lavoro. Software libero sotto GPL v3.
    - **Y tenuto premuto (0,8 s)**: blocca/sblocca la rotazione
    - le pressioni lunghe scattano mentre tieni premuto, allo scadere del
      tempo: non serve rilasciare per vedere l'effetto
-   - A, B, C, D non cambiano card: sfogliano le pagine della lens chart e, sulla
-     schermata filtri, cambiano ND e diottria (indicazioni accanto ai tasti)
+   - A, B, C, D non cambiano card: sfogliano le pagine della lens chart, sulla
+     pagina Camera cambiano lente e ND e, sulla schermata filtri, ND e diottria
+     (indicazioni accanto ai tasti)
    - **schermata filtri**: tieni **A** o **B** per modificare gli stadi del
      mattebox (A/B scelgono lo stadio, C/D il vetro); si esce con X o Y, tenendo
      di nuovo A o B, o da soli dopo 5 s senza tocchi (`docs/filtri.md`)
@@ -220,8 +224,8 @@ I dati restano nel browser; "Salva progetto" esporta un JSON da reimportare.
 **Privacy.** I progetti non escono mai dal browser. Per sapere quanti X3 usano
 CamTag, il configuratore web pubblicato manda un conteggio anonimo, senza cookie
 né dati personali: quando la pagina di installazione finisce un'installazione
-(`install/0.7.1`), la prima volta che questo browser si collega a un X3 via
-Bluetooth (`x3/0.7.1`) e quando si apre il configuratore web o la pagina di
+(`install/0.8.0`), la prima volta che questo browser si collega a un X3 via
+Bluetooth (`x3/0.8.0`) e quando si apre il configuratore web o la pagina di
 installazione (`visita/…`, con il solo nome del sito da cui si arriva). Non
 conta nient'altro, e senza rete non succede nulla.
 Il contatore è in `companion/count.js`.
@@ -230,6 +234,10 @@ Schermate:
 - **Lens chart** (automatica): cerchi nel database e aggiungi le lenti, una
   per una o tutta la serie; le lenti mancanti si inseriscono a mano. La lente
   "fuori dal coro" va in negativo; si può forzare per ogni lente.
+- **Camera** (automatica): il nome della camera e la lente di partenza. Sull'X3
+  un bilanciere cambia la lente e l'altro l'ND; il mattebox è quello della
+  schermata filtri. ↑ e ↓ spostano la pagina tra i tipi di pagina
+  (`docs/camera.md`).
 - **Filtri** (automatica): kit ND e diottrie (i tasti +/− del dispositivo
   scorrono solo questi), formato ND, kit dei vetri (più gradazioni per famiglia in un colpo) e stadi del mattebox, da 1 a 3 (il `+` apre 4, 5 e 6, per mattebox più grandi o un vetro montato fuori; vedi `docs/filtri.md`).
 - **Schede manuali**: lista (righe voce e valore: crew, contatti…), note, lente singola, immagine (un logo, un QR…).
@@ -239,9 +247,10 @@ radice della microSD.
 
 **Simulatore** (pulsante sopra l'anteprima): l'X3 disegnato con tutti i tasti
 cliccabili (anche da tastiera: A–D, X e Y, P = power). X (precedente) e Y
-(successivo) cambiano tipo di pagina in ciclo (lenti, filtri, elenco filtri,
-note, liste, immagini); A–D sfogliano le pagine dello stesso tipo, tranne sui
-filtri, dove cambiano diottria e ND. Si può ruotare, bloccare la
+(successivo) cambiano tipo di pagina in ciclo (lenti, pagina Camera, filtri,
+elenco filtri, note, liste, immagini); A–D sfogliano le pagine dello stesso
+tipo, tranne sulla pagina Camera, dove cambiano lente e ND, e sui filtri, dove
+cambiano diottria e ND. Si può ruotare, bloccare la
 rotazione (Y tenuto premuto) e spegnere (power tenuto premuto), e si comporta
 come è previsto per il firmware. Le schermate sono a risoluzione piena (792×528 e 528×792); il
 simulatore le mostra a circa metà scala, vicino alla dimensione reale.
@@ -393,13 +402,14 @@ cd device && ../.venv/bin/pio run -e x3
 Test sull'host, senza X3:
 
 ```bash
-device/test/filters_test.sh      # schermata filtri: uguale all'anteprima del configuratore web
+device/test/filters_test.sh      # schermata filtri e pagina Camera: uguali all'anteprima del configuratore web
 ```
 
 `filters_test.sh` compone i pezzi esportati dal [configuratore web](https://trunk-studio-production.github.io/camtag/) come fa il
 firmware e li confronta pixel per pixel con le anteprime, insieme alle regole
-degli stadi. I dati stanno in `device/test/filters_fixture.zip`: se cambia
-l'esportazione dei filtri va rigenerato con `device/test/filters_fixture.js`
+degli stadi; lo stesso per la pagina Camera (`camera_test.cpp`). I dati stanno
+in `device/test/filters_fixture.zip`: se cambia l'esportazione dei filtri o
+della pagina Camera va rigenerato con `device/test/filters_fixture.js`
 (istruzioni nel file).
 
 ### Installare dal terminale
@@ -481,6 +491,7 @@ schermo, e aspetta l'X3 se si spegne:
 .venv/bin/python scripts/taratura.py versi --carica   # compila e carica prima
 .venv/bin/python scripts/taratura.py card             # con le card sopra
 .venv/bin/python scripts/taratura.py filtri           # con la schermata filtri sopra
+.venv/bin/python scripts/taratura.py camera           # con la pagina Camera sopra (firmware 0.8.0)
 .venv/bin/python scripts/taratura.py log              # registro dal vivo
 .venv/bin/python scripts/taratura.py batteria         # consumi misurati (docs/batteria.md)
 ```
@@ -534,6 +545,9 @@ schermo, e aspetta l'X3 se si spegne:
       4 versi, riordino degli stadi dopo 2 s, modifica degli stadi (entrata,
       scelta di stadio e vetro, uscita da sola dopo 5 s e con Y); il mezzo
       refresh dopo 2 s fermi toglie l'ombra dei cambi veloci di ND e diottria
+- [ ] Pagina Camera (firmware 0.8.0): lente e ND con i bilancieri nei 4 versi,
+      refresh veloce e ombre, lente ricordata dopo lo spento, tempi dell'invio
+      con un kit di lenti grande (per ora provata solo sull'host)
 - [x] Rotazione bloccata che ferma tutto: girando l'X3 schermata filtri,
       indicazioni e bilancieri restano quelli del verso bloccato
 - [x] Nessun tasto perso: prima cadevano tutti durante un aggiornamento dello

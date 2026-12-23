@@ -36,6 +36,9 @@ CamTag is an independent, open-source project, not affiliated with Xteink.
   and photo lenses (210 series), with T-stop, close focus and front diameter
   from the manufacturers' own data sheets. A rental unit that differs (a
   different front ring, say) is a local edit, marked with `*`.
+- **Camera page.** The camera name in large type, the lens that's on right
+  now with its data, and the mattebox below. One rocker changes the lens, the
+  other the ND.
 - **Filters screen.** ND and diopter change with the rocker buttons, and the
   mattebox stages show what's in front of the lens, stage by stage.
 - **Crew, notes, images.** Any other card you need on the camera.
@@ -106,8 +109,8 @@ tested on set by working camera assistants. Free software under the GPL v3.
    - long presses fire while you are still holding, when the time runs out:
      you don't need to release to see the effect
    - A, B, C, D don't change card: they flip through the pages of the lens
-     chart and, on the filters screen, change ND and diopter (hints next to
-     the buttons)
+     chart, on the Camera page change lens and ND and, on the filters screen,
+     ND and diopter (hints next to the buttons)
    - **filters screen**: hold **A** or **B** to edit the mattebox stages
      (A/B pick the stage, C/D the glass); you exit with X or Y, by holding A
      or B again, or automatically after 5 s without touches (`docs/filtri.md`)
@@ -221,8 +224,8 @@ Data stays in the browser; "Save project" exports a JSON file to import again la
 **Privacy.** Your projects never leave the browser. To know how many X3s run
 CamTag, the published web configurator sends one anonymous count, with no
 cookies and no personal data: when the install page finishes an install
-(`install/0.7.1`), the first time this browser connects to an X3 over
-Bluetooth (`x3/0.7.1`), and when the web configurator or the install page is
+(`install/0.8.0`), the first time this browser connects to an X3 over
+Bluetooth (`x3/0.8.0`), and when the web configurator or the install page is
 opened (`visita/…`, with only the name of the site you came from). Nothing else
 is counted, and without a network nothing happens. The counter is in `companion/count.js`.
 
@@ -230,6 +233,10 @@ Screens:
 - **Lens chart** (automatic): search the database and add lenses, one by one
   or a whole series; missing lenses can be entered by hand. The lens that
   "stands out" is shown in negative; this can be forced for each lens.
+- **Camera** (automatic): the camera name and the starting lens. On the X3 one
+  rocker changes the lens and the other the ND; the mattebox shown is the one
+  of the filters screen. ↑ and ↓ move the page among the kinds of page
+  (`docs/camera.md`).
 - **Filters** (automatic): ND and diopter kits (the device's +/− buttons
   cycle only through these), ND format, glass kit (several grades per family
   at once) and mattebox stages, from 1 to 3 (`+` opens 4, 5 and 6, for bigger
@@ -241,9 +248,10 @@ the microSD.
 
 **Simulator** (button above the preview): the X3 drawn with all buttons
 clickable (also from the keyboard: A–D, X and Y, P = power). X (previous) and Y
-(next) cycle through the kinds of page (lenses, filters, filter list, notes,
-lists, images); A–D page through the same kind, except on the filters, where
-they change diopter and ND. You can rotate it, lock
+(next) cycle through the kinds of page (lenses, Camera page, filters, filter
+list, notes, lists, images); A–D page through the same kind, except on the
+Camera page, where they change lens and ND, and on the filters, where they
+change diopter and ND. You can rotate it, lock
 rotation (Y held) and turn it off (power held), and it behaves as the firmware
 is meant to. Screens are at full resolution (792×528 and 528×792); the
 simulator shows them at about half scale, close to the real size.
@@ -397,13 +405,14 @@ cd device && ../.venv/bin/pio run -e x3
 Host tests, without an X3:
 
 ```bash
-device/test/filters_test.sh      # filters screen: identical to the web configurator preview
+device/test/filters_test.sh      # filters screen and Camera page: identical to the web configurator preview
 ```
 
 `filters_test.sh` composes the pieces exported by the [web configurator](https://trunk-studio-production.github.io/camtag/) the way the
 firmware does and compares them pixel by pixel with the previews, along with
-the stage rules. The data is in `device/test/filters_fixture.zip`: if the
-filters export changes, regenerate it with `device/test/filters_fixture.js`
+the stage rules; the same for the Camera page (`camera_test.cpp`). The data is
+in `device/test/filters_fixture.zip`: if the export of the filters or of the
+Camera page changes, regenerate it with `device/test/filters_fixture.js`
 (instructions in the file).
 
 ### Installing from the terminal
@@ -484,6 +493,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
 .venv/bin/python scripts/taratura.py versi --carica   # build and flash first
 .venv/bin/python scripts/taratura.py card             # with the cards on it
 .venv/bin/python scripts/taratura.py filtri           # with the filters screen on it
+.venv/bin/python scripts/taratura.py camera           # with the Camera page on it (firmware 0.8.0)
 .venv/bin/python scripts/taratura.py log              # live log
 .venv/bin/python scripts/taratura.py batteria         # measured consumption (docs/batteria.md)
 ```
@@ -540,6 +550,9 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       choosing stage and glass, exiting by itself after 5 s and with Y); the
       half refresh after 2 s idle removes the shadow of fast ND and diopter
       changes
+- [ ] Camera page (firmware 0.8.0): lens and ND with the rockers in all 4
+      orientations, fast refresh and its shadows, lens remembered after power
+      off, upload time with a big lens kit (tested on the host only so far)
 - [x] Locked rotation freezes everything: turning the X3, filters screen,
       hints and rockers stay those of the locked orientation
 - [x] No lost button presses: before, they were all dropped during a screen

@@ -36,6 +36,11 @@ costruttori di lenti e filtri nei dati vanno bene.
   con riposo e spento (`rest`, `powerOff`). `Battery.cpp` legge il fuel gauge e
   scrive il registro dei consumi (`/camtag-batteria.csv`, specifica in `docs/batteria.md`).
   Problemi aperti dello schermo: `docs/schermo.md`.
+  `Camera.cpp` è la pagina Camera (dalla 0.8.0, specifica in `docs/camera.md`): lettura
+  dello `screen.ini` e composizione, provabili sull'host; tasti, lente montata (NVS
+  `camLens`) e refresh in `main.cpp` (`cameraPress`, `cameraUpdate`). Il mattebox lo
+  compone con stato e pezzi della schermata filtri (`filters::drawList`, `drawTile`,
+  `preview`). `Ini.h` ha la lettura comune dei due `screen.ini`.
   Giochi nascosti (dalla 0.7.0), dalla schermata Bluetooth: A B C D in fila la
   Carrellata (`Dolly.cpp`: dolly sulla seconda casella, in testa il binario appena
   posato), D C B A Magliner Madness (`Magliner.cpp`: tre corsie, ostacoli che
@@ -247,7 +252,7 @@ premere un tasto, o tenere il power se è spento.
 `CAMTAG_DEBUG` (che oggi `x3` ha sempre) accende i messaggi e i comandi sulla
 seriale. Aprire la seriale lo riavvia. Per le prove con l'utente usa
 `scripts/taratura.py` nel suo terminale (`tasti`, `versi`, `card` con le card
-sopra, `filtri` con la schermata filtri, `blocco` solo il blocco della rotazione,
+sopra, `filtri` con la schermata filtri, `camera` con la pagina Camera, `blocco` solo il blocco della rotazione,
 `reattivita` pressioni sentite da `keyScan` (`[adc]`) contro quelle eseguite, con
 gli aggiornamenti dello schermo (`[epd]`), `log` registro dal vivo, `batteria`
 scarica il registro dei consumi in `misure/` e fa i conti, `usb` il cavo collegato
@@ -362,6 +367,21 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
 - `/camtag/project.json`: il progetto del configuratore web, inviato con le card
   (anche nello zip) e riletto con "Importa dall'X3". Il firmware lo ignora. Il
   lavoro nel browser sta solo nel localStorage: questo file è la copia che resta.
+- Pagina Camera (specifica completa in `docs/camera.md`; `state.auto.camera`, `state.camera`,
+  progetto v12, accesa nei progetti nuovi): nome della camera in una banda nera, lente
+  montata, mattebox. Sfondo `NN_camera.bmp`/`.p.bmp` e cartella `NN_camera/` con
+  `screen.ini` v1 e un pezzo `lnI` per lente (`cameraIni`, `drawLensPiece`; circa 34 KB a
+  lente nei due versi). Il mattebox non ha pezzi suoi: righe degli stadi o, con soli ND
+  e diottrie nel kit, i riquadri grandi, composti con i pezzi di `NN_filters/`. Per
+  questo con la pagina accesa altezza delle righe e misura del testo degli stadi sono
+  quelle che entrano in tutte e due le pagine (`CAM_LIST_H`, `listText` in
+  `filtersLayout`). Un bilanciere cambia la lente (in ciclo, ordine della lens chart),
+  l'altro l'ND, sullo stesso bilanciere della schermata filtri (`cameraAction`); gli
+  stadi mostrano subito il mattebox come sarà (`stagesPreview`, nel firmware
+  `filters::preview`), lo stato vero cambia dopo `stages.settle` s fermi. Sta tra le
+  lenti e i filtri, e ↑↓ nel suo editor la spostano tra i tipi di pagina (`typeOrder`,
+  `state.camera.after`). Un firmware sotto la 0.8.0 (`CAMERA_FW`) mostra solo lo sfondo:
+  il configuratore web avvisa prima di inviare.
 - Schermata filtri (specifica completa in `docs/filtri.md`): lo sfondo ha vuoti
   i riquadri dei valori e l'area degli stadi. La cartella `NN_filters/` contiene
   `screen.ini` v3 (riquadri e area stadi per orientamento, tasti e indicazioni
@@ -554,10 +574,11 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   in maiuscolo: mai passare le unità a `toUpperCase()`.
 - Firmware piccolo: niente allocazioni grandi o librerie nuove senza motivo.
   `Canvas` disegna in coordinate logiche; la rotazione la gestisce lui.
-- Dopo una modifica al firmware: compila. Se tocchi `Canvas`, `Filters` o
-  l'esportazione dei filtri: `device/test/filters_test.sh` (stub di `SdFat.h`,
-  confronto pixel per pixel con le anteprime del configuratore web; se cambia
-  l'esportazione rigenera `filters_fixture.zip` con `filters_fixture.js`).
+- Dopo una modifica al firmware: compila. Se tocchi `Canvas`, `Filters`, `Camera` o
+  l'esportazione di filtri e pagina Camera: `device/test/filters_test.sh` (stub di
+  `SdFat.h`, confronto pixel per pixel con le anteprime del configuratore web, anche
+  per la pagina Camera: `camera_test.cpp`; se cambia l'esportazione rigenera
+  `filters_fixture.zip` con `filters_fixture.js`).
   Per il protocollo Bluetooth: `device/test/upload_proto_test.cpp` (comando in `docs/bluetooth.md`).
 - Dopo una modifica al configuratore web: aprilo nel browser integrato e
   controlla l'anteprima; verifica che i BMP esportati abbiano le dimensioni giuste.
@@ -628,5 +649,10 @@ la posizione naturale è `Canvas::ROT_270`).
   resta 72 h (25/11). Il bianco è arrivato in uso vero (registro del 12/12/2026: 71,9 h
   di spento leggero a 1,7 mA, poi batteria staccata, tensione ferma a 3,69 V fino alla
   USB; schermo bianco con la sola fascia, confermato). Tutto in fondo a `docs/batteria.md`.
+- Pagina Camera (0.8.0): provata nel simulatore e sull'host, **non ancora sull'X3**
+  (tasti nei 4 versi, refresh veloce e ombre, lente ricordata dopo lo spento, tempi
+  dell'invio con il kit grande). Si prova con `taratura.py camera`, finora girato solo
+  con righe di seriale finte. Manuali
+  (sezione "Pagina Camera", scatti `camera-port` e `camera-land`) e README sono fatti.
 - Schermata filtri: provata sull'X3 (bilancieri, indicazioni, riordino,
   modifica, ombra tolta dal mezzo refresh, blocco che ferma tutto).

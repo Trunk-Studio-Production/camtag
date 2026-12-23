@@ -64,6 +64,7 @@
 #include "Arcade.h"
 #include "Dolly.h"
 #include "Magliner.h"
+#include "Camera.h"
 #include "Filters.h"
 #include "Lang.h"
 #include "Logo.h"
@@ -246,6 +247,13 @@ uint32_t fltSettleAt = 0;     // quando rimettere a posto gli stadi; 0 = nulla i
 uint32_t fltEditUntil = 0;    // fine della modifica senza tocchi
 bool fltDrawn = false;        // il framebuffer ha la schermata filtri: si aggiorna a pezzi
 
+// Pagina Camera (specifica: docs/camera.md; lettura e composizione in Camera.cpp). Il
+// mattebox è quello della schermata filtri: stesso stato (flt) e stessi pezzi (fltDir).
+camera::Config camCfg;
+String camDir;                // cartella dei pezzi, "/camtag/NN_camera"
+uint8_t camLens = 0;          // lente montata: indice nel kit
+bool camDrawn = false;        // il framebuffer ha la pagina Camera: si aggiorna a pezzi
+
 // Lasciato solo spento (POF), dopo un minuto o due il pannello fa affiorare il negativo
 // delle schermate precedenti (docs/schermo.md); in sonno profondo no. Ci va
 // DISPLAY_SLEEP_MS dopo l'ultimo aggiornamento, così i cambi ravvicinati dei filtri
@@ -264,6 +272,7 @@ void wakeDisplay() {
   displayAsleep = false;
   displayFresh = true;
   fltDrawn = false;  // framebuffer bianco: la schermata filtri va ricomposta tutta
+  camDrawn = false;
 }
 
 void sleepDisplay() {
@@ -660,6 +669,41 @@ void loadFilters() {
   logFilters("caricati");
 }
 
+// --- Pagina Camera: dati ----------------------------------------------------------------
+bool isCamera(const Card& c) {
+  const int us = c.base.indexOf('_');
+  return us >= 0 && c.base.substring(us + 1) == "camera";
+}
+
+bool cameraOn() { return !cards.empty() && camCfg.ok && isCamera(cards[current]); }
+
+void saveCamera() {
+  if (!camCfg.ok) return;
+  prefs.putULong("camCrc", camCfg.crc);
+  prefs.putUChar("camLens", camLens);
+}
+
+// Legge screen.ini della pagina Camera, se c'è, e riprende la lente montata se il file
+// è lo stesso; altrimenti quella di partenza.
+void loadCamera() {
+  camCfg = camera::Config();
+  camDrawn = false;
+  camLens = 0;
+  const auto it = std::find_if(cards.begin(), cards.end(), isCamera);
+  if (it == cards.end()) return;
+  camDir = String(kCardDir) + "/" + it->base;
+  FsFile f = SdMan.open((camDir + "/screen.ini").c_str());
+  const bool ok = camera::parse(f, camCfg);
+  f.close();
+  if (!ok) {
+    LOGF("[camera] %s/screen.ini mancante o non v1: solo lo sfondo\n", camDir.c_str());
+    return;
+  }
+  const uint8_t saved = prefs.getUChar("camLens", 255);
+  camLens = prefs.getULong("camCrc", 0) == camCfg.crc && saved < camCfg.lensCount ? saved : camCfg.lensStart;
+  LOGF("[camera] screen.ini: lenti=%u montata=%u\n", camCfg.lensCount, camLens + 1);
+}
+
 // --- Etichette dei tasti ----------------------------------------------------------
 // Linguette bianche con bordo nero sul bordo fisico di ogni tasto, con il nome dritto
 // per chi legge il contenuto: sulla schermata senza card e da spento, per chi non
@@ -905,7 +949,11 @@ void showLangChoice() {
 void drawHints() {
   Canvas content = canvas(rotation);
   const Canvas natural = canvas(kNaturalRot);
-  filters::drawHints(content, natural, fltCfg, kQuarterTurns[rotation], fltSel >= 0);
+  const int q = kQuarterTurns[rotation];
+  if (cameraOn())
+    filters::drawHints(content, natural, camCfg.hints[q], q);
+  else
+    filters::drawHints(content, natural, fltCfg, q, fltSel >= 0);
 }
 
 // Lucchetto dei tasti bloccati. Come le indicazioni dei tasti sta sul bordo fisico,
@@ -998,6 +1046,12 @@ void showCard(int index, Refresh mode, const char* banner = nullptr) {
   if (fltDrawn) {
     if (!filters::drawParts(c, fltCfg, flt, fltDir.c_str(), fltSel, filters::kPartAll))
       LOGF("[filtri] mancano dei pezzi in %s\n", fltDir.c_str());
+    drawHints();
+  }
+  camDrawn = !fltDrawn && cameraOn();
+  if (camDrawn) {
+    if (!camera::drawParts(c, camCfg, camLens, camDir.c_str(), fltCfg, flt, fltDir.c_str(), camera::kPartAll))
+      LOGF("[camera] mancano dei pezzi in %s o in %s\n", camDir.c_str(), fltDir.c_str());
     drawHints();
   }
 
@@ -1191,6 +1245,57 @@ bool filtersPress(char k) {
   return true;
 }
 
+// --- Pagina Camera: tasti ------------------------------------------------------------
+// Ridisegna la lente o il mattebox sopra la pagina già composta, come filtersUpdate.
+void cameraUpdate(uint8_t parts, Refresh mode) {
+  if (!camDrawn || displayAsleep || bannerUntilMs || drawnRot != rotationFor(cards[current], rotation)) {
+    bannerUntilMs = 0;
+    showCard(current, mode == Refresh::Fast ? Refresh::Half : mode);
+    return;
+  }
+  Canvas c = canvas(drawnRot);
+  camera::drawParts(c, camCfg, camLens, camDir.c_str(), fltCfg, flt, fltDir.c_str(), parts);
+  if (mode == Refresh::Fast)
+    presentFast();
+  else
+    present(mode == Refresh::Full);
+}
+
+// Tra stages.settle secondi fermi: conferma del riordino e mezzo refresh per l'ombra.
+void cameraArmSettle() {
+  fltSettleAt = millis() + fltCfg.settleS * 1000UL;
+  if (!fltSettleAt) fltSettleAt = 1;
+}
+
+// Pressione breve sulla pagina Camera ('A'…'D', 'X', 'Y'). false = il tasto non è suo
+// (X e Y cambiano pagina). Un bilanciere cambia la lente, in ciclo; l'altro l'ND, e gli
+// stadi mostrano subito il mattebox come sarà (camera::drawParts): lo stato vero cambia
+// quando l'ND resta fermo, come nella schermata filtri.
+bool cameraPress(char k) {
+  const int q = kQuarterTurns[rotation];  // con il blocco i tasti restano quelli del contenuto
+  const camera::Config::Key a = k <= 'D' ? camCfg.keys[q][k - 'A'] : camera::Config::Key();
+  if (a.role == camera::kNd && fltCfg.ok) {
+    const int next = std::max(0, std::min(fltCfg.ndCount - 1, flt.nd + a.dir));
+    cameraArmSettle();
+    if (next == flt.nd) return true;
+    flt.nd = static_cast<uint8_t>(next);
+    logFilters("nd (camera)");
+    cameraUpdate(camera::kPartBox, Refresh::Fast);
+    return true;
+  }
+  // Qualsiasi altro tasto conferma subito il riordino in sospeso: a schermo c'è già.
+  if (fltSettleAt) filtersSettle(false);
+  if (k == 'X' || k == 'Y') return false;
+  if (a.role == camera::kLens && camCfg.lensCount > 1) {
+    camLens = static_cast<uint8_t>(camera::stepLens(camCfg, camLens, a.dir));
+    saveCamera();
+    LOGF("[camera] lente %u di %u\n", camLens + 1, camCfg.lensCount);
+    cameraUpdate(camera::kPartLens, Refresh::Fast);
+    cameraArmSettle();  // per togliere l'ombra dei veloci
+  }
+  return true;  // qui A–D non sfogliano le pagine
+}
+
 void toggleRotationLock() {
   rotationLocked = !rotationLocked;
   LOGF("[camtag] rotation %s\n", rotationLocked ? "locked" : "auto");
@@ -1351,6 +1456,7 @@ void receiveDone() {
   lastActivityMs = millis();
   loadCardList();
   loadFilters();
+  loadCamera();
   current = 0;
   if (cards.empty()) {
     showMessage(tr(lang::NoCards), tr(lang::HoldX));
@@ -2324,6 +2430,7 @@ void setup() {
   if (sdReady) {
     loadCardList();  // con settings.ini, che può dare la lingua
     loadFilters();
+    loadCamera();
   }
   if (!cards.empty())
     current = std::min(std::max(static_cast<int>(prefs.getInt("idx", 0)), 0), static_cast<int>(cards.size()) - 1);
@@ -2399,6 +2506,8 @@ void shortPress(char k) {
   if (cards.empty()) return;
   if (filtersOn() && filtersPress(k)) {
     // fatto dalla schermata filtri
+  } else if (cameraOn() && cameraPress(k)) {
+    // fatto dalla pagina Camera
   } else if (k == 'X' || k == 'Y') {
     stepType(k == 'Y' ? 1 : -1);
   } else if (!isFilters(cards[current])) {
@@ -2564,7 +2673,15 @@ void loop() {
     return;
   }
 
-  if (fltSettleAt && static_cast<int32_t>(millis() - fltSettleAt) >= 0) filtersSettle(true);
+  if (fltSettleAt && static_cast<int32_t>(millis() - fltSettleAt) >= 0) {
+    // Sulla pagina Camera gli stadi mostrano già il riordino: resta da togliere l'ombra.
+    const bool cam = cameraOn();
+    filtersSettle(!cam);
+    if (cam && fastShadow) {
+      LOGF("[camera] mezzo refresh (ombra)\n");
+      showCard(current, Refresh::Half);
+    }
+  }
   if (fltSel >= 0 && static_cast<int32_t>(millis() - fltEditUntil) >= 0) {
     LOGF("[filtri] modifica chiusa dopo %u s senza tocchi\n", fltCfg.editTimeoutS);
     filtersExitEdit();

@@ -28,13 +28,17 @@ async function makeManualShots(lang = 'it', putUrl = null) {
       files.push([`${name}.png`, await new Promise(r => cv.toBlob(r, 'image/png'))]);
     };
 
-    await shot('lens-port', { i: 0 });
-    await shot('lens-land', { i: 0, rot: 90 });
-    await shot('filters-port', { i: 1 });
-    await shot('filters-land', { i: 1, rot: 90 });
-    await shot('filters-edit', { i: 1, after: () => { sim.edit = { i: editableStages(sim.stages, sim.ndShown, sim.dioShown)[0] }; } });
+    // La pagina di un certo tipo nel giro del dispositivo (l'ordine può cambiare).
+    const at = kind => simPlan().findIndex(p => p.kind === kind);
+    await shot('lens-port', { i: at('lenschart') });
+    await shot('lens-land', { i: at('lenschart'), rot: 90 });
+    await shot('camera-port', { i: at('camera') });
+    await shot('camera-land', { i: at('camera'), rot: 90 });
+    await shot('filters-port', { i: at('filters') });
+    await shot('filters-land', { i: at('filters'), rot: 90 });
+    await shot('filters-edit', { i: at('filters'), after: () => { sim.edit = { i: editableStages(sim.stages, sim.ndShown, sim.dioShown)[0] }; } });
     await shot('crew-port', { i: simPlan().findIndex(p => p.kind === 'card' && p.card.type === 'list') });  // la crew, dopo l'elenco filtri
-    await shot('lock', { i: 0, keyLock: true });
+    await shot('lock', { i: at('lenschart'), keyLock: true });
     await shot('off', { off: true });
     // Schermata di ricezione: come drawReceive nel firmware (il simulatore non la mostra).
     await shot('bluetooth', { draw: (ctx, W, H) => {
@@ -92,8 +96,9 @@ async function makeManualShots(lang = 'it', putUrl = null) {
   return files.map(([n]) => n);
 }
 
-// Progetto di prova del manuale, usato anche da telefono.mjs: sei prime, un kit
-// filtri con ND, diottria e vetri, una lista (la crew). Lo restituisce senza salvarlo.
+// Progetto di prova del manuale, usato anche da telefono.mjs: sei prime, la pagina
+// Camera con il 35 montato, un kit filtri con ND, diottria e vetri, una lista (la crew).
+// Lo restituisce senza salvarlo.
 function manualDemoState(lang = 'it') {
   const keep = state;
   state = migrate(freshState());
@@ -106,6 +111,7 @@ function manualDemoState(lang = 'it') {
     effects: [{ id: null, name: 'Black Pro-Mist', strengths: [{ s: '1/8' }, { s: '1/4' }] }, { id: null, name: 'Pola', strengths: [{ s: '' }] }],
     stages: [null, 'c:Black Pro-Mist|1/4', null, null], previewNd: 2, previewDio: 1,
   };
+  state.camera = { ...freshCamera(), lens: 'db-arri-signature-prime-35' };
   state.cards = [DEFAULTS.list()];
   state.off = { ...freshOff(), text: 'CAMERA A' };
   fitStart();

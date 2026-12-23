@@ -89,11 +89,13 @@ void Canvas::battery(int x, int y, int percent) {
   fillRect(x + 4, y + 4, (28 * percent) / 100, 12, true);
 }
 
-Canvas::BmpResult Canvas::drawBmp(FsFile& f) { return drawBmpImpl(f, true, 0, 0, -1); }
+Canvas::BmpResult Canvas::drawBmp(FsFile& f) { return drawBmpImpl(f, true, 0, 0, -1, -1); }
 
-Canvas::BmpResult Canvas::drawBmpAt(FsFile& f, int x, int y, int maxH) { return drawBmpImpl(f, false, x, y, maxH); }
+Canvas::BmpResult Canvas::drawBmpAt(FsFile& f, int x, int y, int maxH, int maxW) {
+  return drawBmpImpl(f, false, x, y, maxH, maxW);
+}
 
-Canvas::BmpResult Canvas::drawBmpImpl(FsFile& f, bool centred, int atX, int atY, int maxH) {
+Canvas::BmpResult Canvas::drawBmpImpl(FsFile& f, bool centred, int atX, int atY, int maxH, int maxW) {
   if (!f) return BmpResult::OpenFailed;
 
   uint8_t hdr[62];
@@ -127,6 +129,7 @@ Canvas::BmpResult Canvas::drawBmpImpl(FsFile& f, bool centred, int atX, int atY,
   const int offX = centred ? (lw - bw) / 2 : atX;
   const int offY = centred ? (lh - bh) / 2 : atY;
   const int32_t rows = maxH >= 0 && maxH < bh ? maxH : bh;
+  const int32_t cols = maxW >= 0 && maxW < bw ? maxW : bw;
 
   uint8_t row[kMaxRowBytes];
   for (int32_t r = 0; r < rows; r++) {
@@ -136,7 +139,7 @@ Canvas::BmpResult Canvas::drawBmpImpl(FsFile& f, bool centred, int atX, int atY,
 
     const int dy = offY + r;
     if (dy < 0 || dy >= lh) continue;
-    for (int32_t x = 0; x < bw; x++) {
+    for (int32_t x = 0; x < cols; x++) {
       const int dx = offX + x;
       if (dx < 0 || dx >= lw) continue;
       const bool bit = row[x >> 3] & (0x80 >> (x & 7));
