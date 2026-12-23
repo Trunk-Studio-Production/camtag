@@ -487,18 +487,18 @@ Tieni l'X3 sveglio e collegato finché il caricamento non ha finito.
 
 ### Da verificare sull'hardware
 
-Le prove si fanno dal terminale con `scripts/taratura.py` (firmware compilato
+Le prove si fanno dal terminale con `scripts/x3-test.py` (firmware compilato
 con `CAMTAG_DEBUG`), che mostra subito ogni tasto premuto, il verso e la card a
 schermo, e aspetta l'X3 se si spegne:
 
 ```bash
-.venv/bin/python scripts/taratura.py tasti
-.venv/bin/python scripts/taratura.py versi --carica   # compila e carica prima
-.venv/bin/python scripts/taratura.py card             # con le card sopra
-.venv/bin/python scripts/taratura.py filtri           # con la schermata filtri sopra
-.venv/bin/python scripts/taratura.py camera           # con la pagina Camera sopra (firmware 0.8.0)
-.venv/bin/python scripts/taratura.py log              # registro dal vivo
-.venv/bin/python scripts/taratura.py batteria         # consumi misurati (docs/batteria.md)
+.venv/bin/python scripts/x3-test.py tasti
+.venv/bin/python scripts/x3-test.py versi --carica   # compila e carica prima
+.venv/bin/python scripts/x3-test.py card             # con le card sopra
+.venv/bin/python scripts/x3-test.py filtri           # con la schermata filtri sopra
+.venv/bin/python scripts/x3-test.py camera           # con la pagina Camera sopra (firmware 0.8.0)
+.venv/bin/python scripts/x3-test.py log              # registro dal vivo
+.venv/bin/python scripts/x3-test.py batteria         # consumi misurati (docs/batteria.md)
 ```
 
 - [x] Rilevamento dell'X3, display e microSD
@@ -509,7 +509,7 @@ schermo, e aspetta l'X3 se si spegne:
 - [x] Acceso sempre in ascolto (riposo in sonno leggero), tasti bloccati con
       il power breve, spento e riaccensione con il power tenuto, schermata di
       spento e passaggio al bianco
-- [x] Consumi misurati con `taratura.py batteria` (39 h di registro,
+- [x] Consumi misurati con `x3-test.py batteria` (39 h di registro,
       20-22/11/2026): 25 mA da sveglio, 2,1 mA a riposo (12,6 giorni), 1,8 mA
       a riposo con i tasti bloccati (14,9 giorni), circa 10 mA con un uso vero
       (circa due giorni e mezzo); nessun riavvio da solo né risveglio inutile.
@@ -545,7 +545,7 @@ schermo, e aspetta l'X3 se si spegne:
       automatica e blocco (Y tenuto)
 - [x] Bilancieri sulla lens chart di più pagine nei 4 versi (come
       `lensPageDir` nel simulatore)
-- [x] Schermata filtri (`taratura.py filtri`): legge le card del [configuratore web](https://trunk-studio-production.github.io/camtag/)
+- [x] Schermata filtri (`x3-test.py filtri`): legge le card del [configuratore web](https://trunk-studio-production.github.io/camtag/)
       così come sono; ND e diottria con i bilancieri e indicazioni dei tasti nei
       4 versi, riordino degli stadi dopo 2 s, modifica degli stadi (entrata,
       scelta di stadio e vetro, uscita da sola dopo 5 s e con Y); il mezzo
@@ -556,7 +556,7 @@ schermo, e aspetta l'X3 se si spegne:
 - [x] Rotazione bloccata che ferma tutto: girando l'X3 schermata filtri,
       indicazioni e bilancieri restano quelli del verso bloccato
 - [x] Nessun tasto perso: prima cadevano tutti durante un aggiornamento dello
-      schermo (`taratura.py reattivita`); ora un compito li legge anche lì e li
+      schermo (`x3-test.py reattivita`); ora un compito li legge anche lì e li
       mette in coda, e si eseguono appena lo schermo ha finito
 - [x] Negativo delle schermate precedenti a schermo fermo: risolto mandando il
       controller in sonno profondo dopo gli aggiornamenti, confermato dopo ore
@@ -572,9 +572,7 @@ schermo, e aspetta l'X3 se si spegne:
    su Mac su un X3 con il firmware originale (backup, installazione,
    ripristino); da provare su altre unità e su Windows e Linux.
 2. **Feedback dei beta tester** sul set.
-3. **Compilazione senza `CAMTAG_DEBUG`**: serve una configurazione a parte,
-   oggi `x3` lo ha sempre acceso.
-4. **Schermo** (`docs/schermo.md`): il riposo che scatta con la USB collegata. Il riavvio
+3. **Schermo** (`docs/schermo.md`): il riposo che scatta con la USB collegata. Il riavvio
    da solo dopo il riposo, visto una volta, non si è più ripresentato in 39 h
    di registro. Caldo oltre i 50 °C circa e sole diretto per mesi rovinano il
    pannello.

@@ -489,18 +489,18 @@ Keep the X3 awake and connected until flashing has finished.
 
 ### To verify on hardware
 
-Tests are run from the terminal with `scripts/taratura.py` (firmware built
+Tests are run from the terminal with `scripts/x3-test.py` (firmware built
 with `CAMTAG_DEBUG`), which immediately shows each button pressed, the
 orientation and the card on screen, and waits for the X3 if it turns off:
 
 ```bash
-.venv/bin/python scripts/taratura.py tasti
-.venv/bin/python scripts/taratura.py versi --carica   # build and flash first
-.venv/bin/python scripts/taratura.py card             # with the cards on it
-.venv/bin/python scripts/taratura.py filtri           # with the filters screen on it
-.venv/bin/python scripts/taratura.py camera           # with the Camera page on it (firmware 0.8.0)
-.venv/bin/python scripts/taratura.py log              # live log
-.venv/bin/python scripts/taratura.py batteria         # measured consumption (docs/batteria.md)
+.venv/bin/python scripts/x3-test.py tasti
+.venv/bin/python scripts/x3-test.py versi --carica   # build and flash first
+.venv/bin/python scripts/x3-test.py card             # with the cards on it
+.venv/bin/python scripts/x3-test.py filtri           # with the filters screen on it
+.venv/bin/python scripts/x3-test.py camera           # with the Camera page on it (firmware 0.8.0)
+.venv/bin/python scripts/x3-test.py log              # live log
+.venv/bin/python scripts/x3-test.py batteria         # measured consumption (docs/batteria.md)
 ```
 
 - [x] X3 detection, display and microSD
@@ -511,7 +511,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
 - [x] Always listening when on (rest in light sleep), buttons locked with a
       short power press, off and back on with power held, off screen and
       switch to white
-- [x] Consumption measured with `taratura.py batteria` (39 h of log,
+- [x] Consumption measured with `x3-test.py batteria` (39 h of log,
       20–22/11/2026): 25 mA awake, 2.1 mA at rest (12.6 days), 1.8 mA at rest
       with buttons locked (14.9 days), about 10 mA in real use (about 2.5
       days); no spontaneous restarts or useless wake-ups. Details in
@@ -548,7 +548,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       and lock (Y held)
 - [x] Rockers on a multi-page lens chart in all 4 orientations (like
       `lensPageDir` in the simulator)
-- [x] Filters screen (`taratura.py filtri`): reads the [web configurator](https://trunk-studio-production.github.io/camtag/)'s cards as they
+- [x] Filters screen (`x3-test.py filtri`): reads the [web configurator](https://trunk-studio-production.github.io/camtag/)'s cards as they
       are; ND and diopter with the rockers and button hints in all 4
       orientations, stage reordering after 2 s, stage editing (entering,
       choosing stage and glass, exiting by itself after 5 s and with Y); the
@@ -560,7 +560,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
 - [x] Locked rotation freezes everything: turning the X3, filters screen,
       hints and rockers stay those of the locked orientation
 - [x] No lost button presses: before, they were all dropped during a screen
-      update (`taratura.py reattivita`); now a task reads them even then and
+      update (`x3-test.py reattivita`); now a task reads them even then and
       queues them, and they run as soon as the screen is done
 - [x] Negative image of earlier screens on a static screen: solved by putting
       the display controller to deep sleep after updates, confirmed after
@@ -576,9 +576,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
    a Mac on an X3 with the original firmware (backup, install, restore); to
    try on other units and on Windows and Linux.
 2. **Feedback from the beta testers** on set.
-3. **Build without `CAMTAG_DEBUG`**: it needs its own configuration, today
-   `x3` always has it on.
-4. **Screen** (`docs/schermo.md`): the rest that kicks in with USB connected. The
+3. **Screen** (`docs/schermo.md`): the rest that kicks in with USB connected. The
    spontaneous restart after rest, seen once, didn't happen again in 39 h of
    log. Heat above about 50 °C and direct sunlight for months damage the
    panel.

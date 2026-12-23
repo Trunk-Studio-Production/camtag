@@ -4550,7 +4550,7 @@ async function bleFirmware(file) {
 
 // Registro dei consumi (docs/batteria.md): l'X3 lo manda con il nome riservato
 // camtag-batteria.csv e lo si salva così com'è; i conti li fa
-// scripts/taratura.py batteria --leggi. Leggerlo non lo cancella.
+// scripts/x3-test.py batteria --leggi. Leggerlo non lo cancella.
 const BATTERY_LOG = 'camtag-batteria.csv';
 async function bleBattery() {
   let bytes = null;
@@ -4567,7 +4567,7 @@ async function bleBattery() {
   const name = `batteria-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
   download(new Blob([bytes], { type: 'text/csv' }), name);
   const rows = new TextDecoder().decode(bytes).split('\n').filter(l => /^\d/.test(l)).length;
-  bleUi(t('Fatto: registro della batteria salvato ({} righe).', rows), { detail: t('I conti: scripts/taratura.py batteria --leggi {}', name) });
+  bleUi(t('Fatto: registro della batteria salvato ({} righe).', rows), { detail: t('I conti: scripts/x3-test.py batteria --leggi {}', name) });
 }
 
 $('#fwWanted').textContent = FW_VERSION;

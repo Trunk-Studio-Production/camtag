@@ -142,7 +142,7 @@ constexpr uint8_t kKeyC = InputManager::BTN_LEFT;
 constexpr uint8_t kKeyD = InputManager::BTN_RIGHT;
 
 // --- Orientamento -----------------------------------------------------------
-// Mappatura assi IMU -> pannello, tarata sull'X3 con scripts/taratura.py: in
+// Mappatura assi IMU -> pannello, tarata sull'X3 con scripts/x3-test.py: in
 // verticale con i tasti in basso l'IMU dà ax = -1 g, con i tasti a sinistra
 // ay = +1 g (con CAMTAG_DEBUG il monitor seriale stampa ax/ay/az).
 constexpr bool kImuSwapXY = true;
@@ -376,7 +376,7 @@ Canvas::Rotation readOrientation(Canvas::Rotation fallback) {
   y *= kImuSignY;
 #ifdef CAMTAG_DEBUG
   static uint32_t lastLog = 0;
-  if (millis() - lastLog > 250) {  // abbastanza fitto per scripts/taratura.py
+  if (millis() - lastLog > 250) {  // abbastanza fitto per scripts/x3-test.py
     lastLog = millis();
     LOGF("[imu] ax=%.2f ay=%.2f az=%.2f\n", s.ax, s.ay, s.az);
   }
@@ -411,7 +411,7 @@ int batteryPercent() {
 // caricatore senza dati, a batteria piena la carica si ferma e non si vede nulla.
 bool usbHost() { return HWCDC::isPlugged(); }
 
-// Appunti sull'ultimo riposo per le prove del cavo (scripts/taratura.py usb): aprire
+// Appunti sull'ultimo riposo per le prove del cavo (scripts/x3-test.py usb): aprire
 // la seriale riavvia l'X3, e questi restano in memoria fino all'avvio dopo, che li stampa.
 struct RestNote {
   uint32_t magic;
@@ -573,7 +573,7 @@ void keyScan(void*) {
 }
 
 #ifdef CAMTAG_DEBUG
-// Inizio e fine di ogni aggiornamento, per taratura.py reattivita.
+// Inizio e fine di ogni aggiornamento, per x3-test.py reattivita.
 #define EPD_BEGIN(mode)          \
   const uint32_t epdT0 = millis(); \
   LOGF("[epd] inizio t=%lu\n", static_cast<unsigned long>(epdT0))
@@ -2613,7 +2613,7 @@ void handlePower() {
 }
 
 #ifdef CAMTAG_DEBUG
-// Comandi dalla seriale (scripts/taratura.py batteria): "batt?" manda il registro dei
+// Comandi dalla seriale (scripts/x3-test.py batteria): "batt?" manda il registro dei
 // consumi, "batt!" lo cancella, "blank=N" porta a N secondi l'attesa prima del bianco
 // da spento (0 = torna a OFF_BLANK_S), per provarla senza aspettare tre giorni.
 void serialCommands() {

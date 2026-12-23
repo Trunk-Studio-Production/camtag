@@ -6,16 +6,16 @@ tasto premuto e i valori dell'accelerometro, un passo alla volta e senza limiti
 di tempo. Con la USB collegata a un computer l'X3 resta sveglio; se lo spegni
 aspetta che torni.
 
-    .venv/bin/python scripts/taratura.py tasti
-    .venv/bin/python scripts/taratura.py versi [--carica] [--out risultato.json]
-    .venv/bin/python scripts/taratura.py card
-    .venv/bin/python scripts/taratura.py filtri
-    .venv/bin/python scripts/taratura.py camera
-    .venv/bin/python scripts/taratura.py blocco
-    .venv/bin/python scripts/taratura.py reattivita
-    .venv/bin/python scripts/taratura.py log [--file x3.log]
-    .venv/bin/python scripts/taratura.py batteria [--azzera] [--leggi registro.csv] [--bianco N]
-    .venv/bin/python scripts/taratura.py usb [--prove N]
+    .venv/bin/python scripts/x3-test.py tasti
+    .venv/bin/python scripts/x3-test.py versi [--carica] [--out risultato.json]
+    .venv/bin/python scripts/x3-test.py card
+    .venv/bin/python scripts/x3-test.py filtri
+    .venv/bin/python scripts/x3-test.py camera
+    .venv/bin/python scripts/x3-test.py blocco
+    .venv/bin/python scripts/x3-test.py reattivita
+    .venv/bin/python scripts/x3-test.py log [--file x3.log]
+    .venv/bin/python scripts/x3-test.py batteria [--azzera] [--leggi registro.csv] [--bianco N]
+    .venv/bin/python scripts/x3-test.py usb [--prove N]
 
 `card` prova con le card vere sopra: verso della card e direzione dei bilancieri
 sulla lens chart nelle quattro posizioni, poi il blocco della rotazione.

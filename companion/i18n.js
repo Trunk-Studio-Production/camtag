@@ -528,7 +528,7 @@ const I18N_EN = {
   '{} KB in {} s. Se il nuovo firmware non partisse, l\'X3 torna da solo a quello di prima.': '{} KB in {} s. If the new firmware did not start, the X3 goes back to the previous one by itself.',
   'Firmware scelto: {} ({}). Premi "Aggiorna firmware" per installarlo.': 'Firmware chosen: {} ({}). Press "Update firmware" to install it.',
   'Ricarica la pagina per tornare al firmware pubblicato.': 'Reload the page to go back to the published firmware.',
-  'I conti: scripts/taratura.py batteria --leggi {}': 'To analyse it: scripts/taratura.py batteria --leggi {}',
+  'I conti: scripts/x3-test.py batteria --leggi {}': 'To analyse it: scripts/x3-test.py batteria --leggi {}',
   '{} di {} KB': '{} of {} KB',
   "Il progetto sull'X3 non è leggibile.": 'The project on the X3 is not readable.',
   "Ricevuti {} KB prima dell'errore.": 'Received {} KB before the error.',

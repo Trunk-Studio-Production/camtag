@@ -86,12 +86,12 @@ risveglio che c'è già (quello dei tasti): un decimo di millisecondo ogni mezzo
 secondo a 25 mA sono circa 0,005 mA, lo 0,2% dei 2,1 mA a riposo e sotto quello
 che il gauge distingue (passi di 1 mAh, tratti che già variano tra 1,9 e
 2,2 mA). Per questo il riposo non è stato rimisurato apposta: lo conferma il
-prossimo registro (`taratura.py batteria`), dove `sveglio_s` che cresce senza
+prossimo registro (`x3-test.py batteria`), dove `sveglio_s` che cresce senza
 tasti e senza cavo vorrebbe dire letture sbagliate. Costa solo restare
 attaccati a un computer che non risponde o a un hub senza computer: 0,7 s
 svegli ogni 2 minuti, circa 0,15 mA di media in più.
 
-**Prova.** `taratura.py usb` fa staccare e riattaccare il cavo dieci volte con
+**Prova.** `x3-test.py usb` fa staccare e riattaccare il cavo dieci volte con
 l'X3 a riposo, misura dopo quanto compare la porta e legge dall'X3 gli appunti
 sull'ultimo riposo, che il firmware tiene in memoria attraverso il riavvio
 della seriale e stampa all'avvio:
@@ -188,7 +188,7 @@ ricollegamento la linguetta USB è comparsa in pochi secondi.
   batteria è staccata**: non consuma più nulla. A batteria scarica (letta a ogni
   riga del registro) si stacca subito, senza bianco.
 - Per provarlo senza aspettare tre giorni:
-  `taratura.py batteria --bianco 120` (poi `--bianco 0` per rimettere i tre giorni).
+  `x3-test.py batteria --bianco 120` (poi `--bianco 0` per rimettere i tre giorni).
 - Nei tre giorni alimentati del sonno profondo (fino alla 0.5.11) tutto doveva
   restare a dormire e fermo (dalla 0.5.3); `holdBus` e i tocchi servono ancora
   all'X3 che arriva da quel firmware:
@@ -246,9 +246,9 @@ Sull'X3 di prova non è servito: il gauge aveva già 642 mAh.
 ### Come si misura
 
 ```bash
-.venv/bin/python scripts/taratura.py batteria            # scarica, salva in misure/, fa i conti
-.venv/bin/python scripts/taratura.py batteria --azzera   # e poi cancella il registro sull'X3
-.venv/bin/python scripts/taratura.py batteria --leggi misure/batteria-….csv
+.venv/bin/python scripts/x3-test.py batteria            # scarica, salva in misure/, fa i conti
+.venv/bin/python scripts/x3-test.py batteria --azzera   # e poi cancella il registro sull'X3
+.venv/bin/python scripts/x3-test.py batteria --leggi misure/batteria-….csv
 ```
 
 1. Carica l'X3, poi **stacca la USB**: con il cavo la batteria si carica e la
@@ -260,7 +260,7 @@ Sull'X3 di prova non è servito: il gauge aveva già 642 mAh.
 Senza cavo, via Bluetooth: sull'X3 tieni premuto X, nel configuratore web apri
 la finestra Bluetooth e scegli "Registro batteria" (si vede in modalità
 sviluppatore: pagina aperta con `?dev`); il CSV si scarica nel
-browser e i conti li fa `taratura.py batteria --leggi <file>`. Così si legge a
+browser e i conti li fa `x3-test.py batteria --leggi <file>`. Così si legge a
 metà prova senza metterlo in carica. La ricezione lo tiene sveglio per quei
 secondi: finisce nella colonna `sveglio_s` della riga dopo, come un uso normale.
 
@@ -325,7 +325,7 @@ tensione, come controllo.
   `battery::wakeCurrent` lo legge per prima cosa in `setup()` e la riga `A` lo
   porta in `spento_mA`, con `tocco_mA` per la lettura al primo tocco breve:
   basta un minuto da spento invece di tre ore (il gauge in SLEEP misura ogni
-  20 s, quindi non meno). `taratura.py batteria` lo scrive accanto a ogni
+  20 s, quindi non meno). `x3-test.py batteria` lo scrive accanto a ogni
   spento ("al risveglio 5 mA"). La 0.5.4 lo leggeva con il profilo attivo, che
   in cima a `setup()` è ancora quello dell'X4 senza gauge, e la colonna restava
   vuota: la 0.5.5 usa i pin dell'X3.
@@ -381,7 +381,7 @@ tensione, come controllo.
   `A`: `info` = 100000 + (tratto − 1) × 1000 + 254 se la microSD è lasciata
   com'è, se no la risposta a CMD0 (1 = a riposo, 255 = non ha risposto);
   `spento_mA` = la lettura. Nella 0.5.6 `info` era (tratto − 1) × 1000 + stato
-  dell'IMU. `taratura.py batteria` legge tutte e due.
+  dell'IMU. `x3-test.py batteria` legge tutte e due.
 
   **Provato sull'X3 (24/11/2026, 0.5.7-diag): il rimedio non vale.** Uno spento
   di 819 s, senza tocchi, tutti i dieci tratti letti (il decimo, di 279 s, alla
@@ -462,7 +462,7 @@ tensione, come controllo.
   registro. Righe `D`: `info` = 400000 + (tratto − 1) × 1000 + 100 se salvate da
   un'accensione senza microSD + la microSD durante il tratto (0 dentro, 1 fuori,
   2 non si sa: il primo tratto, cominciato da acceso). Una diagnosi salvata non è
-  sostituita da una più corta. `taratura.py batteria` le scrive per conto loro
+  sostituita da una più corta. `x3-test.py batteria` le scrive per conto loro
   (`diag_sd_notes`), perché arrivano un'accensione dopo il loro spento.
 
   **Provato sull'X3 (24/11/2026, 0.5.10-diag): la microSD non c'entra.** Spento
@@ -506,7 +506,7 @@ tensione, come controllo.
   `-DCAMTAG_OFF_DIAG_DEFAULT=1`, che portava `-diag` in coda alla versione; un
   tocco breve faceva ripartire il minuto in corso, e sotto il minuto da spento la
   lettura non valeva (−12, −28, −33 mA dopo pochi secondi). La 0.6.0 le toglie dal
-  firmware; `taratura.py` legge ancora le righe `D` dei registri vecchi.
+  firmware; `x3-test.py` legge ancora le righe `D` dei registri vecchi.
 
   **Rimedio (0.6.0): spento leggero.** Prima del bianco il chip non va più nel
   sonno profondo ma resta nel sonno leggero del riposo (`offRest`, vedi

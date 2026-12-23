@@ -87,7 +87,7 @@ cavo fosse toccato. Il motivo si è perso perché riaprire la seriale lo ha
 riavviato di nuovo. Con ogni probabilità è la stessa cosa del riposo con la
 USB qui sotto: a riposo la porta sparisce, al primo risveglio (allora il
 controllo della carica, ogni 5 s) ricompare, con un altro nome se il vecchio è
-ancora occupato, e `taratura.py` che la aspettava la riapre: aprire la seriale
+ancora occupato, e `x3-test.py` che la aspettava la riapre: aprire la seriale
 riavvia l'X3. Non è un riavvio del firmware.
 
 **Durante un'installazione o un ripristino via USB (visto una volta, 22/11/2026).**
@@ -130,6 +130,6 @@ quindi nessun risveglio fino al primo tasto.
   USB a riposo"): subito la prima volta, poi sempre più di rado.
 
 Che cosa abbia fermato il computer quella sera non si sa. Da confermare con un
-registro lungo (`taratura.py log --file …`): non deve più comparire
+registro lungo (`x3-test.py log --file …`): non deve più comparire
 `[riposo] inizio` con il cavo collegato, salvo dopo una riga
 `computer non sentito` di più di 3 s.

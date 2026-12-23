@@ -251,7 +251,7 @@ a riposo sente il computer sul filo dei dati e si sveglia da solo (dalla 0.4.2:
 premere un tasto, o tenere il power se è spento.
 `CAMTAG_DEBUG` (che oggi `x3` ha sempre) accende i messaggi e i comandi sulla
 seriale. Aprire la seriale lo riavvia. Per le prove con l'utente usa
-`scripts/taratura.py` nel suo terminale (`tasti`, `versi`, `card` con le card
+`scripts/x3-test.py` nel suo terminale (`tasti`, `versi`, `card` con le card
 sopra, `filtri` con la schermata filtri, `camera` con la pagina Camera, `blocco` solo il blocco della rotazione,
 `reattivita` pressioni sentite da `keyScan` (`[adc]`) contro quelle eseguite, con
 gli aggiornamenti dello schermo (`[epd]`), `log` registro dal vivo, `batteria`
@@ -537,7 +537,7 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   bianco con la sola fascia (fino ad allora il chip resta alimentato nel sonno
   leggero del riposo, senza tasti né verso, `offRest`: il sonno profondo dava a
   caso 1,3 o 5 mA; il power tenuto riavvia il chip acceso; poi sonno profondo e la
-  batteria si stacca; `taratura.py batteria --bianco N` accorcia l'attesa per provarlo). Power tenuto 1 s spegne e accende. Si spegne da
+  batteria si stacca; `x3-test.py batteria --bianco N` accorcia l'attesa per provarlo). Power tenuto 1 s spegne e accende. Si spegne da
   solo dopo 24 h senza tasti e a batteria scarica (sotto 3,3 V, con l'avviso).
   Niente segni di "pausa" sulle card: se mostra una card, risponde.
 - Stato del cavo sulle card (`drawStatus`, in alto a destra nel verso del
@@ -639,7 +639,7 @@ la posizione naturale è `Canvas::ROT_270`).
   senza un secondo dispositivo che lo faccia.
 - App iOS: invio delle card e aggiornamento del firmware provati con l'X3, sempre ok
   (23/12/2026). Android mai provato.
-- Cavo USB collegato a riposo (0.4.2): provato sull'X3 con `taratura.py usb`
+- Cavo USB collegato a riposo (0.4.2): provato sull'X3 con `x3-test.py usb`
   (22/11/2026, batteria piena, attraverso hub: 9 su 10 entro 10 s, porta in
   2,6-6,7 s, nessuna lettura sbagliata). Un hub senza computer si legge come un computer: lì
   valgono le riprove (1 minuto, poi ogni 2). Manca un registro per vedere
@@ -662,7 +662,7 @@ la posizione naturale è `Canvas::ROT_270`).
   USB; schermo bianco con la sola fascia, confermato). Tutto in fondo a `docs/batteria.md`.
 - Pagina Camera (0.8.0): provata nel simulatore e sull'host, **non ancora sull'X3**
   (tasti nei 4 versi, refresh veloce e ombre, lente ricordata dopo lo spento, tempi
-  dell'invio con il kit grande). Si prova con `taratura.py camera`, finora girato solo
+  dell'invio con il kit grande). Si prova con `x3-test.py camera`, finora girato solo
   con righe di seriale finte. Manuali
   (sezione "Pagina Camera", scatti `camera-port` e `camera-land`) e README sono fatti.
 - Schermata filtri: provata sull'X3 (bilancieri, indicazioni, riordino,
