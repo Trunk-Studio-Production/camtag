@@ -516,13 +516,14 @@ schermo, e aspetta l'X3 se si spegne:
       Dettagli in [`docs/batteria.md`](docs/batteria.md)
 - [x] La ricarica si ferma da sola a batteria piena (circa 4,35 V); il fuel
       gauge ha già la capacità giusta (642 mAh)
-- [ ] Consumo nei primi tre giorni da spento, prima del bianco
+- [x] Consumo nei primi tre giorni da spento, prima del bianco: 1,7-1,8 mA,
+      circa 130 mAh (il 20%); dopo 72 h passa al bianco e la batteria si stacca
 - [x] Ricezione via Bluetooth da Brave sul Mac: crea `/camtag` anche la prima
       volta e mostra quanti file ha ricevuto; "Importa dall'X3" riporta il
       progetto nel browser e lascia le card come sono
 - [x] Velocità di ricezione dal Mac: 98 file, 1,1 MB in circa 40 s (erano
       100 s) chiedendo l'intervallo da 15 ms subito dopo lo scambio dell'MTU
-- [ ] Collegamenti lentissimi dal Mac, causa non trovata: su un Mac Studio
+- [x] Collegamenti lentissimi da un Mac, limite noto, causa non trovata: su un Mac Studio
       circa un collegamento su 15 viene servito uno scambio ogni 3 s per un
       minuto o due, e un aggiornamento del firmware che ci capita dentro
       fallisce. Contati con `scripts/ble-prova.html` (va con il firmware
@@ -531,15 +532,14 @@ schermo, e aspetta l'X3 se si spegne:
       configuratore in locale o pubblicato, riavvio del Mac, Wi-Fi, rumore
       delle porte USB, tastiera Bluetooth. Un mouse Bluetooth in uso li rende
       più frequenti. Da un MacBook Pro, in molti trasferimenti, mai visto:
-      sembra di quel Mac Studio, che ha macOS 26 (il MacBook Pro il 27).
-      Ultima prova: il Mac Studio con macOS 27; poi l'indagine si chiude
-      comunque (dal Mac Studio basta riprovare). Tutta la storia è in
+      sembra di quel Mac Studio, un caso isolato. Con l'aggiornamento a
+      macOS 27 non è cambiato nulla: indagine chiusa, basta riprovare. Tutta la storia è in
       [`docs/bluetooth.md`](docs/bluetooth.md), "Collegamenti lentissimi dal Mac"
 - [x] Aggiornamento del firmware via Bluetooth: 864 KB in 26 s; il nuovo parte
       in prova e si conferma da sé, altrimenti il bootloader torna al vecchio
 - [x] Registro della batteria scaricato via Bluetooth (pulsante "Registro batteria", in modalità sviluppatore)
 - [x] Bluetooth da iPhone con BLE Link e Bluefy: invio, importazione e firmware
-- [ ] Bluetooth dall'app iOS (`ios/`): invio, importazione e firmware
+- [x] Bluetooth dall'app iOS (`ios/`): invio, importazione e firmware
 - [ ] Bluetooth da Android (Chrome)
 - [x] Card vere in verticale e in orizzontale, X/Y in ciclo, rotazione
       automatica e blocco (Y tenuto)
@@ -564,7 +564,7 @@ schermo, e aspetta l'X3 se si spegne:
 - [x] X e Y per tipo di pagina, A–D dentro il tipo (firmware 0.5.0)
 - [x] Soglie della rotazione (`kMinTiltG`, `kFlatG`, `ROTATE_STABLE_MS`), confermate in giorni d'uso
 - [x] Ghosting: niente ombre con un refresh completo ogni 6 cambi (`FULL_REFRESH_EVERY`)
-- [ ] Icona della batteria sulle card sotto il 20% e in carica
+- [x] Icona della batteria sulle card sotto il 20% e in carica
 
 ### Prossimi passi
 
@@ -572,9 +572,8 @@ schermo, e aspetta l'X3 se si spegne:
    su Mac su un X3 con il firmware originale (backup, installazione,
    ripristino); da provare su altre unità e su Windows e Linux.
 2. **Feedback dei beta tester** sul set.
-3. **Consumo da spento** nei primi tre giorni, e da lì il tempo prima del
-   bianco (`OFF_BLANK_S`). Serve anche una configurazione di compilazione
-   senza `CAMTAG_DEBUG`: oggi `x3` lo ha sempre acceso.
+3. **Compilazione senza `CAMTAG_DEBUG`**: serve una configurazione a parte,
+   oggi `x3` lo ha sempre acceso.
 4. **Schermo** (`docs/schermo.md`): il riposo che scatta con la USB collegata. Il riavvio
    da solo dopo il riposo, visto una volta, non si è più ripresentato in 39 h
    di registro. Caldo oltre i 50 °C circa e sole diretto per mesi rovinano il

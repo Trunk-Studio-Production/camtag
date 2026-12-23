@@ -518,14 +518,15 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       [`docs/batteria.md`](docs/batteria.md)
 - [x] Charging stops by itself when full (about 4.35 V); the fuel gauge
       already has the right capacity (642 mAh)
-- [ ] Consumption during the first three days off, before the screen goes
-      white
+- [x] Consumption during the first three days off, before the screen goes
+      white: 1.7-1.8 mA, about 130 mAh (20%); after 72 h it goes white and the
+      battery is disconnected
 - [x] Bluetooth receive from Brave on the Mac: creates `/camtag` even the
       first time and shows how many files it received; "Import from X3"
       brings the project back into the browser and leaves the cards as they are
 - [x] Receive speed from the Mac: 98 files, 1.1 MB in about 40 s (was 100 s)
       by requesting the 15 ms interval right after the MTU exchange
-- [ ] Very slow connections from the Mac, cause not found: on a Mac Studio
+- [x] Very slow connections from one Mac, known limit, cause not found: on a Mac Studio
       about one connection in 15 is served one exchange every 3 s for a minute
       or two, and a firmware update that hits one fails. Counted with
       `scripts/ble-prova.html` (it works with the normal firmware): 6 slow out
@@ -534,16 +535,14 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       configurator, a Mac restart, Wi-Fi, USB noise, the Bluetooth keyboard. A
       Bluetooth mouse in use makes it more frequent. Never seen from a
       MacBook Pro over many transfers: it looks specific to that Mac Studio,
-      which runs macOS 26 (the MacBook Pro runs 27). Last check: the Mac
-      Studio on macOS 27; after that the investigation closes either way (from
-      the Mac Studio, just retry). The
-      full story is in [`docs/bluetooth.md`](docs/bluetooth.md), "Collegamenti
+      an isolated case. Updating it to macOS 27 changed nothing: investigation
+      closed, just retry. The full story is in [`docs/bluetooth.md`](docs/bluetooth.md), "Collegamenti
       lentissimi dal Mac" (in Italian)
 - [x] Firmware update over Bluetooth: 864 KB in 26 s; the new firmware boots
       on trial and confirms itself, otherwise the bootloader rolls back
 - [x] Battery log downloaded over Bluetooth ("Battery log" button, in developer mode)
 - [x] Bluetooth from iPhone with BLE Link and Bluefy: sending, import and firmware
-- [ ] Bluetooth from the iOS app (`ios/`): sending, import and firmware
+- [x] Bluetooth from the iOS app (`ios/`): sending, import and firmware
 - [ ] Bluetooth from Android (Chrome)
 - [x] Real cards in portrait and landscape, X/Y in a loop, automatic rotation
       and lock (Y held)
@@ -569,7 +568,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
 - [x] X and Y by kind of page, A–D within the kind (firmware 0.5.0)
 - [x] Rotation thresholds (`kMinTiltG`, `kFlatG`, `ROTATE_STABLE_MS`), confirmed over days of use
 - [x] Ghosting: no shadows with a full refresh every 6 changes (`FULL_REFRESH_EVERY`)
-- [ ] Battery icon on the cards below 20% and while charging
+- [x] Battery icon on the cards below 20% and while charging
 
 ### Next steps
 
@@ -577,9 +576,8 @@ orientation and the card on screen, and waits for the X3 if it turns off:
    a Mac on an X3 with the original firmware (backup, install, restore); to
    try on other units and on Windows and Linux.
 2. **Feedback from the beta testers** on set.
-3. **Consumption when off** during the first three days, and from there the
-   time before going white (`OFF_BLANK_S`). A build configuration without
-   `CAMTAG_DEBUG` is also needed: today `x3` always has it on.
+3. **Build without `CAMTAG_DEBUG`**: it needs its own configuration, today
+   `x3` always has it on.
 4. **Screen** (`docs/schermo.md`): the rest that kicks in with USB connected. The
    spontaneous restart after rest, seen once, didn't happen again in 39 h of
    log. Heat above about 50 °C and direct sunlight for months damage the

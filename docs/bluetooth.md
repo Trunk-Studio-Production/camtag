@@ -201,13 +201,12 @@ veloci: mai contati con la pagina di prova, ma abbastanza da dire che il
 problema è del Mac Studio (o di quello che ha intorno: mouse, tastiera), non dei
 Mac in genere. Un conto formale sul MacBook Pro non serve.
 
-Differenza trovata tra i due: il MacBook Pro ha macOS 27, il Mac Studio l'ultima
-macOS 26. Il 25/11 il Mac Studio passa al 27: se dopo l'aggiornamento i lenti
-spariscono (contarli con `scripts/ble-prova.html`, ne servono una cinquantina
-per dirlo: con uno ogni 15 la probabilità di zero per caso è circa 3%), la
-causa era il Bluetooth di macOS 26. Se restano, l'indagine si chiude lo stesso:
-da iPhone e dal MacBook Pro va sempre, ed è un solo computer, che basta far
-riprovare. Le idee che seguono restano qui solo per chi incontrasse lo stesso
+**Con macOS 27 non cambia (nota del 23/12/2026): indagine chiusa.** Restava una
+differenza tra i due: il MacBook Pro aveva macOS 27, il Mac Studio il 26.
+Aggiornato anche il Mac Studio, i lenti ci sono ancora (riferito dal
+proprietario, non ricontati con la pagina di prova): non era il Bluetooth di
+macOS 26. Da iPhone e dal MacBook Pro continua a non capitare: resta un caso
+isolato di quel computer, da cui basta riprovare. Le idee che seguono restano qui solo per chi incontrasse lo stesso
 problema altrove. Che sia cominciato il 24/11
 non è dimostrato: il registro del Mac parte dal 23/11 pomeriggio, e con un lento
 ogni 10-20 collegamenti quattro veloci di fila sono normali. Idea non provata:

@@ -634,11 +634,11 @@ la posizione naturale è `Canvas::ROT_270`).
   senza risposta a `HELLO` o senza `ACK` in un invio (`BLE.slowMs`). Riavviare
   il Mac non cambia nulla (3 lenti su 38); da iPhone con BLE Link 0 su 80, e
   l'indagine è ferma lì (nota nei README). Dal MacBook Pro, in molti
-  trasferimenti, mai visto: è di quel Mac, un conto lì non serve. Il Mac Studio
-  ha macOS 26, il MacBook Pro il 27: il 25/11 si aggiorna e si riconta (una
-  cinquantina di collegamenti, `scripts/ble-prova.html`). Poi l'indagine si
-  chiude comunque: è l'unico computer che lo fa, basta riprovare. Non riaprirla
+  trasferimenti, mai visto. Con macOS 27 sul Mac Studio non è cambiato nulla
+  (23/12/2026): indagine chiusa, caso isolato di quel Mac, basta riprovare. Non riaprirla
   senza un secondo dispositivo che lo faccia.
+- App iOS: invio delle card e aggiornamento del firmware provati con l'X3, sempre ok
+  (23/12/2026). Android mai provato.
 - Cavo USB collegato a riposo (0.4.2): provato sull'X3 con `taratura.py usb`
   (22/11/2026, batteria piena, attraverso hub: 9 su 10 entro 10 s, porta in
   2,6-6,7 s, nessuna lettura sbagliata). Un hub senza computer si legge come un computer: lì
