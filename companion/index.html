@@ -31,6 +31,36 @@
     --accent: #bbff00; --accent-ink: #161a00; --accent-soft: #314107;
     --r-s: 6px; --r-m: 8px; --r-l: 14px; --gap: 16px; --bar-h: 52px;
   }
+  /* ---------- Stampa della lens chart (printChart) ----------
+     Si vede solo sulla carta. I fogli sono alti e larghi quanto entra sia in A4 sia in
+     Letter, senza chiedere il formato; le misure in mm sono le stesse di PRINT. */
+  #print { display: none; }
+  @media print {
+    html.printing, .printing body { background: #fff; margin: 0; padding: 0; height: auto; overflow: visible; color-scheme: light; }
+    .printing body > :not(#print) { display: none !important; }
+    .printing #print { display: block; color: #000; font-family: "Inter", sans-serif; font-variant-numeric: tabular-nums; line-height: 1.2;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #print .sheet { width: 210mm; height: 279mm; margin: 0 auto; padding: 11mm 10mm 9mm; display: flex; flex-direction: column; overflow: hidden; break-after: page; }
+    #print.land .sheet { width: 279mm; height: 209mm; padding: 9mm 10mm 8mm; }
+    #print .sheet:last-child { break-after: auto; }
+    #print .ph { flex: none; height: 14mm; padding: 0 6mm; border-radius: 2mm; background: #000; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+    #print .ph b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19pt; font-weight: 800; letter-spacing: -.01em; }
+    #print .ph span { flex: none; white-space: pre; text-align: right; font-size: 9.5pt; font-weight: 600; line-height: 1.35; }
+    #print .cols { flex: none; display: flex; gap: 8mm; margin-top: 3mm; }
+    #print .col { flex: 1; min-width: 0; }
+    #print .st { height: 9mm; display: flex; align-items: flex-end; gap: 2mm; padding-bottom: 1.4mm; border-bottom: .7mm solid #000; white-space: nowrap; font-size: 8.5pt; font-weight: 600; }
+    #print .st b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11pt; font-weight: 800; }
+    #print .st .n { margin-left: auto; }
+    #print .st em { font-style: normal; border: .35mm solid #000; border-radius: 1mm; padding: .2mm 1.4mm; }
+    #print .st.gap { margin-top: 5mm; }
+    #print .r { display: grid; align-items: center; border-bottom: .2mm solid #999; white-space: nowrap; }
+    #print .r.hd { height: 5mm; border: 0; font-size: 7pt; font-weight: 600; color: #444; }
+    #print .nt { overflow: hidden; font-size: 10pt; font-weight: 500; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    #print .many .nt { grid-column: 1 / -1; align-self: start; font-size: 7.5pt; line-height: 1; white-space: nowrap; display: block; text-overflow: ellipsis; color: #333; margin-top: -.6mm; padding-bottom: .4mm; }
+    #print .pf { margin-top: auto; display: grid; grid-template-columns: 1fr auto 1fr; font-size: 8pt; font-weight: 500; color: #444; }
+    #print .pf b { font-weight: 800; letter-spacing: .08em; color: #000; }
+    #print .pf :last-child { text-align: right; }
+  }
   :root.local { --accent: #4da6ff; --accent-ink: #00162e; --accent-soft: #0c2f55; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -278,9 +308,9 @@
   #simHint { margin: 0; text-align: center; }
 
   /* ---------- Invio via Bluetooth ---------- */
-  #bleDlg, #askDlg { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink);
+  #bleDlg, #askDlg, #printDlg { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink);
             width: min(480px, calc(100vw - 32px)); padding: 18px; overflow: visible; }
-  #bleDlg::backdrop, #askDlg::backdrop { background: rgba(0, 0, 0, .45); }
+  #bleDlg::backdrop, #askDlg::backdrop, #printDlg::backdrop { background: rgba(0, 0, 0, .45); }
   #bleDlg h3 { margin: 0 0 8px; padding-right: 24px; font-size: 15px; }
   /* La X sporge dallo spigolo in alto a destra. */
   #bleDlg .x { position: absolute; top: -14px; right: -14px; width: 34px; height: 34px; padding: 0; border-radius: 50%;
@@ -301,10 +331,13 @@
   #bleAttn .left { font-variant-numeric: tabular-nums; }
   @keyframes attn { 50% { box-shadow: 0 0 0 6px rgba(187, 255, 0, .18); } }
   @media (prefers-reduced-motion: reduce) { #bleAttn { animation: none; } }
-  #bleDlg .acts, #askDlg .acts { justify-content: center; gap: 8px; margin-top: 14px; }
+  #bleDlg .acts, #askDlg .acts, #printDlg .acts { justify-content: center; gap: 8px; margin-top: 14px; }
   #bleDlg .acts button, #askDlg .acts button { white-space: nowrap; }
   #askDlg { width: min(380px, calc(100vw - 32px)); }
   #askMsg { margin: 0; }
+  #printDlg { width: min(380px, calc(100vw - 32px)); }
+  #printDlg h3 { margin: 0 0 12px; font-size: 15px; }
+  #printDlg p { margin: 10px 0 0; }
   /* Sotto le azioni di tutti i giorni (importa, invia), in blocchi a parte: aggiornamento e prima installazione. */
   #bleDlg .usb { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
   #bleDlg .usb[hidden] { display: none; }
@@ -443,10 +476,12 @@
   <button id="exportJson" role="menuitem">Salva progetto</button>
   <hr>
   <button id="zipBtn" role="menuitem" title="Tutte le card, da copiare sulla microSD">Scarica le card (.zip)</button>
+  <button id="printBtn" role="menuitem" title="La lens chart su carta, con tutte le lenti">Stampa / PDF…</button>
 </div>
 <div class="pop menu" id="langMenu" role="menu"></div>
 <div class="pop menu" id="addMenu" role="menu">
   <button data-add="list" role="menuitem">Lista</button>
+  <button data-add="camset" role="menuitem" title="Una lista con le voci già scritte: risoluzione, fps, EI, WB…">Impostazioni camera</button>
   <button data-add="notes" role="menuitem">Note</button>
   <button data-add="lens" role="menuitem">Lente singola</button>
   <button data-add="patch" role="menuitem">Immagine</button>
@@ -463,6 +498,13 @@
 <dialog id="askDlg">
   <p id="askMsg"></p>
   <div class="acts"><button id="askNo">Annulla</button><button id="askYes" class="primary"></button></div>
+</dialog>
+<dialog id="printDlg">
+  <h3>Stampa la lens chart</h3>
+  <div id="printView"></div>
+  <p class="hint" id="printInfo"></p>
+  <p class="hint">Per avere un PDF scegli "Salva come PDF" nella finestra di stampa.</p>
+  <div class="acts"><button id="printNo">Annulla</button><button id="printGo" class="primary">Stampa</button></div>
 </dialog>
 <dialog id="bleDlg">
   <h3>CamTag via Bluetooth</h3>
@@ -562,6 +604,8 @@
 
   <section class="panel" id="editor"></section>
 </main>
+<style id="printPage"></style>
+<div id="print"></div>
 
 <script>
 // ============================================================================
@@ -592,6 +636,12 @@ const DEFAULTS = {
   list:  () => ({ formats: 'both', type: 'list', title: 'CAMERA DEPT', rows: ['DOP', '1st AC', '2nd AC', 'DIT', 'Gaffer'].map(item => ({ item, value: tc('Nome Cognome') })) }),
   notes: () => ({ formats: 'both', type: 'notes', title: tc('NOTE'), body: tc('*CH 1* Camera\n*CH 2* Elettrici\n\nScena 12 — _Steadicam_') }),
   patch: () => ({ formats: 'both', type: 'patch', img: null, fit: 'contain', dither: 'atkinson', threshold: 128, contrast: 0, pivot: 128, invert: false, caption: '' }),
+};
+// Schede pronte del menu Aggiungi: sono schede di un tipo di DEFAULTS, già compilate.
+// Impostazioni camera: solo le voci, senza valori d'esempio (su una card finita sul set
+// sembrerebbero veri). Niente ND, che sta nei filtri, né diaframma, che cambia di continuo.
+const TEMPLATES = {
+  camset: () => ({ formats: 'both', type: 'list', title: tc('IMPOSTAZIONI CAMERA'), rows: ['Risoluzione', 'Sensore', 'FPS', 'Shutter', 'Codec', 'ISO base', 'EI', 'WB', 'LUT', 'Frameline'].map(item => ({ item: tc(item), value: '' })) }),
 };
 const TYPE_LABEL = { lens: 'Lente', list: 'Lista', notes: 'Note', patch: 'Immagine' };  // patch: il tipo interno e il nome dei file restano
 // Lingua delle card (state.lang) e delle scritte dell'X3 (state.deviceLang: lang= in
@@ -2940,16 +2990,17 @@ function lensDataEditor(l, e) {
       } })));
   }
   box.append(grid);
-  if (base) {
-    const note = (lensOverrides[l.dbId] || {}).note || '';
-    box.append(h('label', { class: 'fld' }, h('span', { class: 'lab' }, 'Nota (es. "anello frontale 114 mm del noleggio")'),
-      h('input', { type: 'text', value: note, onchange: ev => {
+  // Nota: solo sulla stampa (lensNote), mai sulle card.
+  box.append(h('label', { class: 'fld' }, h('span', { class: 'lab' }, 'Nota, solo sulla stampa (es. numero di serie)'),
+      h('input', { type: 'text', value: e.note || '', onchange: ev => {
+        if (!base) { l.note = ev.target.value.trim(); changed(true); return; }
         const o = { ...(lensOverrides[l.dbId] || {}) };
         if (ev.target.value.trim()) o.note = ev.target.value.trim(); else delete o.note;
         if (Object.keys(o).length) lensOverrides[l.dbId] = o; else delete lensOverrides[l.dbId];
         saveOverrides(); changed(true);
-      } })),
-      h('div', { class: 'acts' },
+      } })));
+  if (base) {
+    box.append(h('div', { class: 'acts' },
         h('button', { class: 'small', disabled: !lensOverrides[l.dbId], onclick: () => { delete lensOverrides[l.dbId]; saveOverrides(); changed(true); } }, 'Ripristina i dati della scheda'),
         info('La modifica vale per questa lente in tutte le produzioni.')));
   }
@@ -3665,7 +3716,7 @@ renderLangMenu();
 menuButton($('#langBtn'), $('#langMenu'));
 menuButton($('#addBtn'), $('#addMenu'));
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
-  state.cards.push(DEFAULTS[b.dataset.add]()); save(); selectScreen({ kind: 'card', i: state.cards.length - 1 });
+  state.cards.push((TEMPLATES[b.dataset.add] || DEFAULTS[b.dataset.add])()); save(); selectScreen({ kind: 'card', i: state.cards.length - 1 });
 });
 const setView = v => { view = v; ui.view = v; saveUi(); drawPreview(); };
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -3691,6 +3742,146 @@ $('#zipBtn').onclick = async () => {
   try { zip = await buildZip(); } catch (e) { console.error(e); say(e.message); return; }
   download(await zip.generateAsync({ type: 'blob' }), 'camtag.zip');
 };
+
+// ---------- Stampa / PDF della lens chart ----------
+// Su carta non c'è il limite di righe dell'X3: tutte le lenti, sempre divise per serie
+// (e attacco), con il nome per esteso; quindi niente sigle né righe in negativo. Prima
+// l'impaginazione `big` (poche lenti: righe alte e una colonna vuota per scrivere a
+// penna), se sta in un foglio; se no `many`, su quanti fogli servono. Le righe (mm, da
+// `hi` a `lo`) sono le più alte che, a parità di fogli, spezzano meno serie: una serie si
+// divide solo se è più lunga di una colonna. `h` = altezza delle colonne, `w` = larghezza utile.
+const PRINT = {
+  port: { w: 190, h: 233, big: { n: 1, hi: 14, lo: 9 }, many: { n: 2, hi: 11, lo: 7 } },
+  land: { w: 259, h: 164, big: { n: 2, hi: 13, lo: 8.5 }, many: { n: 3, hi: 11, lo: 7.75 } },
+  title: 9, head: 5, gap: 5, colGap: 8, note: 3.5,
+};
+function printSets() {
+  const m = new Map(), split = mountSplit(), count = new Map();
+  for (const l of sortedLenses()) {
+    const k = `${seriesKey(l)}|${l.mount || ''}`;
+    if (!m.has(k)) m.set(k, { name: l.brand === l.series ? l.series : `${l.brand} ${l.series}`, mount: l.mount || '', lenses: [] });
+    m.get(k).lenses.push(l);
+    count.set(l.mount || '', (count.get(l.mount || '') || 0) + 1);
+  }
+  const zoomSet = s => state.zoomsLast && s.lenses.every(isZoom) ? 1 : 0;
+  // Dividendo per attacco: dal più numeroso, senza attacco in fondo, come sull'X3.
+  const byMount = (a, b) => (a.mount === '') - (b.mount === '') || count.get(b.mount) - count.get(a.mount) || a.mount.localeCompare(b.mount);
+  return [...m.values()].sort((a, b) => (split ? byMount(a, b) : 0) || zoomSet(a) - zoomSet(b) || b.lenses.length - a.lenses.length);
+}
+// Nota della lente (✎): si vede solo sulla stampa, es. il numero di serie. Con la
+// colonna Note (`big`) sta lì, se no in una riga piccola sotto i dati (PRINT.note mm in più).
+const lensNote = l => (l.note || '').trim();
+// Colonne riempite in ordine con righe alte `row`: elenco di blocchi { set, rows, cont, gap }.
+function printPack(sets, row, H, big) {
+  const top = PRINT.title + PRINT.head, cols = [[]], rowH = l => row + (!big && lensNote(l) ? PRINT.note : 0);
+  let y = 0;
+  const next = () => { cols.push([]); y = 0; };
+  for (const set of sets) {
+    const n = set.lenses.length, full = top + set.lenses.reduce((a, l) => a + rowH(l), 0);
+    if (y && y + PRINT.gap + full > H && (full <= H || H - y - PRINT.gap - top < 4 * row)) next();
+    for (let i = 0; i < n;) {
+      const gap = y > 0; if (gap) y += PRINT.gap;
+      let k = 0, used = 0;
+      while (i + k < n && y + top + used + rowH(set.lenses[i + k]) <= H + 1e-6) used += rowH(set.lenses[i + k++]);
+      cols.at(-1).push({ set, rows: set.lenses.slice(i, i + k), cont: i > 0, gap });
+      y += top + used; i += k;
+      if (i < n) next();
+    }
+  }
+  return cols;
+}
+function printLayout(sets, orient) {
+  const P = PRINT[orient], cuts = cols => cols.flat().filter(b => b.cont).length;
+  const pick = ({ n, hi, lo }, pages, big) => {
+    let best = null;
+    for (let row = hi; row >= lo; row -= 0.25) {
+      const cols = printPack(sets, row, P.h, big);
+      if (Math.ceil(cols.length / n) <= pages && (!best || cuts(cols) < cuts(best.cols))) best = { n, row, cols, big, pages: Math.ceil(cols.length / n) };
+    }
+    return best;
+  };
+  return pick(P.big, 1, true) || pick(P.many, Math.ceil(printPack(sets, P.many.lo, P.h).length / P.many.n), false);
+}
+function renderPrint(orient) {
+  const sets = printSets(), L = printLayout(sets, orient), P = PRINT[orient];
+  // Testi già nella lingua delle card: niente h(), che li tradurrebbe in quella dell'interfaccia.
+  const el = (tag, cls, text, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; e.append(...kids); return e; };
+  const count = n => `${n} ${tc(n === 1 ? 'lente' : 'lenti')}`;
+  // Colonne della tabella in mm: l'ultima, nell'impaginazione grande, è per le note a penna.
+  const colW = (P.w - PRINT.colGap * (L.n - 1)) / L.n, both = state.distUnit === 'both';
+  const fr = L.big ? [40, 24, both ? 42 : 27] : both ? [22, 15, 30] : [28, 18, 20];
+  if (state.lensFront) fr.push(L.big ? 18 : 15);
+  if (L.big) fr.push(colW - fr.reduce((a, b) => a + b, 0));
+  const k = colW / fr.reduce((a, b) => a + b, 0), widths = fr.map(w => w * k), tpl = widths.map(w => `${w.toFixed(2)}mm`).join(' ');
+  // Decimali fissi (T 2.0, CF 0.60 m), così i numeri restano in colonna.
+  const all = sets.flatMap(s => s.lenses), dec = (s, n, re = /\d+(\.\d+)?/g) => s.replace(re, x => (+x).toFixed(Math.max(n, (x.split('.')[1] || '').length)));
+  const printSpecs = l => lensSpecs(l).map(([k, v], i) => [k, i === 0 ? dec(v, 1) : i === 1 && state.distUnit !== 'ft' ? dec(v, 2, /^\d+(\.\d+)?/) : v]);
+  // Misura unica per colonna: quella della riga, o meno se il testo più lungo non ci sta
+  // (gli "0" al posto delle cifre: su carta sono tutte larghe uguali). Le escursioni, di
+  // focale e di T, hanno la loro.
+  const g = newCanvas(1, 1)[1], size = L.row * 1.9;
+  const fit = (texts, weight, w, max) => {
+    g.font = `${weight} 100px ${FONT}`;
+    return Math.min(max, ...texts.map(x => (w - 4) / (g.measureText(x.replace(/\d/g, '0')).width / 100) / (25.4 / 72)));
+  };
+  const big = Math.min(size, 24), specs = all.map(printSpecs);
+  const focal = z => fit(all.filter(l => isZoom(l) === z).map(focalText), 800, widths[0], big);
+  const fs = { false: focal(false), true: focal(true) };
+  const isRange = v => /\d-\d/.test(v);
+  const vs = specs[0].map((_, i) => [false, true].map(r => fit(specs.map(x => x[i][1]).filter(v => isRange(v) === r), 600, widths[i + 1], big * (i === 2 ? 0.66 : 0.78))));
+  const cell = (text, weight, pt, color) => { const e = el('span', '', text); e.style.cssText = `font-weight:${weight};font-size:${pt.toFixed(1)}pt${color ? `;color:${color}` : ''}`; return e; };
+  const line = (cls, ...cells) => { const e = el('div', 'r' + cls, null, ...cells); e.style.gridTemplateColumns = tpl; return e; };
+  // Il nome della serie si stringe se è lungo (accanto ci sono numero di lenti e attacco).
+  const name = b => { const e = el('b', '', b.set.name); g.font = `800 100px ${FONT}`; e.style.fontSize = `${Math.max(8, Math.min(11, (colW - (b.cont ? 44 : 30)) / (g.measureText(b.set.name).width / 100) / (25.4 / 72))).toFixed(1)}pt`; return e; };
+  const block = b => [
+    el('div', 'st' + (b.gap ? ' gap' : ''), null, name(b), ...(b.cont ? [el('span', '', tc('(segue)'))] : []), el('span', 'n', count(b.set.lenses.length)), ...(b.set.mount ? [el('em', '', b.set.mount)] : [])),
+    line(' hd', ...['mm', ...specs[0].map(x => x[0]), ...(L.big ? [tc('Note')] : [])].map(x => el('span', '', x))),
+    ...b.rows.map(l => { const e = line('', cell(focalText(l), 800, fs[isZoom(l)]), ...printSpecs(l).map(([, v], i) => cell(v, i === 2 ? 500 : 600, vs[i][+isRange(v)], i === 2 ? '#333' : '')));
+      const note = lensNote(l); if (note) e.append(el('span', 'nt', note));
+      const below = note && !L.big ? PRINT.note : 0;
+      e.style.height = `${L.row + below}mm`; e.style.gridTemplateRows = `minmax(0, 1fr)${below ? ` ${below}mm` : ''}`; return e; }),
+  ];
+  const title = state.production.trim(), date = new Date().toLocaleDateString(state.lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const foot = count(all.length) + (specs.some(x => x.some(([, v]) => v.includes('*'))) ? ' · ' + tc('* diverso dalla scheda del costruttore') : '');
+  const box = $('#print'); box.className = orient;
+  box.replaceChildren(...Array.from({ length: L.pages }, (_, p) => {
+    const cols = Array.from({ length: L.n }, (_, i) => el('div', 'col', null, ...(L.cols[p * L.n + i] || []).flatMap(block)));
+    return el('div', `sheet ${L.big ? 'big' : 'many'}`, null,
+      el('div', 'ph', null, el('b', '', (title || 'LENS CHART').toUpperCase()), el('span', '', (title ? 'LENS CHART\n' : '') + date)),
+      el('div', 'cols', null, ...cols),
+      el('div', 'pf', null, el('span', '', foot), el('b', '', 'CAMTAG'), el('span', '', `${p + 1} / ${L.pages}`)));
+  }));
+}
+async function printChart(orient) {
+  await Promise.all([500, 600, 800].map(w => document.fonts.load(`${w} 40px "Inter"`).catch(() => {})));
+  renderPrint(orient);
+  // Orientamento sì, formato no: resta quello della stampante (A4 o Letter).
+  $('#printPage').textContent = `@page { size: ${orient === 'land' ? 'landscape' : 'portrait'}; margin: 0; }`;
+  // Il titolo della pagina è il nome proposto per il PDF.
+  const root = document.documentElement, title = document.title;
+  document.title = `${state.production.trim() || 'CamTag'} - lens chart`;
+  root.classList.add('printing');
+  addEventListener('afterprint', () => { root.classList.remove('printing'); document.title = title; $('#printPage').textContent = ''; }, { once: true });
+  window.print();
+}
+function printDialog() {
+  if (!state.lenses.length) { say(t('Nessuna lente da stampare: aggiungile nella Lens chart.')); return; }
+  const dlg = $('#printDlg'), sets = printSets();
+  const draw = () => {
+    const o = ui.print === 'land' ? 'land' : 'port', pages = printLayout(sets, o).pages;
+    $('#printView').replaceChildren(seg([['port', 'Verticale'], ['land', 'Orizzontale']], o, v => { ui.print = v; saveUi(); draw(); }, 'Orientamento del foglio'));
+    $('#printInfo').textContent = `${plural(state.lenses.length, 'lente', 'lenti')} · ${plural(pages, 'foglio', 'fogli')}`;
+  };
+  draw();
+  $('#printNo').onclick = () => dlg.close();
+  $('#printGo').onclick = () => { dlg.close(); printChart(ui.print === 'land' ? 'land' : 'port'); };
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  dlg.showModal();
+  $('#printGo').focus();
+}
+$('#printBtn').onclick = printDialog;
+// Nell'app per iPhone e iPad window.print() non fa nulla: niente voce nel menu.
+$('#printBtn').hidden = !!window.webkit?.messageHandlers?.camtagBle;
 $('#simHint').append(info('Clic sui tasti come sul dispositivo. Tenuto premuto 0,8 s (o Maiusc+clic): Y blocca la rotazione, X apre il Bluetooth, A o B nei filtri aprono la modifica degli stadi (X o Y la chiudono). L\'azione scatta mentre tieni premuto, senza aspettare il rilascio.\nIl power breve blocca e sblocca i tasti: la pagina resta, con un lucchetto accanto al power. Tenuto premuto un secondo spegne e riaccende: da spento resta la schermata di spento (una scheda con "Schermata di spento" accesa, o il solo nome) e gli altri tasti non fanno nulla. Da acceso l\'X3 sente i tasti in ogni momento.\nDa tastiera: A B C D X Y, P = power. Le funzioni seguono il comportamento previsto per il firmware.'));
 
 // Anteprima e simulatore stanno sempre tutti nello schermo: lo spazio libero sotto la

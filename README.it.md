@@ -240,10 +240,15 @@ Schermate:
   (`docs/camera.md`).
 - **Filtri** (automatica): kit ND e diottrie (i tasti +/− del dispositivo
   scorrono solo questi), formato ND, kit dei vetri (più gradazioni per famiglia in un colpo) e stadi del mattebox, da 1 a 3 (il `+` apre 4, 5 e 6, per mattebox più grandi o un vetro montato fuori; vedi `docs/filtri.md`).
-- **Schede manuali**: lista (righe voce e valore: crew, contatti…), note, lente singola, immagine (un logo, un QR…).
+- **Schede manuali**: lista (righe voce e valore: crew, contatti…), impostazioni camera (una lista con le voci già scritte: risoluzione, fps, EI, WB…), note, lente singola, immagine (un logo, un QR…).
 
 "Progetto ▾ › Scarica le card (.zip)" crea `camtag.zip`: la cartella `camtag/` va copiata nella
 radice della microSD.
+
+"Progetto ▾ › Stampa / PDF…" mette tutta la lens chart su carta (A4 o Letter, in verticale o
+in orizzontale): tutte le lenti, divise per serie, su quanti fogli servono. Con poche lenti c'è
+anche una colonna Note. La nota scritta su una lente con ✎ (es. il numero di serie) esce qui e
+mai sull'X3. Non serve un X3; nell'app per iPhone e iPad non c'è.
 
 **Simulatore** (pulsante sopra l'anteprima): l'X3 disegnato con tutti i tasti
 cliccabili (anche da tastiera: A–D, X e Y, P = power). X (precedente) e Y

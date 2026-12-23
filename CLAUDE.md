@@ -479,6 +479,17 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   Ordine per focale (minima per gli zoom); "Zoom in fondo, dopo i prime"
   (`state.zoomsLast`, in `sortedLenses`) li mette dopo i prime sulla stessa
   lens chart (accesa di partenza), ed è nascosta quando le pagine sono separate.
+- "Impostazioni camera" nel menu Aggiungi (`TEMPLATES`): una Lista con le voci già scritte e i
+  valori vuoti (niente esempi, che sul set sembrerebbero veri). Senza ND (sta nei filtri) né
+  diaframma (cambia a ogni inquadratura).
+- Stampa / PDF (`printDialog`, `PRINT`, `printLayout`, `renderPrint`; menu Progetto): solo la
+  lens chart, con la stampa del browser, verticale di partenza (`ui.print`), nella lingua delle
+  card. Sempre divisa per serie, senza limite di 11 righe né sigle né negativo; poche lenti =
+  righe alte e colonna Note, tante = più colonne e più fogli, senza spezzare le serie. I
+  fogli entrano sia in A4 sia in Letter, senza chiedere il formato. Nascosta nell'app iOS
+  (riconosciuta da `messageHandlers.camtagBle`). La nota della
+  lente (✎, `lensNote`) esce solo qui, mai sull'X3: nella colonna Note o in piccolo sotto la
+  riga. È il posto dei numeri di serie, che non hanno un campo loro.
 - ND e diottrie: +/− sul dispositivo, scorrendo solo i valori del kit scelto
   nel configuratore web. Nella scala dell'ND entrano anche i totali fatti con
   **due vetri** spuntati nel configuratore web (`ndCombos`, `ndComboList`: mai un

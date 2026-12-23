@@ -241,10 +241,15 @@ Screens:
   cycle only through these), ND format, glass kit (several grades per family
   at once) and mattebox stages, from 1 to 3 (`+` opens 4, 5 and 6, for bigger
   matte boxes or a glass mounted outside; see `docs/filtri.md`).
-- **Manual cards**: list (item and value rows: crew, contacts…), notes, single lens, image (a logo, a QR code…).
+- **Manual cards**: list (item and value rows: crew, contacts…), camera settings (a list with the items already written: resolution, fps, EI, WB…), notes, single lens, image (a logo, a QR code…).
 
 "Project ▾ › Download cards (.zip)" creates `camtag.zip`: copy the `camtag/` folder to the root of
 the microSD.
+
+"Project ▾ › Print / PDF…" puts the whole lens chart on paper (A4 or Letter, portrait or
+landscape): every lens, grouped by series, on as many sheets as needed. With few lenses there is
+also a Notes column. The note you write on a lens with ✎ (e.g. its serial number) is printed here
+and never shown on the X3. No X3 needed; not available in the iPhone and iPad app.
 
 **Simulator** (button above the preview): the X3 drawn with all buttons
 clickable (also from the keyboard: A–D, X and Y, P = power). X (previous) and Y
