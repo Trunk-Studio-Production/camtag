@@ -451,7 +451,7 @@ valori e link del costruttore, poi li riportiamo qui con questi passi.
 
 `{ "version": 1, "verified": true, "filters": [ { ...famiglia... } ] }`. Ogni
 famiglia ha `id` (stabile: il configuratore web lo salva nel kit), `brand` (`""`
-per i vetri generici), `name`, `category` (`diffusione`, `effetti`, `contrasto`,
+per i vetri generici), `name`, `short` (la sigla, facoltativa e unica nel catalogo), `category` (`diffusione`, `effetti`, `contrasto`,
 `degradante`, `polarizzatore`, `protezione`, `colore`), `strengths` (gradazioni
 come stringhe; `""` = il vetro senza gradazione, vuota se non ne ha), `sources`,
 `checked`, `notes`; `twoSlots: true` se può occupare due stadi del mattebox
@@ -459,6 +459,12 @@ come stringhe; `""` = il vetro senza gradazione, vuota se non ne ha), `sources`,
 
 - Le gradazioni sono quelle che il costruttore produce, mai una scala uguale per
   tutti: chi ne ha altre le aggiunge a mano nel configuratore web.
+- **Sigle** (24/12/2026): prima quelle nei codici prodotto Tiffen (BPM, PM, WBPM, WPM, GG,
+  BRZGG, SATIN, PEARL, SFX, WSFX, BDFX, DDFX, GDFX, HDTVFX, SG, BSG, GOGL, ASATIN, APEARL,
+  ABPEARL, DF, BF, NF, SMQ, LC, UC, DC), poi quelle dei noleggi (codici AbelCine: HBM, CS,
+  BGG, BSATIN) e delle etichette da set in commercio (BPM, PM, HBM, POLA, S/E). Non trovate,
+  fatte sullo stesso modello: BPEARL e BSFX (Tiffen scrive BLKPEARL e BLKSFX), BNET, RS, RB, TS e
+  BFROST (BF è già Black Fog). Senza sigla i nomi già corti.
 - **Tiffen** (14/12/2026): le gradazioni vendute nei formati cine 4x5.65 e
   6.6x6.6 sul negozio Tiffen, unite; tiffen.com bloccava la lettura automatica e
   lo stesso catalogo è stato letto dalla vetrina ufficiale `ko.tiffen.com`. Dove

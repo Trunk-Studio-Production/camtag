@@ -14,8 +14,9 @@
 //         durante gli aggiornamenti dello schermo: nessuna pressione va persa.
 //         A B C D (bilancieri)      = mai cambio pagina; sulla lens chart di più
 //                                     pagine sfogliano le sue pagine, sulla schermata
-//                                     filtri cambiano ND e diottria e, tenendo A o B,
-//                                     aprono la modifica degli stadi (Filters.h)
+//                                     filtri cambiano ND e diottria, sulla pagina Camera
+//                                     lente e ND; tenuti, su tutte e due aprono il
+//                                     cambio filtri (Filters.h)
 //         power                     = blocca/sblocca i tasti: la pagina resta, con un
 //                                     lucchetto accanto al power
 //         power tenuto premuto      = spegni; da spento, accendi
@@ -242,9 +243,10 @@ uint32_t lastReceiveDrawMs = 0;
 filters::Config fltCfg;
 filters::State flt;
 String fltDir;                // cartella dei pezzi, "/camtag/NN_filters"
-int fltSel = -1;              // in modifica: stadio selezionato; -1 = fuori dalla modifica
+int fltSel = -1;              // cambio filtri: stadio scelto (Change::sel); -1 = chiuso
+filters::Change fltChange;    // cambio filtri aperto, sulla pagina Filtri o Camera
 uint32_t fltSettleAt = 0;     // quando rimettere a posto gli stadi; 0 = nulla in sospeso
-uint32_t fltEditUntil = 0;    // fine della modifica senza tocchi
+uint32_t fltEditUntil = 0;    // fine del cambio filtri senza tocchi
 bool fltDrawn = false;        // il framebuffer ha la schermata filtri: si aggiorna a pezzi
 
 // Pagina Camera (specifica: docs/camera.md; lettura e composizione in Camera.cpp). Il
@@ -951,7 +953,7 @@ void drawHints() {
   const Canvas natural = canvas(kNaturalRot);
   const int q = kQuarterTurns[rotation];
   if (cameraOn())
-    filters::drawHints(content, natural, camCfg.hints[q], q);
+    filters::drawHints(content, natural, fltSel >= 0 ? fltCfg.changeHints[q] : camCfg.hints[q], q);
   else
     filters::drawHints(content, natural, fltCfg, q, fltSel >= 0);
 }
@@ -1050,7 +1052,8 @@ void showCard(int index, Refresh mode, const char* banner = nullptr) {
   }
   camDrawn = !fltDrawn && cameraOn();
   if (camDrawn) {
-    if (!camera::drawParts(c, camCfg, camLens, camDir.c_str(), fltCfg, flt, fltDir.c_str(), camera::kPartAll))
+    if (!camera::drawParts(c, camCfg, camLens, camDir.c_str(), fltCfg, flt, fltDir.c_str(), camera::kPartAll,
+                           fltSel))
       LOGF("[camera] mancano dei pezzi in %s o in %s\n", camDir.c_str(), fltDir.c_str());
     drawHints();
   }
@@ -1171,27 +1174,32 @@ bool filtersSettle(bool redraw) {
   return changed;
 }
 
-void filtersEnterEdit() {
+// Cambio filtri (docs/filtri.md), uguale sulle pagine Filtri e Camera: si apre e si
+// chiude tenendo A, B, C o D. Logica in Filters.cpp (change*).
+bool changePage() { return filtersOn() || (cameraOn() && fltCfg.ok && camCfg.box()); }
+
+void changeArm() { fltEditUntil = millis() + fltCfg.editTimeoutS * 1000UL; }
+
+void changeEnter() {
   const bool settled = filtersSettle(false);  // si ridisegna tutto qui sotto
-  int ok[filters::kMaxStages];
-  if (!fltCfg.stageCount || !filters::editableStages(fltCfg, flt.stages, flt.ndShown, flt.dioShown, ok)) {
-    if (settled && fltCfg.stageCount) showCard(current, false);
+  if (!filters::changeOpen(fltCfg, flt, fltChange)) {
+    if (settled || fastShadow) showCard(current, false);
     return;
   }
-  fltSel = ok[0];
-  fltEditUntil = millis() + fltCfg.editTimeoutS * 1000UL;
-  logFilters("modifica");
+  fltSel = fltChange.sel;
+  changeArm();
+  logFilters("cambio");
   showCard(current, Refresh::Fast);  // cambiano anche le indicazioni dei tasti
 }
 
-void filtersExitEdit() {
+void changeExit() {
   fltSel = -1;
   saveFilters();
-  logFilters("fine modifica");
+  logFilters("fine cambio");
   showCard(current, true);  // refresh completo all'uscita
 }
 
-// Prima di spegnersi: niente modifica né riordino in sospeso. true se va ridisegnata.
+// Prima di spegnersi: niente cambio filtri né riordino in sospeso. true se va ridisegnata.
 bool filtersFlush() {
   bool dirty = fltSel >= 0;
   fltSel = -1;
@@ -1204,27 +1212,9 @@ bool filtersFlush() {
 }
 
 // Pressione breve sulla schermata filtri ('A'…'D', 'X', 'Y'). false = il tasto non è suo
-// (X e Y fuori dalla modifica cambiano pagina).
+// (X e Y cambiano pagina).
 bool filtersPress(char k) {
   const int q = kQuarterTurns[rotation];  // con il blocco i tasti restano quelli del contenuto
-  if (fltSel >= 0) {
-    if (k == 'X' || k == 'Y') {
-      filtersExitEdit();
-      return true;
-    }
-    if (k == 'A' || k == 'B')
-      fltSel = filters::editNav(fltCfg, flt, fltSel, fltCfg.editRow[q][k - 'A']);
-    else
-      filters::editValue(fltCfg, flt, fltSel, fltCfg.editVal[q][k - 'C']);
-    fltSel = filters::editFix(fltCfg, flt, fltSel);
-    fltEditUntil = millis() + fltCfg.editTimeoutS * 1000UL;
-    logFilters("modifica");
-    if (fltSel < 0)
-      filtersExitEdit();
-    else
-      filtersUpdate(filters::kPartList, Refresh::Fast);
-    return true;
-  }
   const filters::Config::Key a = k <= 'D' ? fltCfg.keys[q][k - 'A'] : filters::Config::Key();
   if (a.role == filters::kNone) {
     // Qualsiasi altro tasto applica subito il riordino in sospeso.
@@ -1254,7 +1244,7 @@ void cameraUpdate(uint8_t parts, Refresh mode) {
     return;
   }
   Canvas c = canvas(drawnRot);
-  camera::drawParts(c, camCfg, camLens, camDir.c_str(), fltCfg, flt, fltDir.c_str(), parts);
+  camera::drawParts(c, camCfg, camLens, camDir.c_str(), fltCfg, flt, fltDir.c_str(), parts, fltSel);
   if (mode == Refresh::Fast)
     presentFast();
   else
@@ -1294,6 +1284,24 @@ bool cameraPress(char k) {
     cameraArmSettle();  // per togliere l'ombra dei veloci
   }
   return true;  // qui A–D non sfogliano le pagine
+}
+
+// Pressione breve con il cambio filtri aperto: X e Y chiudono, A–D cambiano. Si ridisegna
+// solo il mattebox.
+void changeKey(char k) {
+  if (k == 'X' || k == 'Y') {
+    changeExit();
+    return;
+  }
+  changeArm();
+  const int q = kQuarterTurns[rotation];  // con il blocco i tasti restano quelli del contenuto
+  if (!filters::changePress(fltCfg, flt, fltChange, fltCfg.changeKeys[q][k - 'A'])) return;
+  fltSel = fltChange.sel;
+  logFilters("cambio");
+  if (cameraOn())
+    cameraUpdate(camera::kPartBox, Refresh::Fast);
+  else
+    filtersUpdate(filters::kPartDio | filters::kPartList, Refresh::Fast);
 }
 
 void toggleRotationLock() {
@@ -1941,7 +1949,7 @@ void releaseBus() {
     bleupload::stop();
     receiving = false;
   }
-  // Niente modifica degli stadi né riordino in sospeso: alla riaccensione si riparte puliti.
+  // Niente cambio filtri né riordino in sospeso: alla riaccensione si riparte puliti.
   filtersFlush();
   bannerUntilMs = 0;
   if (why != Off::Blank) logBattery(battery::kOff, static_cast<int>(why));
@@ -2467,15 +2475,15 @@ char keyName(uint8_t btn) {
   return 0;
 }
 
-// Tasti che fanno qualcosa anche tenuti: X (ricezione), Y (blocco) e, sulla schermata
-// filtri, A o B (modifica degli stadi).
-bool hasLongPress(char k) { return k == 'X' || k == 'Y' || (filtersOn() && (k == 'A' || k == 'B')); }
+// Tasti che fanno qualcosa anche tenuti: X (ricezione), Y (blocco) e, dove c'è il mattebox
+// (pagine Filtri e Camera), A–D (cambio filtri).
+bool hasLongPress(char k) { return k == 'X' || k == 'Y' || (k >= 'A' && k <= 'D' && changePage()); }
 
 void longPress(char k) {
   if (fltSel >= 0) {
-    filtersExitEdit();  // in modifica X, Y e A o B tenuti chiudono soltanto
-  } else if (k == 'A' || k == 'B') {
-    filtersEnterEdit();
+    changeExit();  // a cambio aperto ogni tasto tenuto chiude soltanto
+  } else if (k >= 'A' && k <= 'D') {
+    changeEnter();
   } else {
     filtersSettle(false);
     if (k == 'X')
@@ -2504,7 +2512,9 @@ void shortPress(char k) {
     return;
   }
   if (cards.empty()) return;
-  if (filtersOn() && filtersPress(k)) {
+  if (fltSel >= 0) {
+    changeKey(k);
+  } else if (filtersOn() && filtersPress(k)) {
     // fatto dalla schermata filtri
   } else if (cameraOn() && cameraPress(k)) {
     // fatto dalla pagina Camera
@@ -2588,7 +2598,7 @@ void toggleKeyLock() {
   keysLocked = !keysLocked;
   LOGF("[camtag] tasti %s\n", keysLocked ? "bloccati" : "liberi");
   prefs.putBool("keylock", keysLocked);
-  // Sotto il blocco non resta niente in sospeso: modifica chiusa, stadi a posto.
+  // Sotto il blocco non resta niente in sospeso: cambio filtri chiuso, stadi a posto.
   filtersFlush();
   bannerUntilMs = 0;
   keyHeld = 0;
@@ -2683,8 +2693,8 @@ void loop() {
     }
   }
   if (fltSel >= 0 && static_cast<int32_t>(millis() - fltEditUntil) >= 0) {
-    LOGF("[filtri] modifica chiusa dopo %u s senza tocchi\n", fltCfg.editTimeoutS);
-    filtersExitEdit();
+    LOGF("[filtri] cambio chiuso dopo %u s senza tocchi\n", fltCfg.editTimeoutS);
+    changeExit();
   }
 
   if (bannerUntilMs && millis() > bannerUntilMs) {

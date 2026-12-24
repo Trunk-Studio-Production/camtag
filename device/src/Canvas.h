@@ -23,6 +23,7 @@ class Canvas {
   void setPixel(int x, int y, bool black);
   void fillRect(int x, int y, int w, int h, bool black);
   void strokeRect(int x, int y, int w, int h, int t, bool black);
+  void invertRect(int x, int y, int w, int h);
 
   // Status text with the built-in 5x7 font (uppercase, digits, . / : - % ! _).
   void text(int x, int y, const char* s, int scale, bool black = true);

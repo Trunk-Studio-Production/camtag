@@ -38,7 +38,7 @@ CamTag è un progetto indipendente e open source, non affiliato a Xteink.
   frontale diverso, per esempio) è una modifica locale, segnata con `*`.
 - **Pagina Camera.** Il nome della camera in grande, la lente montata in questo
   momento con i suoi dati e sotto il mattebox. Un bilanciere cambia la lente,
-  l'altro l'ND.
+  l'altro l'ND; tenendo premuto un tasto si cambiano gli altri filtri.
 - **Schermata filtri.** ND e diottria si cambiano con i bilancieri, e gli
   stadi del mattebox mostrano cosa c'è davanti alla lente, stadio per stadio.
 - **Crew, note, immagini.** Tutte le altre card che servono sulla camera.
@@ -114,9 +114,10 @@ provato sul set da assistenti operatore al lavoro. Software libero sotto GPL v3.
    - A, B, C, D non cambiano card: sfogliano le pagine della lens chart, sulla
      pagina Camera cambiano lente e ND e, sulla schermata filtri, ND e diottria
      (indicazioni accanto ai tasti)
-   - **schermata filtri**: tieni **A** o **B** per modificare gli stadi del
-     mattebox (A/B scelgono lo stadio, C/D il vetro); si esce con X o Y, tenendo
-     di nuovo A o B, o da soli dopo 5 s senza tocchi (`docs/filtri.md`)
+   - **A, B, C o D tenuto premuto (0,8 s)** sulle pagine Filtri e Camera: apre il
+     cambio filtri. I quattro tasti diventano stadio, filtro, − e +, sempre in
+     quest'ordine per chi guarda; si chiude con X o Y, o da solo dopo 5 s senza
+     tocchi (`docs/filtri.md`)
    - **power**: blocca e sblocca i tasti. La pagina resta com'è, con un
      lucchetto accanto al power
    - **power tenuto premuto (1 s)**: spegne; da spento, accende sull'ultima
@@ -224,8 +225,8 @@ I dati restano nel browser; "Salva progetto" esporta un JSON da reimportare.
 **Privacy.** I progetti non escono mai dal browser. Per sapere quanti X3 usano
 CamTag, il configuratore web pubblicato manda un conteggio anonimo, senza cookie
 né dati personali: quando la pagina di installazione finisce un'installazione
-(`install/0.8.0`), la prima volta che questo browser si collega a un X3 via
-Bluetooth (`x3/0.8.0`) e quando si apre il configuratore web o la pagina di
+(`install/0.9.0`), la prima volta che questo browser si collega a un X3 via
+Bluetooth (`x3/0.9.0`) e quando si apre il configuratore web o la pagina di
 installazione (`visita/…`, con il solo nome del sito da cui si arriva). Non
 conta nient'altro, e senza rete non succede nulla.
 Il contatore è in `companion/count.js`.
@@ -239,7 +240,7 @@ Schermate:
   schermata filtri. ↑ e ↓ spostano la pagina tra i tipi di pagina
   (`docs/camera.md`).
 - **Filtri** (automatica): kit ND e diottrie (i tasti +/− del dispositivo
-  scorrono solo questi), formato ND, kit dei vetri (più gradazioni per famiglia in un colpo) e stadi del mattebox, da 1 a 3 (il `+` apre 4, 5 e 6, per mattebox più grandi o un vetro montato fuori; vedi `docs/filtri.md`).
+  scorrono solo questi), formato ND, kit dei vetri (più gradazioni per filtro in un colpo) e stadi del mattebox, da 1 a 3 (il `+` apre 4, 5 e 6, per mattebox più grandi o un vetro montato fuori; vedi `docs/filtri.md`).
 - **Schede manuali**: lista (righe voce e valore: crew, contatti…), impostazioni camera (una lista con le voci già scritte: risoluzione, fps, EI, WB…), note, lente singola, immagine (un logo, un QR…).
 
 "Progetto ▾ › Scarica le card (.zip)" crea `camtag.zip`: la cartella `camtag/` va copiata nella
@@ -496,7 +497,7 @@ schermo, e aspetta l'X3 se si spegne:
 .venv/bin/python scripts/x3-test.py versi --carica   # compila e carica prima
 .venv/bin/python scripts/x3-test.py card             # con le card sopra
 .venv/bin/python scripts/x3-test.py filtri           # con la schermata filtri sopra
-.venv/bin/python scripts/x3-test.py camera           # con la pagina Camera sopra (firmware 0.8.0)
+.venv/bin/python scripts/x3-test.py camera           # con la pagina Camera sopra (firmware 0.9.0)
 .venv/bin/python scripts/x3-test.py log              # registro dal vivo
 .venv/bin/python scripts/x3-test.py batteria         # consumi misurati (docs/batteria.md)
 ```
@@ -547,12 +548,14 @@ schermo, e aspetta l'X3 se si spegne:
       `lensPageDir` nel simulatore)
 - [x] Schermata filtri (`x3-test.py filtri`): legge le card del [configuratore web](https://trunk-studio-production.github.io/camtag/)
       così come sono; ND e diottria con i bilancieri e indicazioni dei tasti nei
-      4 versi, riordino degli stadi dopo 2 s, modifica degli stadi (entrata,
-      scelta di stadio e vetro, uscita da sola dopo 5 s e con Y); il mezzo
+      4 versi, riordino degli stadi dopo 2 s; il mezzo
       refresh dopo 2 s fermi toglie l'ombra dei cambi veloci di ND e diottria
-- [ ] Pagina Camera (firmware 0.8.0): lente e ND con i bilancieri nei 4 versi,
-      refresh veloce e ombre, lente ricordata dopo lo spento, tempi dell'invio
-      con un kit di lenti grande (per ora provata solo sull'host)
+- [x] Cambio filtri (firmware 0.9.0) sulle pagine Filtri e Camera: stadio, filtro,
+      − e + nei 4 versi, refresh veloce e ombre, uscita da solo dopo 5 s e con Y
+- [x] Pagina Camera (dal firmware 0.8.0): lente e ND con i bilancieri nei 4 versi,
+      refresh veloce e ombre
+- [ ] Pagina Camera: lente ricordata dopo lo spento, tempi dell'invio con un kit di
+      lenti grande
 - [x] Rotazione bloccata che ferma tutto: girando l'X3 schermata filtri,
       indicazioni e bilancieri restano quelli del verso bloccato
 - [x] Nessun tasto perso: prima cadevano tutti durante un aggiornamento dello

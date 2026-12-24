@@ -105,12 +105,19 @@ Una regola sola, ogni volta che ND o diottria cambiano gli stadi che occupano
 - Un vetro da due stadi è una casella alta due righe: i due numeri a sinistra,
   il nome al centro, nessun separatore in mezzo. Vale anche per la diottria,
   che nella sua riga si chiama per esteso (`Diottria +1`).
+- Negli stadi i vetri si leggono con il nome completo o con la **sigla**
+  (`filters.shortNames`): quella scritta nel kit (`effects[].short`), se no quella del
+  catalogo, se no il nome. Con le sigle la diottria è `DIOP +1`. L'Elenco filtri ha sempre
+  i nomi completi. Per il firmware cambiano solo i pezzi: `kit.labels` resta con i nomi, così
+  l'X3 non riparte dai valori iniziali.
 - Se il kit dei vetri è vuoto la lista degli stadi non compare.
 
 ## Tasti nella schermata filtri
 
-- A|B = diottria −/+, C|D = ND −/+. Ruotato di 90° in senso orario i due
-  bilancieri si scambiano, così ognuno comanda il valore che gli sta accanto.
+- A|B = diottria −/+, C|D = ND −/+ con l'X3 dritto. I due valori hanno sempre lo
+  stesso posto per chi guarda (dalla 0.9.0): con i tasti in basso o in alto la
+  diottria a sinistra e l'ND a destra, di lato l'ND in alto e la diottria in basso.
+  Quindi A|B è la diottria a 0° e 270°, l'ND a 90° e 180°.
   "+" sta sempre sul capo in alto o a destra per chi guarda.
 - X = pagina precedente, Y = pagina successiva (in ciclo, su tutte le pagine),
   Y tenuto = blocco rotazione. A e B non cambiano mai pagina.
@@ -118,30 +125,44 @@ Una regola sola, ogni volta che ND o diottria cambiano gli stadi che occupano
   ancora premuto: si vede subito l'effetto e il rilascio che segue non conta.
   Le pressioni brevi si leggono al rilascio.
 
-## Modifica degli stadi
+## Cambio filtri
 
-- **Tieni A o B** per entrare. La riga dello stadio selezionato va in negativo,
-  sulla stessa schermata (ND e diottria restano visibili). Si parte dal primo
-  stadio selezionabile. Niente cursori lampeggianti.
-- **A/B** spostano la selezione fra gli stadi (si ferma al primo e all'ultimo).
-  Gli stadi dell'ND e quelli vuoti davanti alla diottria non si selezionano: si
-  parte dal primo libero. La diottria si seleziona (intera, in negativo) quando
-  ha posto per avanzare: un vetro scelto lì prende il suo posto e lei avanza
-  davanti. Se non resta nulla da selezionare, la modifica non si apre. Un vetro da due stadi si seleziona
-  intero (due righe in negativo) e la selezione lo salta in un passo.
-- **C/D** cambiano il vetro dello stadio selezionato. L'ordine è: vuoto, poi
-  tutti i vetri del kit nell'ordine del kit (per famiglia), saltando quelli già
-  in un altro stadio. Un vetro da due stadi compare solo se anche lo stadio
-  dopo è libero. Arrivati in fondo si ricomincia dall'inizio.
-- **X o Y** per uscire, con un tocco solo; vale anche tenere di nuovo A o B.
-  In modifica X e Y fanno soltanto questo: non cambiano schermata e non
-  bloccano la rotazione.
-- Dopo **5 secondi** senza tocchi la modifica è accettata e si esce da soli:
-  uscire a mano non è necessario.
-- In modifica ND e diottria non si cambiano.
-- Le indicazioni dei tasti diventano ▲ ▼ per A|B e − + per C|D ("+" in alto o
-  a destra, come fuori dalla modifica).
-- Aggiornamenti parziali della riga mentre si modifica, completo all'uscita.
+Dal firmware 0.9.0. Uguale nella schermata filtri e nella pagina Camera, dove cambia
+la stessa cosa: gli stadi e la diottria, che qui è un filtro come gli altri. L'ND resta
+sul suo bilanciere, fuori dal cambio filtri.
+
+- **Tieni A, B, C o D** per aprirlo. La riga dello stadio scelto va in negativo; si parte
+  dal primo dopo l'ND. Il riordino in sospeso si applica prima.
+- I quattro tasti hanno sempre lo stesso ordine per chi guarda, da sinistra o dall'alto:
+  **stadio**, **filtro**, poi il bilanciere della **gradazione** ("+" a destra o in alto).
+
+  | Verso | A | B | C | D |
+  |---|---|---|---|---|
+  | 0° (naturale) | stadio | filtro | − | + |
+  | 90° | stadio | filtro | + | − |
+  | 180° | + | − | filtro | stadio |
+  | 270° | − | + | filtro | stadio |
+
+- **Stadio**: passa al successivo, in ciclo. Si saltano gli stadi dell'ND e quelli vuoti
+  davanti alla diottria, tranne il primo se lei può avanzare: un vetro messo lì le va
+  dietro.
+- **Filtro**: passa al successivo, in ciclo: vuoto, le famiglie del kit nel loro ordine,
+  la diottria. Si saltano quelle che lì non hanno nulla da mettere (gradazioni tutte in
+  altri stadi, un vetro da due senza posto, una diottria che non entra o che è già in un
+  altro stadio). Cambiando famiglia resta la gradazione **più vicina** all'ultima scelta
+  (la prima, se non sono numeri); la diottria parte dalla prima del kit.
+- **−/+**: gradazioni della famiglia, nell'ordine del kit, fermandosi alla più alta. "−"
+  sotto la prima toglie il filtro, "+" rimette la famiglia tolta.
+- La diottria si può scegliere in qualsiasi stadio, ma si mette dove dicono le regole:
+  subito davanti all'ultimo vetro. Se non c'è posto esce il vetro più avanti.
+- Ogni pressione riparte dal mattebox com'era quando si è scelto lo stadio, senza quello
+  che c'era lì: **passare per un valore non sposta e non toglie nulla**. Si conferma
+  cambiando stadio o uscendo.
+- **Con soli ND e diottrie nel kit** (niente stadi) va in negativo il riquadro della
+  diottria e bastano − e +. Con soli ND non si apre.
+- **X o Y** chiudono con un tocco, senza cambiare pagina; vale anche tenere un tasto
+  qualsiasi. Dopo **5 secondi** senza tocchi si chiude da solo.
+- Aggiornamenti veloci del solo mattebox, completo alla chiusura.
 - Il dispositivo ricorda il contenuto degli stadi, come ND e diottria.
 
 ## Configuratore web
@@ -193,11 +214,18 @@ sfondo ha vuoti i riquadri di ND e diottria e l'area degli stadi.
   stadio dell'ND (1). La diottria, se ci sta tutta dopo l'ND, occupa
   `dio.slots` stadi subito dopo l'ultimo vetro (o dopo l'ND, o dallo stadio 1);
   i vetri stanno fino a `stages.count - dio.slots`. Gli stadi davanti alla
-  diottria sono vuoti (`fxn`) e non si selezionano. `stages.settle`: secondi di valori fermi prima di
+  diottria sono vuoti (`fxn`). `stages.settle`: secondi di valori fermi prima di
   rimettere a posto i vetri (regola in "Quando manca posto").
 - `<verso>.list` (x, y, larghezza, altezza dell'area), `<verso>.listRow`
   (altezza di una riga), `<verso>.listNum` (larghezza della colonna del numero).
-- `edit.keys.<gradi>`, `edit.hints.<gradi>`, `edit.timeout` (secondi).
+- `kit.family` (numero della famiglia di ogni vetro) e `kit.grade` (gradazione in
+  millesimi: 1/4 = 250, 0.9 = 900; `-` = non è un numero), per il cambio filtri.
+- `change.keys.<gradi>`: `stage`, `family`, `grade+`, `grade-`; `change.hints.<gradi>`: le
+  indicazioni, nella lingua delle card. `edit.timeout`: secondi senza tocchi.
+  Le card di prima della 0.9.0 non le hanno: il firmware usa la tabella qui sopra, le
+  indicazioni nella sua lingua, e ogni vetro fa famiglia a sé.
+- `edit.keys.<gradi>`, `edit.hints.<gradi>`: la modifica degli stadi dei firmware prima
+  della 0.9.0 (tieni A o B; A|B stadio, C|D vetro). La 0.9.0 le ignora.
 
 Pezzi, tutti `.bmp` con `.p.bmp` per il verticale:
 
@@ -208,8 +236,7 @@ Pezzi, tutti `.bmp` con `.p.bmp` per il verticale:
 - `fxdK`: il vetro ND K (da 1, come in `nd.glasses`) per le righe degli stadi
   dell'ND; solo normale, perché quelle righe non si selezionano.
 - `fxoI`, `fxsoI`: la diottria al passo I (da 1) per i suoi stadi, alta
-  `dio.slots` righe, normale e selezionata (in modifica, quando si sceglie il
-  suo posto per mettervi un vetro).
+  `dio.slots` righe, normale e selezionata.
 
 Ogni riga ha `stN` a sinistra. Nello stadio in cui un vetro comincia, subito a
 destra va il suo pezzo (`fxG`, `fxdK` o `fxoI`), che copre tutte le righe che
@@ -217,5 +244,6 @@ occupa; nel secondo stadio di un vetro da due non si disegna altro. Fra una
 riga e la successiva il firmware disegna un separatore nero da 2 px, in cima
 alla riga: largo tutta la lista, ma solo quanto la colonna del numero
 (`listNum`) nel secondo stadio di un vetro da due. Un vetro selezionato ha in
-negativo il suo pezzo e i numeri di tutti i suoi stadi. Comporre i pezzi deve
+negativo il suo pezzo e i numeri di tutti i suoi stadi. Il riquadro grande della
+diottria scelto nel cambio filtri lo inverte il firmware (`dioI` in negativo). Comporre i pezzi deve
 dare l'anteprima del configuratore web pixel per pixel.

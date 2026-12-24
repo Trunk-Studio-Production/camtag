@@ -41,7 +41,7 @@ una pressione più corta di così può sfuggire.
 - Con la USB collegata a un computer non va mai a riposo: nel sonno leggero la
   porta sparirebbe. Il computer deve mancare da almeno 3 s (`USB_GONE_MS`), e
   dopo ogni avvio resta sveglio almeno 15 s (`BOOT_AWAKE_MS`).
-- Non va a riposo durante la ricezione Bluetooth, la modifica degli stadi, un
+- Non va a riposo durante la ricezione Bluetooth, il cambio filtri, un
   riordino in sospeso o un banner a schermo.
 - La microSD resta alimentata (vedi "Da chiarire").
 
@@ -136,7 +136,7 @@ ricollegamento la linguetta USB è comparsa in pochi secondi.
   il power che sblocca (`drawLock`; nel simulatore `drawLockIcon`): come le
   indicazioni dei tasti segue la rotazione del dispositivo e resta dritto per
   chi legge. Compare con un aggiornamento veloce, sparisce con un mezzo refresh.
-- Bloccando si chiude la modifica degli stadi e si applica il riordino in
+- Bloccando si chiude il cambio filtri e si applica il riordino in
   sospeso. Non si blocca durante la ricezione Bluetooth.
 - A riposo, con i tasti bloccati, il chip non ha tasti da guardare: dorme un
   secondo alla volta (il power lo sveglia da solo), quindi consuma meno:

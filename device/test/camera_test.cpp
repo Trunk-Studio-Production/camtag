@@ -64,7 +64,7 @@ constexpr Canvas::Rotation kByQuarter[4] = {Canvas::ROT_270, Canvas::ROT_180, Ca
 
 struct Case {
   std::string name;
-  int lens = 0;
+  int lens = 0, sel = -1;
   filters::State s;
 };
 
@@ -88,6 +88,7 @@ int runVariant(const Variant& v, const std::string& dump) {
   if (!fc.ok || !cc.ok) return 0;
   CHECK(cc.lensCount == 3 && cc.lensStart == 2, "%s: lenti %d, partenza %d", v.dir, cc.lensCount, cc.lensStart);
   CHECK(cc.land.list.on == v.list && cc.port.list.on == v.list, "%s: stadi nello screen.ini", v.dir);
+  CHECK(cc.box(), "%s: mattebox", v.dir);
   CHECK(cc.land.nd.on == v.tiles && cc.port.nd.on == v.tiles && cc.land.dio.on == v.tiles, "%s: riquadri grandi", v.dir);
   CHECK(camera::stepLens(cc, 2, 1) == 0 && camera::stepLens(cc, 0, -1) == 2 && camera::stepLens(cc, 1, 1) == 2,
         "%s: lenti in ciclo", v.dir);
@@ -119,7 +120,7 @@ int runVariant(const Variant& v, const std::string& dump) {
       Case c;
       int nd, ndShown, dio;
       std::string st;
-      ss >> c.name >> c.lens >> nd >> ndShown >> dio >> st;
+      ss >> c.name >> c.lens >> nd >> ndShown >> dio >> c.sel >> st;
       c.s.nd = static_cast<uint8_t>(nd);
       c.s.ndShown = static_cast<uint8_t>(ndShown);
       c.s.dio = c.s.dioShown = static_cast<uint8_t>(dio);
@@ -149,7 +150,8 @@ int runVariant(const Variant& v, const std::string& dump) {
       FsFile f = openFile(base + (Canvas::isPortrait(rot) ? "/camtag/01_camera.p.bmp" : "/camtag/01_camera.bmp"));
       CHECK(cv.drawBmp(f) == Canvas::BmpResult::Ok, "%s: sfondo", v.dir);
     }
-    CHECK(camera::drawParts(cv, cc, c.lens, camDir.c_str(), fc, c.s, fltDir.c_str(), camera::kPartAll),
+    CHECK(camera::drawParts(cv, cc, c.lens, camDir.c_str(), fc, c.s, fltDir.c_str(), camera::kPartAll,
+                            c.sel),
           "%s: pezzi mancanti (%s)", v.dir, c.name.c_str());
   };
 
@@ -175,10 +177,26 @@ int runVariant(const Variant& v, const std::string& dump) {
       if (!dump.empty()) {
         Canvas content(fb.data(), kPW, kPH, kWB, rot);
         const Canvas natural(fb.data(), kPW, kPH, kWB, kByQuarter[0]);
-        filters::drawHints(content, natural, cc.hints[q], q);
+        filters::drawHints(content, natural, c.sel >= 0 ? fc.changeHints[q] : cc.hints[q], q);
         saveBmp(fb, dump + "/" + v.dir + "-" + c.name + "-" + std::to_string(q * 90) + ".bmp");
       }
     }
+  }
+  // La diottria scelta nel cambio filtri, senza stadi: in negativo anche nella schermata filtri.
+  for (int q = 0; v.tiles && q < 4; q++) {
+    const Canvas::Rotation rot = kByQuarter[q];
+    std::vector<uint8_t> fb(kWB * kPH);
+    Canvas cv(fb.data(), kPW, kPH, kWB, rot);
+    cv.clear();
+    FsFile f = openFile(base + (Canvas::isPortrait(rot) ? "/camtag/02_filters.p.bmp" : "/camtag/02_filters.bmp"));
+    CHECK(cv.drawBmp(f) == Canvas::BmpResult::Ok, "%s: sfondo dei filtri", v.dir);
+    filters::State s;
+    s.nd = s.ndShown = 3;
+    s.dio = s.dioShown = 2;
+    CHECK(filters::drawParts(cv, fc, s, fltDir.c_str(), filters::kSelTile, filters::kPartAll), "%s: pezzi dei filtri", v.dir);
+    const int d = diffBits(fb, reference("filtri", rot));
+    CHECK(d == 0, "%s: diottria scelta a %d°: %d px", v.dir, q * 90, d);
+    screens++;
   }
   return screens;
 }

@@ -7,6 +7,7 @@
    "id": "tiffen-black-pro-mist",
    "brand": "Tiffen",
    "name": "Black Pro-Mist",
+   "short": "BPM",
    "category": "diffusione",
    "strengths": [
     "1/16",
@@ -32,6 +33,7 @@
    "id": "tiffen-pro-mist",
    "brand": "Tiffen",
    "name": "Pro-Mist",
+   "short": "PM",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -55,6 +57,7 @@
    "id": "tiffen-warm-black-pro-mist",
    "brand": "Tiffen",
    "name": "Warm Black Pro-Mist",
+   "short": "WBPM",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -74,6 +77,7 @@
    "id": "tiffen-warm-pro-mist",
    "brand": "Tiffen",
    "name": "Warm Pro-Mist",
+   "short": "WPM",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -92,6 +96,7 @@
    "id": "tiffen-glimmerglass",
    "brand": "Tiffen",
    "name": "Glimmerglass",
+   "short": "GG",
    "category": "diffusione",
    "strengths": [
     "1/16",
@@ -117,6 +122,7 @@
    "id": "tiffen-black-glimmerglass",
    "brand": "Tiffen",
    "name": "Black Glimmerglass",
+   "short": "BGG",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -138,6 +144,7 @@
    "id": "tiffen-bronze-glimmerglass",
    "brand": "Tiffen",
    "name": "Bronze Glimmerglass",
+   "short": "BRZGG",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -158,6 +165,7 @@
    "id": "tiffen-black-satin",
    "brand": "Tiffen",
    "name": "Black Satin",
+   "short": "BSATIN",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -181,6 +189,7 @@
    "id": "tiffen-satin",
    "brand": "Tiffen",
    "name": "Satin",
+   "short": "SATIN",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -201,6 +210,7 @@
    "id": "tiffen-pearlescent",
    "brand": "Tiffen",
    "name": "Pearlescent",
+   "short": "PEARL",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -220,6 +230,7 @@
    "id": "tiffen-black-pearlescent",
    "brand": "Tiffen",
    "name": "Black Pearlescent",
+   "short": "BPEARL",
    "category": "diffusione",
    "strengths": [
     "1/16",
@@ -242,6 +253,7 @@
    "id": "tiffen-soft-fx",
    "brand": "Tiffen",
    "name": "Soft/FX",
+   "short": "SFX",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -265,6 +277,7 @@
    "id": "tiffen-black-soft-fx",
    "brand": "Tiffen",
    "name": "Black Soft/FX",
+   "short": "BSFX",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -283,6 +296,7 @@
    "id": "tiffen-warm-soft-fx",
    "brand": "Tiffen",
    "name": "Warm Soft/FX",
+   "short": "WSFX",
    "category": "diffusione",
    "strengths": [
     "1/4",
@@ -302,6 +316,7 @@
    "id": "tiffen-black-diffusion-fx",
    "brand": "Tiffen",
    "name": "Black Diffusion/FX",
+   "short": "BDFX",
    "category": "diffusione",
    "strengths": [
     "1/4",
@@ -324,6 +339,7 @@
    "id": "tiffen-digital-diffusion-fx",
    "brand": "Tiffen",
    "name": "Digital Diffusion/FX",
+   "short": "DDFX",
    "category": "diffusione",
    "strengths": [
     "1/4",
@@ -344,6 +360,7 @@
    "id": "tiffen-gold-diffusion-fx",
    "brand": "Tiffen",
    "name": "Gold Diffusion/FX",
+   "short": "GDFX",
    "category": "diffusione",
    "strengths": [
     "1/4",
@@ -364,6 +381,7 @@
    "id": "tiffen-hdtv-fx",
    "brand": "Tiffen",
    "name": "HDTV/FX",
+   "short": "HDTVFX",
    "category": "diffusione",
    "strengths": [
     "1/4",
@@ -384,6 +402,7 @@
    "id": "tiffen-soft-glow",
    "brand": "Tiffen",
    "name": "Soft Glow",
+   "short": "SG",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -406,6 +425,7 @@
    "id": "tiffen-black-soft-glow",
    "brand": "Tiffen",
    "name": "Black Soft Glow",
+   "short": "BSG",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -428,6 +448,7 @@
    "id": "tiffen-golden-glow",
    "brand": "Tiffen",
    "name": "Golden Glow",
+   "short": "GOGL",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -450,6 +471,7 @@
    "id": "tiffen-antique-satin",
    "brand": "Tiffen",
    "name": "Antique Satin",
+   "short": "ASATIN",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -468,6 +490,7 @@
    "id": "tiffen-antique-pearlescent",
    "brand": "Tiffen",
    "name": "Antique Pearlescent",
+   "short": "APEARL",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -486,6 +509,7 @@
    "id": "tiffen-antique-black-pearlescent",
    "brand": "Tiffen",
    "name": "Antique Black Pearlescent",
+   "short": "ABPEARL",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -504,6 +528,7 @@
    "id": "tiffen-black-net",
    "brand": "Tiffen",
    "name": "Black Net",
+   "short": "BNET",
    "category": "diffusione",
    "strengths": [
     "1",
@@ -539,6 +564,7 @@
    "id": "tiffen-double-fog",
    "brand": "Tiffen",
    "name": "Double Fog",
+   "short": "DF",
    "category": "effetti",
    "strengths": [
     "1/8",
@@ -560,6 +586,7 @@
    "id": "tiffen-black-fog",
    "brand": "Tiffen",
    "name": "Black Fog",
+   "short": "BF",
    "category": "effetti",
    "strengths": [
     "1/8",
@@ -579,6 +606,7 @@
    "id": "tiffen-night-fog",
    "brand": "Tiffen",
    "name": "Night Fog",
+   "short": "NF",
    "category": "effetti",
    "strengths": [
     "1/8",
@@ -598,6 +626,7 @@
    "id": "tiffen-smoque",
    "brand": "Tiffen",
    "name": "Smoque",
+   "short": "SMQ",
    "category": "effetti",
    "strengths": [
     "1/4",
@@ -618,6 +647,7 @@
    "id": "tiffen-low-contrast",
    "brand": "Tiffen",
    "name": "Low Contrast",
+   "short": "LC",
    "category": "contrasto",
    "strengths": [
     "1/8",
@@ -641,6 +671,7 @@
    "id": "tiffen-ultra-contrast",
    "brand": "Tiffen",
    "name": "Ultra Contrast",
+   "short": "UC",
    "category": "contrasto",
    "strengths": [
     "1/8",
@@ -661,6 +692,7 @@
    "id": "tiffen-dark-contrast",
    "brand": "Tiffen",
    "name": "Dark Contrast",
+   "short": "DC",
    "category": "contrasto",
    "strengths": [
     "1/8",
@@ -682,6 +714,7 @@
    "id": "schneider-hollywood-black-magic",
    "brand": "Schneider",
    "name": "Hollywood Black Magic",
+   "short": "HBM",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -701,6 +734,7 @@
    "id": "schneider-classic-soft",
    "brand": "Schneider",
    "name": "Classic Soft",
+   "short": "CS",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -719,6 +753,7 @@
    "id": "schneider-black-frost",
    "brand": "Schneider",
    "name": "Black Frost",
+   "short": "BFROST",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -737,6 +772,7 @@
    "id": "schneider-radiant-soft",
    "brand": "Schneider",
    "name": "Radiant Soft",
+   "short": "RS",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -759,6 +795,7 @@
    "id": "schneider-radiant-black",
    "brand": "Schneider",
    "name": "Radiant Black",
+   "short": "RB",
    "category": "diffusione",
    "strengths": [
     "1/8",
@@ -793,6 +830,7 @@
    "id": "schneider-true-streak",
    "brand": "Schneider",
    "name": "True-Streak",
+   "short": "TS",
    "category": "effetti",
    "strengths": [
     "1 mm",
@@ -811,6 +849,7 @@
    "id": "generic-nd-grad-soft-h",
    "brand": "",
    "name": "ND Grad Soft Oriz.",
+   "short": "ND SE",
    "category": "degradante",
    "strengths": [
     "0.3",
@@ -830,6 +869,7 @@
    "id": "generic-polarizer",
    "brand": "",
    "name": "Polarizzatore",
+   "short": "POLA",
    "category": "polarizzatore",
    "strengths": [
     "lineare",

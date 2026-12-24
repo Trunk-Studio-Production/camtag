@@ -32,7 +32,7 @@ costruttori di lenti e filtri nei dati vanno bene.
   nuova va lì con le due lingue, e se il simulatore la disegna anche in `DEV_TEXT`.
   `Filters.cpp` è la schermata filtri provabile sull'host (lettura di
   `screen.ini`, regole degli stadi portate dal simulatore con gli stessi nomi,
-  composizione dei pezzi, indicazioni); tasti, tempi e refresh sono in `main.cpp`,
+  composizione dei pezzi, indicazioni, cambio filtri `change*`); tasti, tempi e refresh sono in `main.cpp`,
   con riposo e spento (`rest`, `powerOff`). `Battery.cpp` legge il fuel gauge e
   scrive il registro dei consumi (`/camtag-batteria.csv`, specifica in `docs/batteria.md`).
   Problemi aperti dello schermo: `docs/schermo.md`.
@@ -188,6 +188,8 @@ costruttori di lenti e filtri nei dati vanno bene.
   le gradazioni sono quelle dei costruttori, con `sources`, `checked` e `notes` per famiglia
   (Tiffen: gradazioni vendute nei formati cine; mai gradazioni inventate). Quelle che mancano
   si aggiungono a mano nel kit ("+ gradazione"). Regole in `data/README.md`.
+  `short` = sigla (unica nel catalogo): con "Nomi sulle schermate: Sigle" (`filters.shortNames`,
+  spenta di partenza) gli stadi mostrano BPM, HBM…; si cambia per famiglia nel kit (`e.short`).
 - Lancio: i README (`README.md`, `README.it.md`, allineati) aprono per chi
   scopre il progetto (cosa fa, prova nel browser, cosa serve, contribuire); il
   tecnico sta sotto "For developers". `docs/img/` ha immagini provvisorie fatte
@@ -385,8 +387,9 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
 - Schermata filtri (specifica completa in `docs/filtri.md`): lo sfondo ha vuoti
   i riquadri dei valori e l'area degli stadi. La cartella `NN_filters/` contiene
   `screen.ini` v3 (riquadri e area stadi per orientamento, tasti e indicazioni
-  per verso `keys.<gradi>`, `hints.<gradi>`, `edit.keys.<gradi>`,
-  `edit.hints.<gradi>`, `edit.timeout`, vetri `kit.*` con `kit.slots`,
+  per verso `keys.<gradi>`, `hints.<gradi>`, `change.keys.<gradi>`,
+  `change.hints.<gradi>`, `edit.timeout`; `edit.keys`/`edit.hints` solo per i firmware
+  prima della 0.9.0; vetri `kit.*` con `kit.slots`, `kit.family`, `kit.grade`,
   `stages.count`, `stages.nd`, `stages.start`, `stages.settle`, `dio.slots`, e
   per l'ND `nd.glasses`, `nd.parts`) e i pezzi: `ndI`, `dioI` (I = passo, 0 =
   nessuno); `stN`/`stsN` colonna del numero dello stadio N, normale e
@@ -403,10 +406,10 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   (40 px in verticale, 64 in orizzontale) per le indicazioni dei tasti; la barra
   del titolo invece arriva ai bordi, e le indicazioni vi si disegnano sopra in
   un riquadro bianco con bordo nero.
-- Bilancieri nella schermata filtri (regola unica in `rockerAction`): ogni
-  bilanciere comanda il valore che gli sta accanto, quindi a 90° in senso orario
-  A|B diventa ND e C|D diottria. "+" sta sempre sul capo in alto o a destra per
-  chi guarda (a 90° e 180° è il primo tasto, A o C).
+- Bilancieri nella schermata filtri (regola unica in `rockerAction`), sempre allo stesso
+  posto per chi guarda: diottria (o lente, pagina Camera) a sinistra e ND a destra; di
+  lato, ND in alto. Quindi A|B è l'ND a 90° e 180°. "+" sta sempre sul capo in alto o a
+  destra (a 90° e 180° è il primo tasto, A o C).
 - Anche il protocollo Bluetooth (`docs/bluetooth.md`) è un contratto tra i due.
 - Il formato è un contratto tra `companion/` e `device/`: se cambi uno, aggiorna
   l'altro.
@@ -523,12 +526,13 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   escono i più avanti; quando l'ND libera stadi tornano indietro di altrettanti
   verso la lente. Il simulatore tiene il suo
   stato (`sim.nd`, `sim.dio`, `sim.stages`) separato dai valori di partenza. Sul dispositivo si cambiano in
-  **modifica** (`simEditPress`), sulla stessa schermata: tieni A o B per
-  entrare; dopo 5 s senza tocchi la modifica è accettata e si esce da soli
-  (subito con X o Y, o tenendo A o B); A/B scelgono lo stadio, C/D
-  scorrono vuoto + i vetri liberi del kit, ricominciando in fondo. Selezione =
-  riga in negativo, niente cursore lampeggiante; aggiornamenti parziali,
-  completo all'uscita. Diottrie e ND restano su A|B e C|D fuori dalla modifica.
+  **cambio filtri** (dalla 0.9.0, `change*` nel simulatore e in `Filters.cpp`), uguale su
+  Filtri e Camera: tieni A, B, C o D; i tasti diventano stadio, filtro, − e +, sempre in
+  quest'ordine per chi guarda. La diottria lì è un filtro come gli altri; l'ND no. Ogni
+  pressione riparte dal mattebox di quando si è scelto lo stadio, così passare per un
+  valore non sposta nulla. Si chiude con X, Y, un tasto tenuto o dopo 5 s. Selezione in
+  negativo; senza stadi va in negativo il riquadro della diottria (`kSelTile`).
+  Nei testi si dice "filtro", non "famiglia".
 - Energia (`docs/batteria.md`): per chi lo usa gli stati sono due. **Acceso**
   mostra le card e sente i tasti in ogni momento: dopo 5 s senza tocchi va a
   riposo (sonno leggero, tasti letti ogni 25 ms, verso ogni secondo) senza che
@@ -554,14 +558,14 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   dispositivo, dritto per chi legge. A riposo da bloccato il chip dorme un
   secondo alla volta. Spegnendo il blocco si toglie.
 - Tasti (dalla 0.5.0): X (precedente) e Y (successivo) cambiano **tipo** in
-  ciclo, sempre alla prima pagina del tipo (`stepType`). Schermata filtri A/B =
-  diottria −/+, C/D = ND −/+. Altrove A–D sfogliano solo le pagine del tipo, in
+  ciclo, sempre alla prima pagina del tipo (`stepType`). Filtri e Camera: vedi
+  Bilancieri. Altrove A–D sfogliano solo le pagine del tipo, in
   ciclo; i due tasti di un bilanciere fanno lo stesso, avanza quello a destra o
   in basso per chi guarda, arretra quello a sinistra o in alto (`lensPageDir`,
   `stepPage`). Con una pagina sola non fanno nulla. Y tenuto =
   blocco rotazione. X tenuto = ricezione via Bluetooth (X o Y escono). La
-  pressione breve si legge al rilascio; quella lunga (0,8 s, anche A o B per la
-  modifica) scatta allo scadere del tempo con il tasto ancora giù, e il
+  pressione breve si legge al rilascio; quella lunga (0,8 s, anche A–D per il
+  cambio filtri) scatta allo scadere del tempo con il tasto ancora giù, e il
   rilascio che segue non conta (`holdFired` nel firmware, `simDown`/`simUp`).
   Nel firmware i tasti A–D, X e Y li legge `keyScan` (compito a parte, ogni 5 ms, anche
   durante gli aggiornamenti dello schermo) in una coda con l'ora: una pressione
@@ -575,9 +579,9 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   giù vuole vedere tutto a testa in giù. Sbloccando il contenuto raggiunge
   subito la posizione vera.
 - Refresh della schermata filtri: veloce (`FAST_REFRESH`, solo i pezzi
-  cambiati) per ND, diottria e modifica; mezzo dopo `stages.settle` s fermi
+  cambiati) per ND, diottria e cambio filtri; mezzo dopo `stages.settle` s fermi
   (riordino degli stadi), sempre se a schermo restano ombre dei veloci
-  (`fastShadow`); completo all'uscita dalla modifica.
+  (`fastShadow`); completo alla chiusura del cambio filtri.
 
 ## Regole
 
@@ -611,6 +615,10 @@ correggilo. Tienilo corto: solo ciò che non si ricava dal codice; togli ciò ch
 non è più vero invece di aggiungere note.
 
 ## Da tarare sull'hardware (aperto)
+
+Firmware 0.9.0 (cambio filtri su Filtri e Camera): provato dall'utente sull'X3, tutto ok
+(24/12/2026). Sull'host `filters_test.sh` lo confronta con il simulatore pressione per
+pressione. La parte nuova di `x3-test.py` (cambio filtri) non è mai girata con l'X3.
 
 Firmware 0.7.2, provato sull'X3 via USB (22/12/2026, firmware di prova): `/camtag` torna
 all'avvio sia da `/camtag.old` sia da `/camtag.new` (`recoverCards`, 97 file identici); con
@@ -660,10 +668,7 @@ la posizione naturale è `Canvas::ROT_270`).
   resta 72 h (25/11). Il bianco è arrivato in uso vero (registro del 12/12/2026: 71,9 h
   di spento leggero a 1,7 mA, poi batteria staccata, tensione ferma a 3,69 V fino alla
   USB; schermo bianco con la sola fascia, confermato). Tutto in fondo a `docs/batteria.md`.
-- Pagina Camera (0.8.0): provata nel simulatore e sull'host, **non ancora sull'X3**
-  (tasti nei 4 versi, refresh veloce e ombre, lente ricordata dopo lo spento, tempi
-  dell'invio con il kit grande). Si prova con `x3-test.py camera`, finora girato solo
-  con righe di seriale finte. Manuali
-  (sezione "Pagina Camera", scatti `camera-port` e `camera-land`) e README sono fatti.
+- Pagina Camera: tasti e refresh provati sull'X3 con la 0.9.0. Da provare: lente ricordata
+  dopo lo spento, tempi dell'invio con il kit grande (`x3-test.py camera`).
 - Schermata filtri: provata sull'X3 (bilancieri, indicazioni, riordino,
-  modifica, ombra tolta dal mezzo refresh, blocco che ferma tutto).
+  ombra tolta dal mezzo refresh, blocco che ferma tutto).

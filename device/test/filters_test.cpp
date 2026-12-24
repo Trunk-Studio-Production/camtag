@@ -4,6 +4,7 @@
 // con filters_fixture.js) controlla che:
 // - screen.ini v3 si legga con i tasti del simulatore per ogni verso;
 // - le regole degli stadi diano gli stessi risultati del configuratore web;
+// - il cambio filtri faccia come il simulatore, pressione per pressione, su kit diversi;
 // - comporre sfondo e pezzi dia l'anteprima pixel per pixel, in tutte e quattro
 //   le rotazioni, anche aggiornando solo le parti che cambiano;
 // - le indicazioni dei tasti stiano dentro lo schermo.
@@ -124,8 +125,9 @@ int main(int argc, char** argv) {
   CHECK(c.ndParts[5][0] == 4 && c.ndParts[5][1] == 1 && c.ndParts[1][0] == 1 && !c.ndParts[1][1], "nd.parts");
   CHECK(c.kitSlots[3] == 2 && c.kitSlots[0] == 1 && c.dioSlots[1] == 1 && c.dioSlots[3] == 2, "slots");
   CHECK(c.ndStart == 1 && c.dioStart == 2 && c.settleS == 2 && c.editTimeoutS == 5, "partenza e tempi");
-  CHECK(!strcmp(c.hints[0][0], "-DIO") && !strcmp(c.editHints[0][0], "\x1e") && !strcmp(c.editHints[0][2], "-"),
-        "indicazioni '%s' '%s' '%s'", c.hints[0][0], c.editHints[0][0], c.editHints[0][2]);
+  CHECK(c.kitFamily[1] == 0 && c.kitFamily[2] == 1 && c.kitGrade[0] == 125 && c.kitGrade[1] == 250 && c.kitGrade[2] == -1,
+        "famiglie e gradazioni");
+  CHECK(!strcmp(c.hints[0][0], "-DIO"), "indicazioni '%s'", c.hints[0][0]);
 
   std::ifstream in(root + "/cases.txt");
   std::string line;
@@ -151,11 +153,20 @@ int main(int argc, char** argv) {
         CHECK(c.keys[q][k].role == role && (!role || c.keys[q][k].dir == dir), "tasto %c a %d°", 'A' + k, q * 90);
       }
       counts[0]++;
-    } else if (kind == "edit") {
-      int q, a, b, cc, d;
-      ss >> q >> a >> b >> cc >> d;
-      CHECK(c.editRow[q][0] == a && c.editRow[q][1] == b && c.editVal[q][0] == cc && c.editVal[q][1] == d,
-            "tasti in modifica a %d°", q * 90);
+    } else if (kind == "change") {
+      int q;
+      ss >> q;
+      for (int k = 0; k < 4; k++) {
+        std::string t;
+        ss >> t;
+        const size_t at = t.find(':');
+        const Config::ChangeKey& x = c.changeKeys[q][k];
+        const ChangeRole role = t[0] == 's' ? kChangeStage : t[0] == 'f' ? kChangeFamily : kChangeGrade;
+        CHECK(x.role == role && (role != kChangeGrade || x.dir == (t[at - 1] == '+' ? 1 : -1)), "cambio: tasto %c a %d°",
+              'A' + k, q * 90);
+        CHECK(t.substr(at + 1) == c.changeHints[q][k], "cambio: indicazione '%s' invece di '%s'", c.changeHints[q][k],
+              t.c_str() + at + 1);
+      }
       counts[0]++;
     } else if (kind == "settle") {
       int nd0, dio0, nd1, dio1;
@@ -189,32 +200,6 @@ int main(int argc, char** argv) {
               "%s: stadio %d %d:%d:%d:%d", line.c_str(), i, x.kind, x.span, myG, x.insert);
       }
       counts[2]++;
-    } else if (kind == "editable") {
-      int nd, dio;
-      std::string st, want;
-      ss >> nd >> dio >> st >> want;
-      int8_t stages[kMaxStages];
-      setStages(c, stages, st);
-      int ok[kMaxStages];
-      const int m = editableStages(c, stages, nd, dio, ok);
-      std::string got;
-      for (int j = 0; j < m; j++) got += (j ? "," : "") + std::to_string(ok[j]);
-      if (got.empty()) got = "-";
-      CHECK(got == want, "%s: %s", line.c_str(), got.c_str());
-      counts[3]++;
-    } else if (kind == "options") {
-      int nd, dio, i;
-      std::string st, want;
-      ss >> nd >> dio >> st >> i >> want;
-      int8_t stages[kMaxStages];
-      setStages(c, stages, st);
-      int lo, hi, opts[kMaxKit + 1];
-      stageRange(c, nd, dio, lo, hi);
-      const int m = stageOptions(c, stages, i, hi, opts);
-      std::string got;
-      for (int j = 0; j < m; j++) got += (j ? "," : "") + std::to_string(opts[j]);
-      CHECK(got == want, "%s: %s", line.c_str(), got.c_str());
-      counts[4]++;
     } else if (kind == "case") {
       Case k;
       int nd, dio;
@@ -226,7 +211,7 @@ int main(int argc, char** argv) {
       cases.push_back(k);
     }
   }
-  CHECK(counts[0] == 8 && counts[1] == 400 && counts[2] == 400 && counts[3] == 400 && counts[4] > 0 && cases.size() == 5,
+  CHECK(counts[0] == 8 && counts[1] == 400 && counts[2] == 400 && cases.size() == 5,
         "righe di cases.txt");
 
   // Composizione: ogni caso in tutte le rotazioni; poi dal caso prima al caso dopo
@@ -248,6 +233,73 @@ int main(int argc, char** argv) {
       }
       counts[5]++;
     }
+  }
+
+  // Cambio filtri: le stesse pressioni del simulatore, su kit diversi.
+  for (int v = 0; v < 6; v++) {
+    const std::string dir = "/chg" + std::to_string(v);
+    Config n;
+    FsFile f = openFile(dir + "/screen.ini");
+    CHECK(parse(f, n), "%s: screen.ini non letto", dir.c_str());
+    std::ifstream cs(root + dir + "/cases.txt");
+    State s;
+    Change ch;
+    int sel = -1, at = 0;
+    for (std::string l; std::getline(cs, l);) {
+      at++;
+      std::stringstream ss(l);
+      std::string kind, st;
+      int wantSel, wantDio;
+      ss >> kind;
+      if (kind == "open") {
+        int nd, dio;
+        ss >> nd >> dio >> st;
+        s = State();
+        s.nd = s.ndShown = static_cast<uint8_t>(nd);
+        s.dio = s.dioShown = static_cast<uint8_t>(dio);
+        if (n.stageCount) setStages(n, s.stages, st);
+        sel = changeOpen(n, s, ch) ? ch.sel : -1;
+        counts[3]++;
+      } else {
+        int q;
+        char k;
+        ss >> q >> k;
+        const State was = s;
+        const int selWas = sel;
+        const bool changed = changePress(n, s, ch, n.changeKeys[q][k - 'A']);
+        sel = ch.sel;
+        CHECK(changed || (sel == selWas && !memcmp(&was, &s, sizeof(s))), "%s:%d: cambiato senza dirlo", dir.c_str(), at);
+        counts[4]++;
+      }
+      ss >> wantSel >> wantDio >> st;
+      const std::string got = n.stageCount ? list(n, s.stages) : "-";
+      CHECK(sel == wantSel && s.dio == wantDio && s.dioShown == wantDio && got == st, "%s:%d: %s -> %d %d %s", dir.c_str(), at,
+            l.c_str(), sel, s.dio, got.c_str());
+      CHECK(validState(n, s), "%s:%d: stato non valido", dir.c_str(), at);
+    }
+  }
+  CHECK(counts[3] == 480 && counts[4] > 10000, "cambio filtri: prove mancanti (%d, %d)", counts[3], counts[4]);
+
+  // Card di prima della 0.9.0: tasti di partenza e ogni vetro raggiungibile con "filtro".
+  {
+    Config o, n;
+    FsFile f = openFile("/old/screen.ini"), g = openFile("/chg0/screen.ini");
+    CHECK(parse(f, o) && parse(g, n), "old: screen.ini non letto");
+    for (int q = 0; q < 4; q++)
+      for (int k = 0; k < 4; k++)
+        CHECK(o.changeKeys[q][k].role == n.changeKeys[q][k].role &&
+                  (n.changeKeys[q][k].role != kChangeGrade || o.changeKeys[q][k].dir == n.changeKeys[q][k].dir) &&
+                  o.changeHints[q][k][0],
+              "old: tasto %c a %d°", 'A' + k, q * 90);
+    State s;
+    Change ch;
+    CHECK(changeOpen(o, s, ch), "old: non si apre");
+    int seen = 0;
+    for (int i = 0; i < o.kitCount; i++) {
+      changePress(o, s, ch, o.changeKeys[0][1]);
+      if (s.stages[0] == i) seen++;
+    }
+    CHECK(seen == o.kitCount, "old: %d vetri su %d", seen, o.kitCount);
   }
 
   // Kit senza ND: niente riquadro ND, C/D senza ruolo, la schermata uguale all'anteprima.
@@ -297,13 +349,13 @@ int main(int argc, char** argv) {
             if (in(L.nd) || in(L.dio) || in(L.list)) outside++;
           }
         }
-      CHECK(touched > 0 && outside == 0, "indicazioni a %d° (modifica %d): %d pixel, %d sopra i valori", q * 90, editing,
+      CHECK(touched > 0 && outside == 0, "indicazioni a %d° (cambio %d): %d pixel, %d sopra i valori", q * 90, editing,
             touched, outside);
-      if (!dump.empty()) saveBmp(fb, dump + "/hints-" + std::to_string(q * 90) + (editing ? "-modifica" : "") + ".bmp");
+      if (!dump.empty()) saveBmp(fb, dump + "/hints-" + std::to_string(q * 90) + (editing ? "-cambio" : "") + ".bmp");
     }
   }
 
-  printf("ini e tasti: %d, riordini: %d, celle: %d, selezionabili: %d, scelte: %d, schermate: %d\n", counts[0],
+  printf("ini e tasti: %d, riordini: %d, celle: %d, cambi: %d, pressioni: %d, schermate: %d\n", counts[0],
          counts[1], counts[2], counts[3], counts[4], counts[5]);
   if (failures) {
     printf("%d controlli falliti\n", failures);

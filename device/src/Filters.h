@@ -1,5 +1,5 @@
 #pragma once
-// Schermata filtri: ND e diottria su A|B e C|D, stadi del mattebox, modifica.
+// Schermata filtri: ND e diottria su A|B e C|D, stadi del mattebox, cambio filtri.
 // Specifica: docs/filtri.md. Il simulatore del configuratore web è il riferimento
 // del comportamento: i nomi fra parentesi sono le sue funzioni.
 //
@@ -21,6 +21,8 @@ constexpr int kMaxStages = 6;   // MAX_STAGES nel configuratore web
 constexpr int kHintLen = ini::kHintLen;  // testo di un'indicazione, terminatore compreso
 
 enum Role : uint8_t { kNone = 0, kNd = 1, kDio = 2 };
+// Tasti del cambio filtri (changeNav): stadio, filtro, gradazione.
+enum ChangeRole : uint8_t { kChangeNone = 0, kChangeStage, kChangeFamily, kChangeGrade };
 
 struct Rect {
   int16_t x = 0, y = 0, w = 0, h = 0;
@@ -43,6 +45,8 @@ struct Config {
   uint8_t dioSlots[kMaxSteps] = {};
   uint8_t kitCount = 0;
   uint8_t kitSlots[kMaxKit] = {};
+  uint8_t kitFamily[kMaxKit] = {};  // vetri della stessa famiglia: stesso numero
+  int32_t kitGrade[kMaxKit] = {};   // gradazione in millesimi, -1 = nessuna (gradeNum)
   uint8_t stageCount = 0;
   int8_t stageStart[kMaxStages] = {};
   uint8_t settleS = 2, editTimeoutS = 5;
@@ -51,10 +55,12 @@ struct Config {
     Role role = kNone;
     int8_t dir = 0;
   } keys[4][4];                 // [verso][A..D]
-  int8_t editRow[4][2] = {};    // [verso][A, B]: +1 = stadio successivo
-  int8_t editVal[4][2] = {};    // [verso][C, D]: +1 = vetro successivo
+  struct ChangeKey {
+    ChangeRole role = kChangeNone;
+    int8_t dir = 0;
+  } changeKeys[4][4];           // [verso][A..D]
   char hints[4][4][kHintLen] = {};
-  char editHints[4][4][kHintLen] = {};
+  char changeHints[4][4][kHintLen] = {};
 
   const Layout& layout(bool portrait) const { return portrait ? port : land; }
 };
@@ -93,16 +99,28 @@ struct Cell {
 };
 // Cosa c'è in ogni stadio (stageCells).
 void stageCells(const Config& c, const int8_t* stages, int nd, int dio, Cell* out);
-// Stadi selezionabili in modifica (editableStages); restituisce quanti.
-int editableStages(const Config& c, const int8_t* stages, int nd, int dio, int* out);
-// Scelte per lo stadio i: -1 (vuoto) e i vetri liberi che ci stanno (stageOptions).
-int stageOptions(const Config& c, const int8_t* stages, int i, int hi, int* out);
 
-// Modifica: sposta la selezione (A/B) o cambia il vetro (C/D).
-int editNav(const Config& c, const State& s, int sel, int step);
-void editValue(const Config& c, State& s, int sel, int dir);
-// La selezione dopo un cambio: resta, o va al primo stadio selezionabile prima (renderSim).
-int editFix(const Config& c, const State& s, int sel);
+// --- Cambio filtri (change* nel configuratore web) ---
+// Uguale nelle pagine Filtri e Camera. `base` è il mattebox senza quello che c'è nello
+// stadio scelto: ogni pressione riparte da lì, così passare per un valore non sposta né
+// toglie nulla; si conferma cambiando stadio o uscendo.
+constexpr int kSelTile = kMaxStages;  // selezionato il riquadro della diottria (kit senza stadi)
+constexpr int kFamNone = -1, kFamDio = 100;
+struct Change {
+  int8_t sel = -1;   // stadio in negativo, o kSelTile
+  int8_t slot = 0;   // dove va il vetro in `base`
+  int8_t base[kMaxStages] = {-1, -1, -1, -1, -1, -1};
+  uint8_t baseDio = 0;
+  int8_t fam = kFamNone;   // famiglia scelta, kFamDio, kFamNone = vuoto
+  int8_t last = kFamNone;  // quella che "+" rimette dopo un vuoto
+  uint8_t grade = 0;       // posto tra le gradazioni che si possono mettere (changeGrades)
+  int32_t want = -1;       // ultima gradazione scelta, da tenere cambiando famiglia
+};
+// Apre sul primo stadio dopo l'ND (o sulla diottria, senza stadi). Lo stato deve essere già
+// riordinato (settle). false se non c'è nulla da cambiare.
+bool changeOpen(const Config& c, const State& s, Change& ch);
+// Un tasto; aggiorna lo stato. false se non è cambiato nulla, nemmeno la selezione.
+bool changePress(const Config& c, State& s, Change& ch, Config::ChangeKey key);
 
 // Composizione. dir = cartella dei pezzi ("/camtag/03_filters"); i file si aprono
 // con filtersOpen, definita da chi usa il modulo (SD sul dispositivo, file sull'host).
@@ -110,16 +128,16 @@ enum Part : uint8_t { kPartNd = 1, kPartDio = 2, kPartList = 4, kPartAll = 7 };
 bool drawParts(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, uint8_t parts);
 // Le stesse parti in un'altra posizione, per la pagina Camera (docs/camera.md): le
 // righe degli stadi da (x, y), tagliate alla larghezza w, e un riquadro grande
-// (kNd o kDio) con l'angolo in (x, y).
+// (kNd o kDio) con l'angolo in (x, y), in negativo se `on`.
 bool drawList(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, int x, int y, int w);
-bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Role role, int x, int y);
+bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Role role, int x, int y, bool on = false);
 // Un pezzo BMP di una cartella: `name` senza estensione, con ".p" per il verticale.
 // maxH / maxW >= 0 lo tagliano a quella misura.
 bool drawPiece(Canvas& c, const char* dir, bool port, const char* name, int x, int y, int maxH = -1, int maxW = -1);
 // Indicazioni dei tasti sul bordo fisico, nel verso del contenuto: `phys` è la tela
 // del contenuto (dritta per chi guarda, salvo con la rotazione bloccata), `natural`
 // quella della posizione naturale (tasti in basso), q = quarti di giro del contenuto.
-void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bool editing);
+void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bool changing);
 // Lo stesso con le quattro scritte date (A, B, C, D), per le altre pagine con i tasti.
 void drawHints(Canvas& phys, const Canvas& natural, const char (*hints)[kHintLen], int q);
 

@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "Lang.h"
 #include "TinyFont.h"
 
 namespace filters {
@@ -96,18 +97,31 @@ void apply(Config& c, const char* key, char* v, bool& type) {
   } else if (!strncmp(key, "hints.", 6)) {
     const int q = quarter(key + 6);
     if (q >= 0) parseHints(v, c.hints[q]);
-  } else if (!strncmp(key, "edit.keys.", 10)) {
-    const int q = quarter(key + 10);
+  } else if (!strcmp(key, "kit.family")) {
+    eachItem(v, [&](char* item, int i) {
+      if (i < kMaxKit) c.kitFamily[i] = static_cast<uint8_t>(atoi(item));
+    });
+  } else if (!strcmp(key, "kit.grade")) {
+    eachItem(v, [&](char* item, int i) {
+      if (i < kMaxKit) c.kitGrade[i] = item[0] >= '0' && item[0] <= '9' ? atoi(item) : -1;
+    });
+  } else if (!strncmp(key, "change.keys.", 12)) {
+    const int q = quarter(key + 12);
     if (q < 0) return;
     eachItem(v, [&](char* item, int) {
       const int k = keyIndex(item[0]);
       if (k < 0 || item[1] != ':') return;
-      if (!strncmp(item + 2, "row", 3) && k < 2) c.editRow[q][k] = static_cast<int8_t>(sign(item));
-      if (!strncmp(item + 2, "val", 3) && k >= 2) c.editVal[q][k - 2] = static_cast<int8_t>(sign(item));
+      const char* role = item + 2;
+      Config::ChangeKey& out = c.changeKeys[q][k];
+      out.role = !strncmp(role, "stage", 5)    ? kChangeStage
+                 : !strncmp(role, "family", 6) ? kChangeFamily
+                 : !strncmp(role, "grade", 5)  ? kChangeGrade
+                                               : kChangeNone;
+      out.dir = static_cast<int8_t>(sign(role));
     });
-  } else if (!strncmp(key, "edit.hints.", 11)) {
-    const int q = quarter(key + 11);
-    if (q >= 0) parseHints(v, c.editHints[q]);
+  } else if (!strncmp(key, "change.hints.", 13)) {
+    const int q = quarter(key + 13);
+    if (q >= 0) parseHints(v, c.changeHints[q]);
   }
 }
 
@@ -118,6 +132,22 @@ bool layoutOk(const Layout& L, const Config& c) {
   return true;
 }
 
+// Card fatte prima della 0.9.0: niente change.* né famiglie. I tasti sono quelli di
+// changeNav, e ogni vetro fa famiglia a sé: "filtro" li scorre tutti uno per uno.
+void changeDefaults(Config& c) {
+  for (int q = 0; q < 4; q++) {
+    const bool ab = q < 2;  // A|B a sinistra o in alto per chi guarda
+    for (int k = 0; k < 4; k++) {
+      const int i = ab ? k : 3 - k;  // posto del tasto per chi guarda
+      Config::ChangeKey& out = c.changeKeys[q][k];
+      out.role = i == 0 ? kChangeStage : i == 1 ? kChangeFamily : kChangeGrade;
+      out.dir = (k % 2 == 0) == (q == 1 || q == 2) ? 1 : -1;  // keyDir
+      const char* t = i > 1 ? (out.dir > 0 ? "+" : "-") : !c.stageCount ? "" : lang::tr(i ? lang::ChangeFilter : lang::ChangeStage);
+      ini::copyHint(t, c.changeHints[q][k]);
+    }
+  }
+}
+
 }  // namespace
 
 bool parse(FsFile& f, Config& c) {
@@ -125,6 +155,10 @@ bool parse(FsFile& f, Config& c) {
   if (!f) return false;
   char header[32];
   bool type = false;
+  for (int i = 0; i < kMaxKit; i++) {
+    c.kitFamily[i] = static_cast<uint8_t>(i);
+    c.kitGrade[i] = -1;
+  }
   c.crc = ini::read(f, header, sizeof(header), [&](const char* key, char* val) { apply(c, key, val, type); });
 
   if (!strstr(header, "screen v3") || !type) return false;
@@ -135,6 +169,9 @@ bool parse(FsFile& f, Config& c) {
   if (c.dioStart >= (c.dioCount ? c.dioCount : 1)) c.dioStart = 0;
   for (int i = 0; i < c.stageCount; i++)
     if (c.stageStart[i] >= c.kitCount) c.stageStart[i] = -1;
+  for (int i = 0; i < c.kitCount; i++)
+    if (c.kitFamily[i] >= kMaxKit) c.kitFamily[i] = 0;
+  if (c.changeKeys[0][0].role == kChangeNone) changeDefaults(c);
   if (!c.settleS) c.settleS = 2;
   if (!c.editTimeoutS) c.editTimeoutS = 5;
   c.ok = true;
@@ -276,65 +313,195 @@ void stageCells(const Config& c, const int8_t* stages, int nd, int dio, Cell* ou
   }
 }
 
-int editableStages(const Config& c, const int8_t* stages, int nd, int dio, int* out) {
+// --- Cambio filtri ----------------------------------------------------------------
+
+// Stadi tra cui si passa: vetri, vuoti, la diottria e il primo stadio libero davanti a
+// lei, se può avanzare (un vetro messo lì le va dietro).
+static int changeStops(const Config& c, const State& s, int* out) {
   Cell cells[kMaxStages];
-  stageCells(c, stages, nd, dio, cells);
-  int m = 0;
+  stageCells(c, s.stages, s.nd, s.dio, cells);
+  int front = -1, m = 0;
   for (int i = 0; i < c.stageCount; i++) {
     const Cell& x = cells[i];
-    if (x.kind == kCellGlass || x.kind == kCellEmpty || (x.kind == kCellDio && x.insert)) out[m++] = i;
+    if (x.kind == kCellDio && x.insert) front = i + x.span;
+    if (x.kind == kCellGlass || x.kind == kCellEmpty || x.kind == kCellDio || i == front) out[m++] = i;
   }
   return m;
 }
 
-int stageOptions(const Config& c, const int8_t* stages, int i, int hi, int* out) {
+// La diottria a quel passo si vede negli stadi (se non ci sta dopo l'ND resta fuori).
+static bool changeDioIn(const Config& c, const State& s, int dio) {
+  int lo, hi;
+  stageRange(c, s.nd, dio, lo, hi);
+  return dioUsed(c, dio) && hi < c.stageCount;
+}
+
+// Gradazioni di una famiglia che si possono mettere nello stadio scelto: indici nel kit,
+// o passi della diottria. Restituisce quante.
+static int changeGrades(const Config& c, const State& s, const Change& ch, int fam, int8_t* out) {
   int m = 0;
-  out[m++] = -1;
+  if (fam == kFamDio) {
+    for (int i = 1; i < c.dioCount; i++)
+      if (!c.stageCount || (!ch.baseDio && changeDioIn(c, s, i))) out[m++] = static_cast<int8_t>(i);
+    return m;
+  }
+  if (fam < 0 || !c.stageCount) return 0;
+  int lo, hi;
+  stageRange(c, s.nd, ch.baseDio, lo, hi);
   for (int g = 0; g < c.kitCount; g++) {
+    if (c.kitFamily[g] != fam) continue;
+    if (c.kitSlots[g] == 2 && (ch.slot + 1 >= hi || ch.base[ch.slot + 1] >= 0)) continue;
     bool used = false;
     for (int j = 0; j < c.stageCount; j++)
-      if (j != i && stages[j] == g) used = true;
-    if (used) continue;
-    if (c.kitSlots[g] < 2 || (i + 1 < hi && stages[i + 1] < 0)) out[m++] = g;
+      if (ch.base[j] == g) used = true;
+    if (!used) out[m++] = static_cast<int8_t>(g);
   }
   return m;
 }
 
-int editFix(const Config& c, const State& s, int sel) {
-  int ok[kMaxStages];
-  const int m = editableStages(c, s.stages, s.ndShown, s.dioShown, ok);
-  if (!m) return -1;
-  int best = -1;
-  for (int j = 0; j < m; j++) {
-    if (ok[j] == sel) return sel;
-    if (ok[j] < sel) best = ok[j];
+// Sceglie lo stadio i (kSelTile = senza stadi, la sola diottria) e mette da parte il resto.
+static void changePick(const Config& c, const State& s, Change& ch, int i) {
+  Cell cells[kMaxStages];
+  Cell x;
+  ch = Change();
+  ch.sel = ch.slot = static_cast<int8_t>(i);
+  for (int j = 0; j < kMaxStages; j++) ch.base[j] = s.stages[j];
+  if (i == kSelTile) {
+    x.kind = s.dio ? kCellDio : kCellEmpty;
+  } else {
+    stageCells(c, s.stages, s.nd, s.dio, cells);
+    x = cells[i];
+    if (x.kind == kCellFront)
+      for (int j = 0; j < c.stageCount; j++)
+        if (cells[j].kind == kCellDio) ch.slot = static_cast<int8_t>(j);
   }
-  return best >= 0 ? best : ok[0];
-}
-
-int editNav(const Config& c, const State& s, int sel, int step) {
-  int ok[kMaxStages];
-  const int m = editableStages(c, s.stages, s.ndShown, s.dioShown, ok);
-  if (!m) return -1;
-  int at = -1;
+  ch.baseDio = x.kind == kCellDio || i == kSelTile ? 0 : s.dio;
+  int want = -1;  // cosa c'è adesso: passo della diottria o vetro
+  if (x.kind == kCellDio) {
+    ch.fam = kFamDio;
+    want = s.dio;
+  } else if (x.kind == kCellGlass) {
+    ch.base[i] = -1;
+    ch.fam = static_cast<int8_t>(c.kitFamily[x.glass]);
+    ch.want = c.kitGrade[x.glass];
+    want = x.glass;
+  }
+  int8_t gs[kMaxKit];
+  const int m = changeGrades(c, s, ch, ch.fam, gs);
   for (int j = 0; j < m; j++)
-    if (ok[j] == sel) at = j;
-  at += step;
-  if (at < 0) at = 0;
-  if (at > m - 1) at = m - 1;
-  return ok[at];
+    if (gs[j] == want) ch.grade = static_cast<uint8_t>(j);
+  ch.last = ch.fam;
 }
 
-void editValue(const Config& c, State& s, int sel, int dir) {
-  if (sel < 0 || sel >= c.stageCount) return;
+// Rimette insieme il mattebox: il resto più il vetro (o la diottria) scelto.
+static void changeApply(const Config& c, State& s, Change& ch) {
+  int8_t gs[kMaxKit];
+  const int m = changeGrades(c, s, ch, ch.fam, gs);
+  const int g = ch.fam != kFamNone && ch.grade < m ? gs[ch.grade] : -1;
+  const bool isDio = ch.fam == kFamDio && g > 0, isGlass = ch.fam != kFamDio && g >= 0;
+  for (int j = 0; j < kMaxStages; j++) s.stages[j] = ch.base[j];
+  s.dio = s.dioShown = isDio ? static_cast<uint8_t>(g) : ch.baseDio;
+  if (ch.sel == kSelTile) return;
+  if (isGlass) s.stages[ch.slot] = static_cast<int8_t>(g);
   int lo, hi;
-  stageRange(c, s.ndShown, s.dioShown, lo, hi);
-  int opts[kMaxKit + 1];
-  const int m = stageOptions(c, s.stages, sel, hi, opts);
-  int j = -1;
-  for (int t = 0; t < m; t++)
-    if (opts[t] == s.stages[sel]) j = t;
-  s.stages[sel] = static_cast<int8_t>(opts[((j + dir) % m + m) % m]);
+  stageRange(c, s.nd, s.dio, lo, hi);
+  fitStages(c, s.stages, lo, hi, 0);
+  const int ds = dioStart(c, s.stages, lo, hi);
+  int sel = ch.slot;
+  if (isGlass) {
+    for (int j = 0; j < c.stageCount; j++)
+      if (s.stages[j] == g) sel = j;
+  } else if (isDio) {
+    sel = ds;
+  } else if (changeDioIn(c, s, s.dio) && ch.slot >= ds) {
+    sel = ds + dioUsed(c, s.dio);
+  }
+  ch.sel = static_cast<int8_t>(sel);
+}
+
+bool changeOpen(const Config& c, const State& s, Change& ch) {
+  if (c.stageCount) {
+    int ok[kMaxStages];
+    if (!changeStops(c, s, ok)) return false;  // tutti dell'ND
+    changePick(c, s, ch, ok[0]);
+    return true;
+  }
+  if (c.dioCount < 2) return false;
+  changePick(c, s, ch, kSelTile);
+  return true;
+}
+
+bool changePress(const Config& c, State& s, Change& ch, Config::ChangeKey key) {
+  int8_t gs[kMaxKit];
+  if (key.role == kChangeGrade) {
+    bool moved = true;
+    if (ch.fam == kFamNone) {
+      if (key.dir < 0) return false;
+      // Rimette l'ultima famiglia tolta, se no la prima che ci sta.
+      int fam = ch.last;
+      if (fam == kFamNone || !changeGrades(c, s, ch, fam, gs)) {
+        for (fam = 0; fam < kMaxKit && !changeGrades(c, s, ch, fam, gs); fam++) {
+        }
+        if (fam == kMaxKit) fam = kFamDio;
+        if (!changeGrades(c, s, ch, fam, gs)) return false;
+      }
+      ch.fam = static_cast<int8_t>(fam);
+      ch.grade = 0;
+    } else if (ch.grade + key.dir < 0) {
+      ch.last = ch.fam;
+      ch.fam = kFamNone;
+    } else {
+      const int m = changeGrades(c, s, ch, ch.fam, gs), next = ch.grade + key.dir;
+      if (next < m)
+        ch.grade = static_cast<uint8_t>(next);
+      else
+        moved = false;  // già alla più alta
+    }
+    if (ch.fam != kFamNone && ch.fam != kFamDio) {
+      changeGrades(c, s, ch, ch.fam, gs);
+      // Un vetro senza gradazione non fa dimenticare l'ultima.
+      if (c.kitGrade[gs[ch.grade]] >= 0) ch.want = c.kitGrade[gs[ch.grade]];
+    }
+    if (moved) changeApply(c, s, ch);
+    return moved;
+  }
+  if (ch.sel == kSelTile) return false;  // senza stadi c'è solo la diottria: bastano - e +
+  if (key.role == kChangeStage) {
+    int ok[kMaxStages], at = -1;
+    const int m = changeStops(c, s, ok);
+    if (m < 2) return false;
+    for (int j = 0; j < m; j++)
+      if (ok[j] == ch.sel) at = j;
+    changePick(c, s, ch, ok[(at + 1) % m]);
+    return true;
+  }
+  if (key.role != kChangeFamily) return false;
+  // Filtro dopo, in ciclo: vuoto, famiglie del kit, diottria; si saltano quelle senza
+  // gradazioni da mettere qui.
+  int fam = ch.fam;
+  do {
+    fam = fam == kFamDio ? kFamNone : fam + 1 == kMaxKit ? kFamDio : fam + 1;
+  } while (fam != kFamNone && !changeGrades(c, s, ch, fam, gs));
+  if (fam == ch.fam) return false;
+  ch.fam = static_cast<int8_t>(fam);
+  ch.grade = 0;
+  if (fam != kFamNone) {
+    ch.last = ch.fam;
+    if (fam != kFamDio && ch.want >= 0) {
+      // La gradazione più vicina all'ultima scelta (nearestGrade).
+      const int m = changeGrades(c, s, ch, fam, gs);
+      int32_t best = INT32_MAX;
+      for (int j = 0; j < m; j++) {
+        const int32_t n = c.kitGrade[gs[j]], d = n > ch.want ? n - ch.want : ch.want - n;
+        if (n >= 0 && d < best) {
+          best = d;
+          ch.grade = static_cast<uint8_t>(j);
+        }
+      }
+    }
+  }
+  changeApply(c, s, ch);
+  return true;
 }
 
 // --- Composizione -----------------------------------------------------------------
@@ -348,7 +515,7 @@ bool drawPiece(Canvas& c, const char* dir, bool port, const char* name, int x, i
   return ok;
 }
 
-bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Role role, int x, int y) {
+bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Role role, int x, int y, bool on) {
   const bool port = c.height() > c.width();
   char name[16];
   if (role == kNd) {
@@ -358,7 +525,10 @@ bool drawTile(Canvas& c, const Config& cfg, const State& s, const char* dir, Rol
     if (!cfg.dioCount) return true;
     snprintf(name, sizeof(name), "dio%u", s.dio);
   }
-  return drawPiece(c, dir, port, name, x, y);
+  const bool ok = drawPiece(c, dir, port, name, x, y);
+  const Rect& r = role == kNd ? cfg.layout(port).nd : cfg.layout(port).dio;
+  if (on) c.invertRect(x, y, r.w, r.h);
+  return ok;
 }
 
 bool drawList(Canvas& c, const Config& cfg, const State& s, const char* dir, int sel, int x0, int y0, int w) {
@@ -395,13 +565,13 @@ bool drawParts(Canvas& c, const Config& cfg, const State& s, const char* dir, in
   const Layout& L = cfg.layout(c.height() > c.width());
   bool ok = true;
   if ((parts & kPartNd) && L.nd.ok()) ok &= drawTile(c, cfg, s, dir, kNd, L.nd.x, L.nd.y);
-  if ((parts & kPartDio) && cfg.dioCount && L.dio.ok()) ok &= drawTile(c, cfg, s, dir, kDio, L.dio.x, L.dio.y);
+  if ((parts & kPartDio) && cfg.dioCount && L.dio.ok()) ok &= drawTile(c, cfg, s, dir, kDio, L.dio.x, L.dio.y, sel == kSelTile);
   if ((parts & kPartList) && cfg.stageCount) ok &= drawList(c, cfg, s, dir, sel, L.list.x, L.list.y, L.list.w);
   return ok;
 }
 
-void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bool editing) {
-  drawHints(phys, natural, editing ? cfg.editHints[q & 3] : cfg.hints[q & 3], q);
+void drawHints(Canvas& phys, const Canvas& natural, const Config& cfg, int q, bool changing) {
+  drawHints(phys, natural, changing ? cfg.changeHints[q & 3] : cfg.hints[q & 3], q);
 }
 
 void drawHints(Canvas& phys, const Canvas& natural, const char (*hints)[kHintLen], int q) {

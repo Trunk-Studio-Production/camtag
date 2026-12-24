@@ -44,6 +44,8 @@ struct Config {
   char hints[4][4][filters::kHintLen] = {};
 
   const Layout& layout(bool portrait) const { return portrait ? port : land; }
+  // La pagina mostra il mattebox: qui si apre anche il cambio filtri.
+  bool box() const { return port.list.on || port.nd.on || port.dio.on; }
 };
 
 // Legge screen.ini v1. false se manca o non è della versione giusta.
@@ -55,9 +57,10 @@ int stepLens(const Config& c, int lens, int dir);
 // Composizione sopra lo sfondo. dir = cartella dei pezzi ("/camtag/02_camera").
 // Il mattebox viene dalla schermata filtri (fcfg, fst, fdir): le righe degli stadi come
 // saranno dopo il riordino (filters::preview), oppure i riquadri grandi di ND e
-// diottria. Con fcfg.ok falso non si disegna.
+// diottria. Con fcfg.ok falso non si disegna. sel = selezione del cambio filtri
+// (filters::Change), -1 = nessuna.
 enum Part : uint8_t { kPartLens = 1, kPartBox = 2, kPartAll = 3 };
 bool drawParts(Canvas& c, const Config& cfg, int lens, const char* dir, const filters::Config& fcfg,
-               const filters::State& fst, const char* fdir, uint8_t parts);
+               const filters::State& fst, const char* fdir, uint8_t parts, int sel = -1);
 
 }  // namespace camera

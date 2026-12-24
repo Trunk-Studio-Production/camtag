@@ -22,11 +22,11 @@ sulla lens chart nelle quattro posizioni, poi il blocco della rotazione.
 
 `filtri` prova la schermata filtri (card con la schermata filtri v3 sopra):
 indicazioni e bilancieri di ND e diottria nelle quattro posizioni, riordino
-degli stadi, modifica degli stadi e indicazioni con la rotazione bloccata.
+degli stadi, cambio filtri (tasti tenuti) e indicazioni con la rotazione bloccata.
 
 `camera` prova la pagina Camera (card con la pagina Camera sopra, firmware dalla
-0.8.0): indicazioni e bilancieri di lente e ND nelle quattro posizioni, stadi che
-rispondono subito, ND scorso avanti e indietro senza spostare i vetri, lente
+0.9.0): indicazioni e bilancieri di lente e ND nelle quattro posizioni, stadi che
+rispondono subito, ND scorso avanti e indietro senza spostare i vetri, cambio filtri, lente
 ricordata dopo spento e riacceso, lenti che girano in tondo, rotazione bloccata.
 
 `reattivita` confronta ogni pressione sentita dall'hardware con quelle lette dal
@@ -109,7 +109,7 @@ class X3:
         self.got_key = None  # ultimo tasto visto da press_filters
         self.flt_cfg = None  # riepilogo di screen.ini: {'nd': passi, 'dio': passi, 'vetri', 'stadi'}
         self.flt = None      # ultimo stato della schermata filtri
-        self.flt_events = collections.deque()  # 'nd', 'diottria', 'riordino', 'modifica', 'fine modifica', 'scaduta'
+        self.flt_events = collections.deque()  # 'nd', 'diottria', 'riordino', 'cambio', 'fine cambio', 'scaduta'
         self.posizione = None  # posizione vera con la rotazione bloccata
         self.cam_cfg = None  # riepilogo dello screen.ini della pagina Camera: {'lenti': quante}
         self.cam_lens = None  # lente montata, da 1
@@ -197,7 +197,7 @@ class X3:
                 self.flt = {'nd': int(m.group(2)), 'dio': int(m.group(3)), 'sel': int(m.group(4)), 'stadi': m.group(5)}
                 self.flt_events.append(m.group(1))
                 continue
-            if line.startswith('[filtri] modifica chiusa'):
+            if line.startswith('[filtri] cambio chiuso'):
                 self.flt_events.append('scaduta')
                 continue
             m = re.match(r'\[camera\] screen\.ini: lenti=(\d+) montata=(\d+)', line)
@@ -452,7 +452,7 @@ def lock_test(x3):
 FILTER_STEPS = [
     (3, {'A': 'dio-', 'B': 'dio+', 'C': 'nd-', 'D': 'nd+'}, 'in basso, da sinistra: -DIO +DIO -ND +ND'),
     (2, {'A': 'nd+', 'B': 'nd-', 'C': 'dio+', 'D': 'dio-'}, 'a sinistra, dall\'alto: +ND -ND +DIO -DIO'),
-    (1, {'A': 'dio+', 'B': 'dio-', 'C': 'nd+', 'D': 'nd-'}, 'in alto, da sinistra: -ND +ND -DIO +DIO'),
+    (1, {'A': 'nd+', 'B': 'nd-', 'C': 'dio+', 'D': 'dio-'}, 'in alto, da sinistra: -DIO +DIO -ND +ND'),
     (0, {'A': 'dio-', 'B': 'dio+', 'C': 'nd-', 'D': 'nd+'}, 'a destra, dall\'alto: +ND -ND +DIO -DIO'),
 ]
 
@@ -467,8 +467,14 @@ def to_filters_page(x3):
         wait_until(x3, lambda: is_filters(x3.card), lambda: f'{DIM}in attesa…{X}')
 
 
-# Reazioni a un tasto; il riordino e la fine della modifica per tempo arrivano da soli.
-KEY_EVENTS = {'nd', 'nd (camera)', 'diottria', 'modifica', 'fine modifica'}
+# Cambio filtri, per verso: tasti dello stadio, del filtro, di − e + (changeNav nel
+# configuratore web) e indicazioni in ordine per chi guarda.
+CHANGE_KEYS = {3: 'ABCD', 2: 'ABDC', 1: 'DCBA', 0: 'DCAB'}
+CHANGE_HINTS = {3: 'in basso, da sinistra: STAD FILT − +', 2: 'a sinistra, dall\'alto: STAD FILT + −',
+                1: 'in alto, da sinistra: STAD FILT − +', 0: 'a destra, dall\'alto: STAD FILT + −'}
+
+# Reazioni a un tasto; il riordino e la fine del cambio filtri per tempo arrivano da soli.
+KEY_EVENTS = {'nd', 'nd (camera)', 'diottria', 'cambio', 'fine cambio'}
 
 
 def press_filters(x3, key, where, done=None, wait=1.5):
@@ -495,11 +501,11 @@ def press_filters(x3, key, where, done=None, wait=1.5):
     return before, dict(x3.flt or {})
 
 
-def leave_edit(x3):
-    """Un A o B tenuto troppo apre la modifica degli stadi: si esce con Y."""
-    print(f'   {WARN}hai tenuto premuto: si è aperta la modifica degli stadi.{X} Premi {B}Y{X} per uscire.')
+def leave_change(x3):
+    """Un tasto tenuto troppo apre il cambio filtri: si esce con Y."""
+    print(f'   {WARN}hai tenuto premuto: si è aperto il cambio filtri.{X} Premi {B}Y{X} per uscire.')
     x3.flt_events.clear()
-    wait_until(x3, lambda: 'fine modifica' in x3.flt_events, lambda: f'{DIM}in attesa di Y…{X}')
+    wait_until(x3, lambda: 'fine cambio' in x3.flt_events, lambda: f'{DIM}in attesa di Y…{X}')
 
 
 def check_value(x3, key, role, where, sign):
@@ -507,8 +513,8 @@ def check_value(x3, key, role, where, sign):
     top = x3.flt_cfg[role] - 1
     while True:
         before, after = press_filters(x3, key, where)
-        if 'modifica' in x3.flt_events and 'fine modifica' not in x3.flt_events:
-            leave_edit(x3)
+        if 'cambio' in x3.flt_events and 'fine cambio' not in x3.flt_events:
+            leave_change(x3)
         elif x3.got_key and x3.got_key != key:
             pass
         else:
@@ -545,59 +551,73 @@ def filters_position(x3, i, verso, keys, hints, where):
     return bad
 
 
-def edit_test(x3):
+def open_change(x3, key):
+    print(f'   Tieni premuto {B}{key}{X} finché qualcosa nel mattebox va in negativo.')
+    x3.flt_events.clear()
+    wait_until(x3, lambda: 'cambio' in x3.flt_events, lambda: f'{DIM}in attesa di {key} tenuto…{X}')
+
+
+def change_position(x3, verso, where, opener, name):
+    """Il cambio filtri in un verso: indicazioni, poi stadio, filtro, + e −."""
     bad = []
-    print(f'{B}Modifica degli stadi{X}')
+    print(f'   {B}{where}{X}')
+    wait_until(x3, lambda: x3.verso == verso, lambda: f'{DIM}aspetto che la schermata giri (ora verso {x3.verso}){X}')
+    stage, family, minus, plus = CHANGE_KEYS[verso]
+    open_change(x3, opener)
+    # Dopo ogni domanda il cambio può essersi chiuso da solo (5 s senza tocchi).
+    if ask_live(x3, f'   Indicazioni {CHANGE_HINTS[verso]} (in inglese STG al posto di STAD)? [s/n] ', ['s', 'n']) == 'n':
+        bad.append(f'cambio filtri, {where}: indicazioni sbagliate')
+    steps = [(family, 'filtro', lambda b, a: (a['stadi'], a['dio']) != (b['stadi'], b['dio'])),
+             (minus, '−: fino a togliere il filtro', None),
+             (plus, '+: rimette il filtro', lambda b, a: (a['stadi'], a['dio']) != (b['stadi'], b['dio'])),
+             (stage, 'stadio dopo', lambda b, a: a['sel'] != b['sel'])]
+    if not x3.flt_cfg['stadi']:
+        steps = [(minus, '−', None), (plus, '+', None)]
+    for key, what, check in steps:
+        while True:
+            if (x3.flt or {}).get('sel', -1) < 0:
+                print(f'   {DIM}si è chiuso da solo: riaprilo{X}')
+                open_change(x3, opener)
+            before, after = press_filters(x3, key, what)
+            if x3.got_key == key and after['sel'] >= 0 and before['sel'] >= 0:
+                break
+        ok = check is None or check(before, after)
+        print(f'   {OK + "✓" if ok else WARN + "?"} stadio {before["sel"] + 1} → {after["sel"] + 1}, stadi {before["stadi"]} → {after["stadi"]}, '
+              f'diottria {before["dio"]} → {after["dio"]}{X}')
+        if not ok and ask_live(x3, f'   Non è cambiato nulla. È giusto (un solo stadio o filtro da scegliere)? [s/n] ', ['s', 'n']) == 'n':
+            bad.append(f'cambio filtri, {where}: {key} ({what}) non fa nulla')
+    if x3.flt['sel'] >= 0:
+        card = x3.card
+        press_filters(x3, 'Y', 'chiude', done=lambda: 'fine cambio' in x3.flt_events)
+        if x3.card != card:
+            bad.append(f'cambio filtri: Y cambia {name} invece di chiudere')
+    return bad
+
+
+def change_test(x3, to_page=None, name='schermata'):
+    """Cambio filtri, uguale sulle pagine Filtri e Camera: si apre con tutti e quattro i tasti."""
+    bad = []
+    print(f'{B}Cambio filtri{X}')
+    (to_page or to_filters_page)(x3)
+    if not x3.flt_cfg or (not x3.flt_cfg['stadi'] and x3.flt_cfg['dio'] < 2):
+        print(f'   {WARN}né stadi né diottrie: niente da cambiare{X}')
+        return bad
+    for (verso, _, _), where, opener in zip(FILTER_STEPS, POSITIONS, 'ABCD'):
+        bad += change_position(x3, verso, where, opener, name)
     print('   Rimetti l\'X3 verticale con i tasti in basso.')
     wait_until(x3, lambda: x3.verso == 3, lambda: f'{DIM}aspetto il verso verticale (ora {x3.verso}){X}')
-    to_filters_page(x3)
-    if not x3.flt_cfg['stadi'] or not x3.flt_cfg['vetri']:
-        print(f'   {WARN}niente stadi o kit dei vetri vuoto: niente da modificare{X}')
-        return bad
-    # ND e diottria occupano stadi: a "—" li lasciano tutti liberi per i vetri.
-    for role, key, name in (('nd', 'C', '-ND'), ('dio', 'A', '-DIO')):
-        if role == 'dio' and not x3.flt_cfg['dio']:
-            continue
-        if (x3.flt or {}).get(role, 0) > 0:
-            print(f'   Porta {"ND" if role == "nd" else "diottria"} a — : premi {B}{key}{X} finché non arriva in fondo.')
-        while (x3.flt or {}).get(role, 0) > 0:
-            press_filters(x3, key, name)
-    print(f'   Tieni premuto {B}A{X} finché una riga degli stadi va in negativo.')
-    x3.flt_events.clear()
-    wait_until(x3, lambda: 'modifica' in x3.flt_events, lambda: f'{DIM}in attesa…{X}')
-    print(f'   {OK}✓ modifica aperta{X} sullo stadio {x3.flt["sel"] + 1}; le indicazioni ora sono ▲ ▼ − +')
-    if ask_live(x3, '   Sotto ci sono ▲ ▼ − + e la riga selezionata è in negativo? [s/n] ', ['s', 'n']) == 'n':
-        bad.append('modifica: indicazioni o selezione non visibili')
-    before, after = press_filters(x3, 'B', '▼, stadio dopo')
-    if after['sel'] < before['sel']:
-        bad.append('modifica: B torna indietro invece di andare avanti')
-        print(f'   {BAD}✗ la selezione è tornata indietro{X}')
-    else:
-        print(f'   {OK}✓{X} stadio {before["sel"] + 1} → {after["sel"] + 1}' + ('' if after['sel'] > before['sel'] else f' {DIM}(era l\'ultimo selezionabile){X}'))
-    before, after = press_filters(x3, 'D', '+, vetro dopo')
-    ok = after['stadi'] != before['stadi']
-    print(f'   {OK + "✓" if ok else BAD + "✗"} stadi {before["stadi"]} → {after["stadi"]}{X}')
-    if not ok:
-        bad.append('modifica: D non cambia il vetro')
-    print(f'   Ora {B}non toccare nulla{X}: dopo 5 secondi la modifica si chiude da sola.')
-    x3.flt_events.clear()
+    open_change(x3, 'A')
+    print(f'   Ora {B}non toccare nulla{X}: dopo 5 secondi si chiude da solo.')
     t0 = time.time()
-    wait_until(x3, lambda: 'fine modifica' in x3.flt_events or time.time() - t0 > 12,
+    wait_until(x3, lambda: 'fine cambio' in x3.flt_events or time.time() - t0 > 12,
                lambda: f'{DIM}{time.time() - t0:.0f} s…{X}')
     if 'scaduta' in x3.flt_events:
-        print(f'   {OK}✓ chiusa da sola dopo {time.time() - t0:.0f} s{X}')
+        print(f'   {OK}✓ chiuso da solo dopo {time.time() - t0:.0f} s{X}')
     else:
-        bad.append('modifica: non si chiude da sola')
-        print(f'   {BAD}✗ la modifica non si è chiusa{X}')
-    print(f'   Tieni premuto {B}B{X} per riaprirla, poi premi {B}Y{X} per uscire.')
-    x3.flt_events.clear()
-    wait_until(x3, lambda: 'modifica' in x3.flt_events, lambda: f'{DIM}in attesa di B tenuto…{X}')
-    card = x3.card
-    _, after = press_filters(x3, 'Y', 'esce dalla modifica', done=lambda: 'fine modifica' in x3.flt_events)
-    ok = x3.card == card and after['sel'] == -1
-    print(f'   {OK + "✓ uscito, stessa schermata" if ok else BAD + "✗ Y ha cambiato schermata"}{X}')
-    if not ok:
-        bad.append('modifica: Y cambia schermata invece di uscire')
+        bad.append('cambio filtri: non si chiude da solo')
+        print(f'   {BAD}✗ non si è chiuso da solo{X}')
+    if ask_live(x3, '   Lo schermo è pulito, senza ombre né righe in negativo? [s/n] ', ['s', 'n']) == 'n':
+        bad.append('cambio filtri: restano ombre dopo la chiusura')
     return bad
 
 
@@ -645,7 +665,7 @@ def test_filters(x3, start=1, only=None):
             except Restart:
                 print(f'   {WARN}l\'X3 si è riavviato: rifaccio la posizione {i}{X}')
         print()
-    for step in (filters_lock_test,) if only == 'blocco' else (settle_test, edit_test, filters_lock_test):
+    for step in (filters_lock_test,) if only == 'blocco' else (settle_test, change_test, filters_lock_test):
         while True:
             try:
                 bad += step(x3)
@@ -683,7 +703,7 @@ def settle_test(x3):
 CAMERA_STEPS = [
     (3, {'A': 'lens-', 'B': 'lens+', 'C': 'nd-', 'D': 'nd+'}, 'in basso, da sinistra: -MM +MM -ND +ND'),
     (2, {'A': 'nd+', 'B': 'nd-', 'C': 'lens+', 'D': 'lens-'}, 'a sinistra, dall\'alto: +ND -ND +MM -MM'),
-    (1, {'A': 'lens+', 'B': 'lens-', 'C': 'nd+', 'D': 'nd-'}, 'in alto, da sinistra: -ND +ND -MM +MM'),
+    (1, {'A': 'nd+', 'B': 'nd-', 'C': 'lens+', 'D': 'lens-'}, 'in alto, da sinistra: -MM +MM -ND +ND'),
     (0, {'A': 'lens-', 'B': 'lens+', 'C': 'nd-', 'D': 'nd+'}, 'a destra, dall\'alto: +ND -ND +MM -MM'),
 ]
 
@@ -905,6 +925,10 @@ def camera_lock_test(x3):
     return bad
 
 
+def camera_change_test(x3):
+    return change_test(x3, to_camera_page, 'pagina')
+
+
 def test_camera(x3, start=1):
     print(f'\n{B}Prova della pagina Camera{X}: tieni l\'X3 in mano, non appoggiato.')
     t0 = time.time()
@@ -929,7 +953,7 @@ def test_camera(x3, start=1):
             except Restart:
                 print(f'   {WARN}l\'X3 si è riavviato: rifaccio la posizione {i}{X}')
         print()
-    for step in (camera_wrap_test, camera_settle_test, camera_scroll_test, camera_lock_test, camera_memory_test):
+    for step in (camera_wrap_test, camera_settle_test, camera_scroll_test, camera_change_test, camera_lock_test, camera_memory_test):
         while True:
             try:
                 bad += step(x3)

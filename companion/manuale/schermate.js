@@ -36,7 +36,10 @@ async function makeManualShots(lang = 'it', putUrl = null) {
     await shot('camera-land', { i: at('camera'), rot: 90 });
     await shot('filters-port', { i: at('filters') });
     await shot('filters-land', { i: at('filters'), rot: 90 });
-    await shot('filters-edit', { i: at('filters'), after: () => { sim.edit = { i: editableStages(sim.stages, sim.ndShown, sim.dioShown)[0] }; } });
+    // Cambio filtri aperto con una pressione lunga, come sul dispositivo.
+    const edit = () => { simPress('A', true); clearTimeout(simEditTimer); };
+    await shot('camera-edit', { i: at('camera'), after: edit });
+    await shot('camera-edit-land', { i: at('camera'), rot: 90, after: edit });
     await shot('crew-port', { i: simPlan().findIndex(p => p.kind === 'card' && p.card.type === 'list') });  // la crew, dopo l'elenco filtri
     await shot('lock', { i: at('lenschart'), keyLock: true });
     await shot('off', { off: true });

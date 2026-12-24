@@ -64,15 +64,21 @@
   .hero .fig { background: none; border: 0; padding: 0; }
 
   /* ---------- Sections ---------- */
-  section.s { padding: 56px 0 8px; }
-  .s > header { margin-bottom: 22px; }
+  section.s { padding: 72px 0; }
+  section.s + section.s { border-top: 1px solid var(--line); }
+  .s > header { margin-bottom: 36px; }
+  .s > :last-child { margin-bottom: 0; }
   .s .num { font-size: 22px; line-height: 1.2; letter-spacing: .06em; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
   .s h2 { font-size: clamp(26px, 3.4vw, 34px); font-weight: 750; margin-top: 6px; }
   .s h3 { font-size: 17px; font-weight: 650; margin: 26px 0 10px; }
-  .s .intro { font-size: 17px; color: #cfcec8; margin-top: 10px; }
+  .s > h3 { font-size: 20px; margin: 56px 0 16px; }
+  .s .intro { font-size: 17px; color: #cfcec8; margin: 12px 0 0; max-width: 42em; }
 
   /* Figure + text side by side */
-  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; margin: 18px 0; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; margin: 32px 0; }
+  /* More air between two blocks than between figure and text, or they look stuck together. */
+  .row + .row { margin-top: 80px; }
+  .row > div:not(.table) > :last-child, .row > ol:last-child, .row > ol > li:last-child { margin-bottom: 0; }
   .row.flip > .fig { order: 2; }
   .row.top { align-items: start; }
   .row.wide { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
@@ -85,7 +91,7 @@
   ul.parts { padding-left: 1.2em; }
   ul.parts > li { margin: 0 0 8px; }
   /* Configuratore web visto da telefono (phone-*.png, da telefono.mjs) */
-  .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 210px)); justify-content: center; gap: 24px; margin: 22px 0; }
+  .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 210px)); justify-content: center; gap: 24px; margin: 40px 0; }
   .phone { margin: 0; display: flex; flex-direction: column; align-items: center; }
   .phone .frame { width: 100%; padding: 6px; border-radius: 28px; background: #0b0b0a; border: 1px solid #3a3a36;
                   box-shadow: inset 0 0 0 2px #1c1c1a, 0 12px 32px rgba(0, 0, 0, .4); }
@@ -135,7 +141,7 @@
 
   /* Boxes */
   .note { border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); border-radius: 8px;
-          padding: 12px 16px; margin: 16px 0; font-size: 15px; }
+          padding: 14px 18px; margin: 28px 0; font-size: 15px; }
   .note.warn { border-left-color: var(--warn); }
   .note p:last-child, .note ul:last-child { margin-bottom: 0; }
   .note b.t { display: block; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
@@ -171,7 +177,7 @@
   .st { display: inline-flex; align-items: center; justify-content: center; background: #f2f1ec; color: #111; border-radius: 3px;
         padding: 2px 6px; font: 700 11px/1 ui-monospace, Menlo, monospace; vertical-align: .1em; gap: 4px; }
 
-  footer.end { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer.end { margin-top: 0; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
   /* ---------- Narrow screens ---------- */
   @media (max-width: 999px) {
@@ -183,10 +189,13 @@
   @media (max-width: 759px) {
     .wrap { padding: 0 16px; }
     .hero, .row, .row.wide, .row.wide.flip { grid-template-columns: minmax(0, 1fr); }
+    .row { gap: 24px; }
+    .row + .row { margin-top: 56px; }
     .row.flip > .fig { order: 0; }
     .hero { padding-top: 8px; }
     .hero .fig { max-width: 320px; margin: 0 auto; }
-    section.s { padding-top: 44px; }
+    section.s { padding: 52px 0; }
+    .s > h3 { margin-top: 44px; }
     td:first-child { white-space: normal; }
   }
   @media (max-width: 559px) { .cards { grid-template-columns: minmax(0, 1fr); } }
@@ -200,7 +209,9 @@
     .wrap { display: block; padding: 0; }
     .fig { background: #fff; break-inside: avoid; }
     .phones { break-inside: avoid; }
-    section.s { break-before: page; padding-top: 0; }
+    section.s { break-before: page; padding: 0; }
+    section.s + section.s { border-top: 0; }
+    .row + .row { margin-top: 32px; }
     .lede, .s .intro { color: #333; }
     a { color: inherit; }
   }
@@ -217,7 +228,7 @@
   <main>
     <div class="hero">
       <div>
-        <div class="eyebrow">User manual · firmware 0.8.0</div>
+        <div class="eyebrow">User manual · firmware 0.9.0</div>
         <h1><span class="logo">CAM<span class="logo-t">T</span>AG</span> <em>step by step</em></h1>
         <p class="lede">The e-paper badge for the camera department: lens chart, filters, crew and notes always in view, even when it's off. Here you'll find how to prepare the cards, the buttons, when to press them and what you'll see on the screen.</p>
         <p class="hw">CamTag is firmware for the <a href="https://www.xteink.com" target="_blank" rel="noopener">Xteink X3</a>, a small e-paper reader. It's an independent, <a href="https://github.com/Trunk-Studio-Production/camtag" target="_blank" rel="noopener">open-source</a> project, not affiliated with Xteink.</p>
@@ -267,8 +278,8 @@
         <tbody>
           <tr><td><kbd>X</kbd></td><td>Previous kind of screen</td><td>Receive via Bluetooth</td></tr>
           <tr><td><kbd>Y</kbd></td><td>Next kind of screen</td><td>Lock / unlock rotation</td></tr>
-          <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>Page back within the same kind. Filters: diopter − / +</td><td>Filters: edit the stages</td></tr>
-          <tr><td><kbd>C</kbd> <kbd>D</kbd></td><td>Page forward within the same kind. Filters: ND − / +</td><td>—</td></tr>
+          <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>Page back within the same kind. Camera: lens − / +. Filters: diopter − / +</td><td rowspan="2">Camera and Filters: change the filters</td></tr>
+          <tr><td><kbd>C</kbd> <kbd>D</kbd></td><td>Page forward within the same kind. Camera and Filters: ND − / +</td></tr>
           <tr><td><kbd>PWR</kbd></td><td>Lock / unlock the buttons</td><td>Turn off / on (1 s)</td></tr>
           <tr><td><kbd>RESET</kbd></td><td>Switches off at once. To restart: Reset, then hold power (3-5 s)</td><td>—</td></tr>
         </tbody>
@@ -291,7 +302,7 @@
           <dl><dt>lenses, notes…</dt><dd>A|B page back, C|D page forward</dd>
               <dt>camera</dt><dd>A|B lens, C|D ND</dd>
               <dt>filters</dt><dd>A|B diopter, C|D ND</dd>
-              <dt>A or B <span class="hold">hold</span></dt><dd>edit the matte box stages</dd></dl></div>
+              <dt>A, B, C or D <span class="hold">hold</span></dt><dd>camera and filters: change the filters in the matte box</dd></dl></div>
         <div class="card"><h3><kbd>RESET</kbd> Restart</h3>
           <dl><dt>press</dt><dd>switches the X3 off at once</dd>
               <dt>then power <span class="hold">hold</span></dt><dd>turns it back on: this is the restart</dd></dl>
@@ -394,7 +405,7 @@
     <!-- 7 -->
     <section class="s" id="camera" data-title="Camera page">
       <header><div class="num">07</div><h2>Camera page</h2>
-        <p class="intro">What's on the camera right now, on a single page: the name in large type, the lens on the camera with its data and the filters in the matte box. You change lens and ND from here, with the rockers.</p></header>
+        <p class="intro">What's on the camera right now, on a single page: the name in large type, the lens on the camera with its data and the filters in the matte box. You change lens and ND from here with the rockers, and every other filter by holding a button.</p></header>
       <div class="row">
         <figure class="fig" data-dev='{"screen":"camera-port","k":0.85,"hi":[{"keys":"AB","text":"lens − / +"},{"keys":"CD","text":"ND − / +"}]}'>
           <figcaption>The hints next to the buttons: MM for the lens, ND for the ND.</figcaption>
@@ -412,7 +423,7 @@
         <div>
           <h3 style="margin-top:0">Good to know</h3>
           <ul>
-            <li>Diopter and other glasses are read-only here: you change them on the filter screen, which by default is the next page (<kbd>Y</kbd>).</li>
+            <li>You can change the diopter and the other glasses from here too: hold any of A, B, C and D (<a href="#editing">Changing the filters</a>).</li>
             <li>With only NDs and diopters in the kit, you get their values in large type instead of the stages.</li>
             <li>With no NDs in the kit both rockers change the lens.</li>
             <li>The X3 remembers the lens on the camera, even when off.</li>
@@ -432,7 +443,7 @@
         </figure>
         <div>
           <p>In portrait, <kbd>A</kbd>|<kbd>B</kbd> change the <strong>diopter</strong> and <kbd>C</kbd>|<kbd>D</kbd> the <strong>ND</strong>. The "+" is always on the right or top end as you look at it.</p>
-          <p>Each rocker controls the value next to it: when you rotate the X3 the two swap, and the hints on the screen follow.</p>
+          <p>The controls stay in the same place as you look at them: in portrait the diopter on the left and the ND on the right, even upside down; in landscape the ND at the top and the diopter at the bottom. The hints on the screen follow.</p>
           <p>The ND scale also includes totals made with <strong>two glasses</strong>, if you selected them in the web configurator: the pair takes stages 1 and 2.</p>
         </div>
       </div>
@@ -453,26 +464,37 @@
     </section>
 
     <!-- 9 -->
-    <section class="s" id="editing" data-title="Editing the stages">
-      <header><div class="num">09</div><h2>Editing the matte box stages</h2>
-        <p class="intro">Swapped a glass on set? Update it from the X3, on the filter screen, without going through the phone.</p></header>
+    <section class="s" id="editing" data-title="Changing the filters">
+      <header><div class="num">09</div><h2>Changing the filters in the matte box</h2>
+        <p class="intro">Swapped a glass on set? Update it from the X3, on the Camera page or on the filter screen: the buttons work the same way.</p></header>
       <div class="row top">
-        <figure class="fig" data-dev='{"screen":"filters-edit","k":0.85,"hi":[{"keys":"AB","text":"▲ ▼ stage"},{"keys":"CD","text":"− + glass"}]}'>
-          <figcaption>While editing, the selected stage is shown in negative.</figcaption>
+        <figure class="fig" data-dev='{"screen":"camera-edit","k":0.85,"hi":[{"keys":"AB","text":"stage · filter"},{"keys":"CD","text":"− / +"}]}'>
+          <figcaption>The selected stage is shown in negative. STG goes to the next stage, FILT to the next filter.</figcaption>
         </figure>
         <ol class="steps">
-          <li><strong>Hold <kbd>A</kbd> or <kbd>B</kbd></strong> on the filter screen. The row of the first free stage turns negative.</li>
-          <li><strong><kbd>A</kbd> and <kbd>B</kbd></strong> move the selection between stages. The ND rows can't be selected.</li>
-          <li><strong><kbd>C</kbd> and <kbd>D</kbd></strong> change the glass in the stage: empty (—), then the glasses in the kit that aren't already in. When it reaches the end it starts over.</li>
-          <li><strong>Done.</strong> After 5 seconds without a press the edit is accepted and it exits by itself. To exit right away press <kbd>X</kbd> or <kbd>Y</kbd>, or hold A or B again.</li>
+          <li><strong>Hold <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> or <kbd>D</kbd></strong>, any of them. The first stage after the ND turns negative.</li>
+          <li><strong>Stage</strong> (<kbd>A</kbd>) goes to the next stage; after the last it returns to the first. The ND rows can't be selected.</li>
+          <li><strong>Filter</strong> (<kbd>B</kbd>) goes to the next filter: empty (—), the filters in your kit, the diopter, then it starts over. The strength stays the same, or the closest one you have.</li>
+          <li><strong>− and +</strong> (<kbd>C</kbd> and <kbd>D</kbd>) change the strength. Pressing − below the lowest takes the glass out, + puts it back.</li>
+          <li><strong>Done.</strong> After 5 seconds without a press your choice is accepted and it exits by itself. To exit right away press <kbd>X</kbd> or <kbd>Y</kbd>, or hold a button again.</li>
         </ol>
       </div>
-      <div class="note"><b class="t">Good to know</b>
-        <ul>
-          <li>If you choose a glass on the diopter row, the glass takes that spot and the diopter moves forward by one.</li>
-          <li>While editing, ND and diopter don't change, and X and Y only exit.</li>
-          <li>The X3 remembers the stages, like ND and diopter, even when it's off.</li>
-        </ul></div>
+      <div class="row flip top wide">
+        <figure class="fig" data-dev='{"screen":"camera-edit-land","rot":90,"k":0.75,"hi":[{"keys":"AB","text":"stage · filter"},{"keys":"CD","text":"+ / −"}]}'>
+          <figcaption>In landscape, from the top: stage, filter, + and −.</figcaption>
+        </figure>
+        <div>
+          <h3 style="margin-top:0">Good to know</h3>
+          <ul>
+            <li>You choose the <strong>diopter</strong> like any other filter, but its place stays in front of all the other glasses.</li>
+            <li>If the diopter doesn't fit, the frontmost glass comes out. Until you change stage or exit you can change your mind: move past it and the glass comes back.</li>
+            <li>A glass already in another stage isn't offered; another strength of the same filter is.</li>
+            <li>With only NDs and diopters in the kit there are no stages: holding a button selects the diopter, and − and + are all you need.</li>
+            <li>While changing filters the ND stays as it is, and X and Y only exit.</li>
+            <li>The X3 remembers the stages, like ND and diopter, even when it's off.</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <!-- 10 -->
@@ -511,7 +533,7 @@
       <ol class="steps">
         <li><strong>The lenses.</strong> The first time you'll find an example kit: five Cooke S4/i primes, two Angénieux Optimo zooms, the NDs and the Black Pro-Mists; remove what you don't have with ✕. Open <strong>Lens chart</strong> and type the title, usually the production name. In <strong>Lens database</strong> search for brand, series or focal length (for example “signature 35”), tap the series to see its focal lengths, then <strong>+</strong> for one lens or <strong>+ all</strong> for the whole series. If the series comes in more than one mount, it asks which; if you pick the mount first in the <strong>Mount</strong> menu, you only see the lenses that offer it and it uses that one. Beyond 11 lenses the pages split by themselves. In <strong>Layout</strong>, <strong>Distances</strong> shows the CF in metres, in feet and inches (2'6") or both; in the CF fields you can write either unit.</li>
         <li><strong>The camera.</strong> In <strong>Camera</strong> type the camera name (CAM A, CAM B…) and choose the starting lens: on set you change it from the X3 (<a href="#camera">Camera page</a>). ↑ and ↓ move the page among the others; if you don't need it, turn <strong>Include</strong> off.</li>
-        <li><strong>The filters.</strong> In <strong>Filters</strong> tick the NDs (IRND and FSND too, together, under <strong>Types</strong>) and diopters in your kit and add the other glasses from the <strong>Glass catalog</strong>. In <strong>Matte box and starting values</strong> choose how many stages the matte box has and what's mounted: on set you change it from the X3 (<a href="#filters">Filter screen</a>, <a href="#editing">Editing the stages</a>).</li>
+        <li><strong>The filters.</strong> In <strong>Filters</strong> tick the NDs (IRND and FSND too, together, under <strong>Types</strong>) and diopters in your kit and add the other glasses from the <strong>Glass catalog</strong>. In <strong>Matte box and starting values</strong> choose how many stages the matte box has and what's mounted: on set you change it from the X3 (<a href="#filters">Filter screen</a>, <a href="#editing">Changing the filters</a>). If the names are long, choose <strong>Abbreviations</strong> under <strong>Glasses in the kit</strong>: Black Pro-Mist becomes BPM, Hollywood Black Magic HBM, and the text gets bigger. You can change each abbreviation; the Filter list keeps the full names.</li>
         <li><strong>The other cards.</strong> With <strong>+</strong> (on a phone, the green button at the end of the screens strip) add <strong>List</strong> (Item and Value rows: a crew to start with, but it works for contacts or radio channels too), <strong>Camera settings</strong> (a list with the items already written, to fill in: resolution, fps, EI, WB…), <strong>Notes</strong>, <strong>Single lens</strong> or <strong>Image</strong>, such as a logo or a QR code. In the notes text <code>*this*</code> becomes bold and <code>_this_</code> italic. Reorder them with ↑ and ↓ at the top of the editor; a single lens can also move between the lens chart pages.</li>
         <li><strong>When it's off.</strong> In <strong>Off</strong> choose what stays on the screen when you turn the X3 off: some text (a name, a contact) or an image.</li>
         <li><strong>Full-screen images.</strong> For a picture that fills the screen in both landscape and portrait, use a <strong>792×792 px</strong> square with the <strong>Fill</strong> fit: put the subject in the central square (528×528), which is always visible, while the corners are never shown. Next to the image field, <strong>Download the template</strong> has the zones drawn on it; on the <em>Off</em> page the template also shows what the X3 draws on top, in blue for landscape and orange for portrait.</li>
@@ -605,7 +627,7 @@
             <tr><td><span class="msg">BATTERY EMPTY</span></td><td>It turned off because of the battery: put it on charge.</td></tr>
           </tbody>
         </table>
-        <p class="hint" style="margin:10px 0 0;font-size:13px;color:var(--muted)">With the X3 set to Italian the same messages are in Italian: NESSUNA CARD, NESSUNA MICROSD, BMP NON VALIDO, CARD AGGIORNATE, BATTERIA SCARICA.</p></div>
+        <p style="margin:0;padding:12px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">With the X3 set to Italian the same messages are in Italian: NESSUNA CARD, NESSUNA MICROSD, BMP NON VALIDO, CARD AGGIORNATE, BATTERIA SCARICA.</p></div>
       </div>
       <h3>Battery and cable</h3>
       <p>At the top right, over the card, the X3 shows its status only when needed:</p>
@@ -629,6 +651,7 @@
           <tr><td>The web configurator says changes are no longer being saved</td><td>The browser's storage is full or blocked. Save the project to a file right away with <strong>Project ▾ › Save project</strong>, then remove or lighten some images.</td></tr>
           <tr><td>On opening it says the saved project can't be read</td><td>It starts a new one and keeps the old one aside: before closing the box, use <strong>Download the copy</strong>.</td></tr>
           <tr><td>The Camera page has empty boxes</td><td>The X3 has a firmware older than 0.8.0: <a href="#firmware">update it</a> from the web configurator.</td></tr>
+          <tr><td>On the Camera page, holding a button doesn't open the filter change</td><td>The X3 has a firmware older than 0.9.0: <a href="#firmware">update it</a>, then send the cards again.</td></tr>
           <tr><td>The phone can't find the X3</td><td>Put the X3 in receive mode (hold X) before tapping "Send cards", and use a browser with Bluetooth.</td></tr>
           <tr><td>The firmware update doesn't start</td><td>The X3 has to be in receive mode and the battery above 30% (or charging). Confirm on the X3 with A, B, C or D within a minute.</td></tr>
           <tr><td>It asks for the language when turned on</td><td>It does until you choose one: <kbd>A</kbd> or <kbd>B</kbd> for English, <kbd>C</kbd> or <kbd>D</kbd> for Italian.</td></tr>

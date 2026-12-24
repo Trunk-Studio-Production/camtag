@@ -56,6 +56,8 @@ enum Str : uint8_t {
   MaglCrash,
   ArcadeRecord,  // formato printf con %u: metri
   ArcadeAgain,
+  ChangeStage,   // indicazioni del cambio filtri, per le card di prima della 0.9.0
+  ChangeFilter,  // (le altre le hanno nello screen.ini): al massimo 4 caratteri
   kStrCount
 };
 
@@ -106,6 +108,8 @@ constexpr const char* kText[kStrCount][kCount] = {
     {"LOAD SPILLED!", "TUTTO PER TERRA!"},
     {"RECORD %u M", "RECORD %u M"},
     {"A-D: AGAIN - X: EXIT", "A-D: ANCORA - X: ESCI"},
+    {"STG", "STAD"},
+    {"FILT", "FILT"},
 };
 
 // Lingua in uso: inglese finché non se ne sceglie un'altra.

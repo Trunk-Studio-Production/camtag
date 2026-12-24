@@ -1,5 +1,7 @@
 #include "Canvas.h"
 
+#include <algorithm>
+
 #include <cstring>
 
 #include "TinyFont.h"
@@ -59,6 +61,15 @@ void Canvas::strokeRect(int x, int y, int w, int h, int t, bool black) {
   fillRect(x, y + h - t, w, t, black);
   fillRect(x, y, t, h, black);
   fillRect(x + w - t, y, t, h, black);
+}
+
+void Canvas::invertRect(int x, int y, int w, int h) {
+  for (int yy = std::max(y, 0); yy < std::min<int>(y + h, height()); yy++)
+    for (int xx = std::max(x, 0); xx < std::min<int>(x + w, width()); xx++) {
+      int px, py;
+      toPanel(xx, yy, px, py);
+      fb_[py * wb_ + (px >> 3)] ^= 0x80 >> (px & 7);
+    }
 }
 
 void Canvas::text(int x, int y, const char* s, int scale, bool black) {

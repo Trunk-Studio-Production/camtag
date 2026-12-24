@@ -38,7 +38,7 @@ CamTag is an independent, open-source project, not affiliated with Xteink.
   different front ring, say) is a local edit, marked with `*`.
 - **Camera page.** The camera name in large type, the lens that's on right
   now with its data, and the mattebox below. One rocker changes the lens, the
-  other the ND.
+  other the ND; holding a button lets you change the other filters.
 - **Filters screen.** ND and diopter change with the rocker buttons, and the
   mattebox stages show what's in front of the lens, stage by stage.
 - **Crew, notes, images.** Any other card you need on the camera.
@@ -111,9 +111,10 @@ tested on set by working camera assistants. Free software under the GPL v3.
    - A, B, C, D don't change card: they flip through the pages of the lens
      chart, on the Camera page change lens and ND and, on the filters screen,
      ND and diopter (hints next to the buttons)
-   - **filters screen**: hold **A** or **B** to edit the mattebox stages
-     (A/B pick the stage, C/D the glass); you exit with X or Y, by holding A
-     or B again, or automatically after 5 s without touches (`docs/filtri.md`)
+   - **A, B, C or D held (0.8 s)** on the Filters and Camera pages: opens the
+     filter change. The four buttons become stage, filter, − and +, always in
+     this order as you look at them; it closes with X or Y, or by itself after
+     5 s without touches (`docs/filtri.md`)
    - **power**: locks and unlocks the buttons. The page stays as it is, with a
      padlock next to the power button
    - **power held (1 s)**: turns off; when off, turns on at the last card
@@ -224,8 +225,8 @@ Data stays in the browser; "Save project" exports a JSON file to import again la
 **Privacy.** Your projects never leave the browser. To know how many X3s run
 CamTag, the published web configurator sends one anonymous count, with no
 cookies and no personal data: when the install page finishes an install
-(`install/0.8.0`), the first time this browser connects to an X3 over
-Bluetooth (`x3/0.8.0`), and when the web configurator or the install page is
+(`install/0.9.0`), the first time this browser connects to an X3 over
+Bluetooth (`x3/0.9.0`), and when the web configurator or the install page is
 opened (`visita/…`, with only the name of the site you came from). Nothing else
 is counted, and without a network nothing happens. The counter is in `companion/count.js`.
 
@@ -238,7 +239,7 @@ Screens:
   of the filters screen. ↑ and ↓ move the page among the kinds of page
   (`docs/camera.md`).
 - **Filters** (automatic): ND and diopter kits (the device's +/− buttons
-  cycle only through these), ND format, glass kit (several grades per family
+  cycle only through these), ND format, glass kit (several grades per filter
   at once) and mattebox stages, from 1 to 3 (`+` opens 4, 5 and 6, for bigger
   matte boxes or a glass mounted outside; see `docs/filtri.md`).
 - **Manual cards**: list (item and value rows: crew, contacts…), camera settings (a list with the items already written: resolution, fps, EI, WB…), notes, single lens, image (a logo, a QR code…).
@@ -498,7 +499,7 @@ orientation and the card on screen, and waits for the X3 if it turns off:
 .venv/bin/python scripts/x3-test.py versi --carica   # build and flash first
 .venv/bin/python scripts/x3-test.py card             # with the cards on it
 .venv/bin/python scripts/x3-test.py filtri           # with the filters screen on it
-.venv/bin/python scripts/x3-test.py camera           # with the Camera page on it (firmware 0.8.0)
+.venv/bin/python scripts/x3-test.py camera           # with the Camera page on it (firmware 0.9.0)
 .venv/bin/python scripts/x3-test.py log              # live log
 .venv/bin/python scripts/x3-test.py batteria         # measured consumption (docs/batteria.md)
 ```
@@ -550,13 +551,15 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       `lensPageDir` in the simulator)
 - [x] Filters screen (`x3-test.py filtri`): reads the [web configurator](https://trunk-studio-production.github.io/camtag/)'s cards as they
       are; ND and diopter with the rockers and button hints in all 4
-      orientations, stage reordering after 2 s, stage editing (entering,
-      choosing stage and glass, exiting by itself after 5 s and with Y); the
+      orientations, stage reordering after 2 s; the
       half refresh after 2 s idle removes the shadow of fast ND and diopter
       changes
-- [ ] Camera page (firmware 0.8.0): lens and ND with the rockers in all 4
-      orientations, fast refresh and its shadows, lens remembered after power
-      off, upload time with a big lens kit (tested on the host only so far)
+- [x] Filter change (firmware 0.9.0) on the Filters and Camera pages: stage, filter,
+      − and + in all 4 orientations, fast refresh and its shadows, closing by itself
+      after 5 s and with Y
+- [x] Camera page (since firmware 0.8.0): lens and ND with the rockers in all 4
+      orientations, fast refresh and its shadows
+- [ ] Camera page: lens remembered after power off, upload time with a big lens kit
 - [x] Locked rotation freezes everything: turning the X3, filters screen,
       hints and rockers stay those of the locked orientation
 - [x] No lost button presses: before, they were all dropped during a screen

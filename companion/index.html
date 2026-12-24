@@ -270,6 +270,8 @@
   .db .ask small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; }  /* perché uno è verde */
   .kit { border: 1px solid var(--line); border-radius: var(--r-s); padding: 8px; margin-top: 8px; }
   .kit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; }
+  .kit-head .kit-short { width: 92px; margin: 0 8px 0 auto; padding: 3px 8px; font-size: 12px; font-weight: 700; min-height: 0; }
+  .kit-head .kit-short + .pill { margin-left: 0; }
   .kit-head .pill { margin-left: auto; margin-right: 8px; padding: 2px 9px; font-size: 12px; min-height: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
@@ -780,9 +782,23 @@ let stagesMore = false;
 function glassKey(e, s) { return `${e.id || 'c:' + e.name}|${s}`; }
 // I vetri nell'ordine in cui si scorrono sul dispositivo (per famiglia).
 // slots = stadi occupati: 1, oppure 2 se la famiglia è segnata così (e.slots).
+// label = come si legge sulle schermate (nome o sigla), name = sempre il nome intero.
 function kitGlasses(f = state.filters) {
-  return f.effects.flatMap(e => e.strengths.map(x => ({ key: glassKey(e, x.s), label: `${e.name}${x.s ? ' ' + x.s : ''}`, slots: e.slots === 2 ? 2 : 1 })));
+  return f.effects.flatMap(e => {
+    const shown = f.shortNames ? familyShort(e) || e.name : e.name;
+    return e.strengths.map(x => { const g = x.s ? ' ' + x.s : ''; return { key: glassKey(e, x.s), label: shown + g, name: e.name + g, slots: e.slots === 2 ? 2 : 1, fam: f.effects.indexOf(e), grade: gradeNum(x.s) }; });
+  });
 }
+// Forza di una gradazione in millesimi ("1/4" → 250, "0.9" → 900), per trovare la più vicina
+// passando da una famiglia all'altra; -1 = non è un numero. Intera: il firmware fa gli stessi conti.
+function gradeNum(s) {
+  const m = /^(\d+(?:\.\d+)?)(?:\/(\d+))?/.exec(s || ''), n = m ? m[1] / (m[2] || 1) : NaN;
+  return Number.isFinite(n) ? Math.min(9999999, Math.round(n * 1000)) : -1;
+}
+// Sigla di una famiglia: quella scritta a mano nel kit (e.short), se no quella del catalogo;
+// '' = non ne ha, e si legge il nome. Con f.shortNames le usano gli stadi; l'elenco filtri no.
+function catalogShort(e) { return (e.id && filterDb.find(x => x.id === e.id)?.short) || ''; }
+function familyShort(e) { return e.short || catalogShort(e); }
 // Una diottria occupa due stadi, uno solo se segnata così (d.slots === 1).
 // La casella "2 stadi" c'è solo per i vetri che possono occuparne due: quelli
 // segnati nel catalogo (`twoSlots`, o `slots: 2` se lo sono di partenza) e quelli
@@ -794,7 +810,7 @@ function canTwoSlots(e) {
 }
 function dioSlots(d) { return d ? (d.slots === 1 ? 1 : 2) : 0; }
 // Nella riga dello stadio la diottria porta il suo nome: "+1" da solo non si capirebbe.
-function dioStageLabel(d) { return tc('Diottria {}', dioLabel(d)); }
+function dioStageLabel(d) { return state.filters.shortNames ? `DIOP ${dioLabel(d)}` : tc('Diottria {}', dioLabel(d)); }
 // Svuota gli stadi che puntano a un vetro tolto dal kit o già usato in un altro stadio.
 function normalizeStages(f) {
   const keys = new Set(kitGlasses(f).map(g => g.key)), seen = new Set();
@@ -865,13 +881,7 @@ function stageCells(stages = state.filters.stages, ndIdx = state.filters.preview
   }
   return cells;
 }
-// Gli stadi in cui si può scegliere un vetro: non quelli dell'ND, né il secondo
-// stadio di un vetro da due, né quelli davanti alla diottria. La diottria sì, se
-// può avanzare: un vetro messo al suo posto la spinge di altrettanti stadi.
-function editableStages(stages, ndIdx, dioIdx) {
-  return stageCells(stages, ndIdx, dioIdx).map((c, i) => (c.kind === 'glass' || c.kind === 'empty' || (c.kind === 'dio' && c.insert) ? i : -1)).filter(i => i >= 0);
-}
-// Scelte per uno stadio: vuoto, poi i vetri del kit non usati altrove; uno da due
+// Scelte per uno stadio (menu del vetro di partenza): vuoto, poi i vetri del kit non usati altrove; uno da due
 // stadi solo se anche lo stadio dopo è libero (hi = primo stadio non disponibile).
 function stageOptions(i, stages = state.filters.stages, hi = stageRange(stages.length).hi) {
   const used = new Set(stages.filter((k, j) => k && j !== i));
@@ -887,7 +897,7 @@ function parseProject(d) {
   const f = d?.filters, ok = obj(d) && all(d.cards, c => obj(c) && (c.type === 'crew' || Object.hasOwn(DEFAULTS, c.type)) && (c.type !== 'list' || all(c.rows, obj)))
     && opt(d.lenses, a => all(a, obj)) && opt(d.auto, obj) && (d.off == null || obj(d.off)) && (d.camera == null || obj(d.camera)) && opt(d.lensOverrides, obj)
     && opt(f, () => obj(f) && opt(f.nd, a => all(a, g => Number.isFinite(obj(g) ? g.v : g))) && ['ndCombos', 'ndTypes'].every(k => opt(f[k], Array.isArray)) && opt(f.dio, a => all(a, obj))
-      && opt(f.effects, a => all(a, e => obj(e) && all(e.strengths, obj))) && opt(f.stages, Array.isArray));
+      && opt(f.effects, a => all(a, e => obj(e) && all(e.strengths, obj) && opt(e.short, x => typeof x === 'string'))) && opt(f.stages, Array.isArray));
   if (!ok) throw new Error('not a CamTag project');
   const { lensOverrides = {}, savedAt, ...project } = structuredClone(d);
   return { project: migrate(project), lensOverrides };
@@ -1752,11 +1762,11 @@ function drawLensPiece(ctx, r, l) {
     });
   }
 }
-// Tasti: l'ND sul bilanciere della schermata filtri (A|B solo a 90°), la lente
+// Tasti: l'ND sul bilanciere della schermata filtri (A|B a 90° e 180°), la lente
 // sull'altro; senza ND da cambiare tutti e due sulla lente. "+" in alto o a destra (keyDir).
 function cameraAction(k, rot) {
   if (!'ABCD'.includes(k)) return { role: null, dir: 0 };
-  let role = (k === 'A' || k === 'B') === (rot === 90) ? 'nd' : 'lens';
+  let role = (k === 'A' || k === 'B') === (rot === 90 || rot === 180) ? 'nd' : 'lens';
   if (role === 'nd' && !(matteboxKind() && state.filters.nd.length)) role = 'lens';
   if (role === 'lens' && cameraLenses().length < 2) role = null;
   return { role, dir: keyDir(k, rot) };
@@ -2036,6 +2046,8 @@ function encodeBmp(bits, W, H) {
 // ============================================================================
 // Render delle schermate
 // ============================================================================
+// Riquadro in negativo (la diottria scelta nel cambio filtri, quando non ci sono stadi).
+function invertRect(ctx, r) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore(); }
 // opts.preview: compone anche valori e indicazioni (per l'anteprima).
 function renderScreen(s, layout, opts = {}) {
   const [W, H] = dims(layout);
@@ -2049,6 +2061,7 @@ function renderScreen(s, layout, opts = {}) {
       const f = state.filters;
       if (L.nd) drawTile(ctx, L.nd.x, L.nd.y, L.nd.w, L.nd.h, ndLabel(ndSteps()[opts.nd ?? f.previewNd]));
       if (L.dio) drawTile(ctx, L.dio.x, L.dio.y, L.dio.w, L.dio.h, dioLabel(dioSteps()[opts.dio ?? f.previewDio] || null));
+      if (L.dio && opts.selDio) invertRect(ctx, L.dio);
       if (stageCount()) drawStages(ctx, L, stageCells(opts.stages ?? f.stages, opts.ndStages ?? opts.nd ?? f.previewNd, opts.dioStages ?? opts.dio ?? f.previewDio), opts.sel ?? -1);
       if (!opts.noHints) drawHintsPreview(ctx, W, H);
     }
@@ -2059,9 +2072,10 @@ function renderScreen(s, layout, opts = {}) {
     if (opts.preview) {
       const f = state.filters, ls = cameraLenses(), l = ls[opts.lens ?? cameraStart(ls)];
       if (l) drawLensPiece(ctx, L.lens, l);
-      if (L.list) drawStages(ctx, L, stageCells(opts.stages ?? f.stages, opts.nd ?? f.previewNd, opts.dio ?? f.previewDio));
+      if (L.list) drawStages(ctx, L, stageCells(opts.stages ?? f.stages, opts.nd ?? f.previewNd, opts.dio ?? f.previewDio), opts.sel ?? -1);
       if (L.nd) drawTile(ctx, L.nd.x, L.nd.y, L.nd.w, L.nd.h, ndLabel(ndSteps()[opts.nd ?? f.previewNd]));
       if (L.dio) drawTile(ctx, L.dio.x, L.dio.y, L.dio.w, L.dio.h, dioLabel(dioSteps()[opts.dio ?? f.previewDio] || null));
+      if (L.dio && opts.selDio) invertRect(ctx, L.dio);
       if (!opts.noHints) drawHintsPreview(ctx, W, H, cameraHint);
     }
   } else if (s.kind === 'off') {
@@ -2513,15 +2527,19 @@ function filtersIni() {
   // passo I, alta dio.slots righe (selezionata = il suo posto scelto in modifica, per
   // mettervi un vetro). Tutti con .p per il verticale.
   const kit = kitGlasses(), stages = stageCount() ? state.filters.stages : [];
-  out.push(`kit.count=${kit.length}`, `kit.labels=${kit.map(g => g.label).join('|')}`, `kit.slots=${kit.map(g => g.slots).join('|')}`);
+  out.push(`kit.count=${kit.length}`, `kit.labels=${kit.map(g => g.name).join('|')}`, `kit.slots=${kit.map(g => g.slots).join('|')}`);
+  // Per il cambio filtri: famiglia di ogni vetro e gradazione in millesimi (gradeNum).
+  out.push(`kit.family=${kit.map(g => g.fam).join('|')}`, `kit.grade=${kit.map(g => (g.grade < 0 ? '-' : g.grade)).join('|')}`);
   out.push(`stages.count=${stages.length}`, `stages.nd=1`, `stages.settle=${SETTLE_S}`, `stages.start=${stages.map(k => (k ? kit.findIndex(g => g.key === k) : '-')).join('|')}`);
   for (const layout of ['land', 'port']) {
     const [W, H] = dims(layout), L = filtersLayout(W, H);
     out.push(`${layout}.list=${L.list.x},${L.list.y},${L.list.w},${L.list.h}`, `${layout}.listRow=${L.listRow}`, `${layout}.listNum=${L.listNum}`);
   }
-  // Modifica degli stadi (tieni A o B per entrare; X, Y o tieni A o B per uscire), per verso: passo delle
-  // righe per A/B (+1 = stadio successivo), verso del vetro per C/D, indicazioni.
+  // Cambio filtri (tieni A, B, C o D), per verso: tasto dello stadio, del filtro e della
+  // gradazione, con le indicazioni; edit.* è la modifica dei firmware prima della 0.9.0.
   for (const rot of [0, 90, 180, 270]) {
+    out.push(`change.keys.${rot}=${[...'ABCD'].map(k => { const a = changeNav(k, rot); return `${k}:${a}${a === 'grade' ? (keyDir(k, rot) > 0 ? '+' : '-') : ''}`; }).join('|')}`);
+    out.push(`change.hints.${rot}=${[...'ABCD'].map(k => `${k}:${changeHint(k, rot)}`).join('|')}`);
     out.push(`edit.keys.${rot}=A:row${editNavStep('A', rot) > 0 ? '+' : '-'}|B:row${editNavStep('B', rot) > 0 ? '+' : '-'}|C:val${keyDir('C', rot) > 0 ? '+' : '-'}|D:val${keyDir('D', rot) > 0 ? '+' : '-'}`);
     out.push(`edit.hints.${rot}=${['A', 'B', 'C', 'D'].map(k => `${k}:${editHint(k, rot)}`).join('|')}`);
   }
@@ -3210,6 +3228,12 @@ function filtersEditor(ed, list = false) {
   // Kit: i vetri che hai nella valigetta (gli ND pieni stanno nel kit ND qui sopra).
   const kit = kitGlasses(), kitBody = kitTooBig() ? [h('p', { class: 'warn' }, kitTooBig())] : [];
   if (!f.effects.length) kitBody.push(h('p', { class: 'hint' }, 'Cerca nel catalogo qui sotto e aggiungi i vetri della valigetta.'));
+  else {
+    kitBody.push(h('div', { class: 'srow' }, lab('Nomi sulle schermate', 'Come si leggono i vetri negli stadi del mattebox, nelle pagine Filtri e Camera. Le sigle si possono cambiare qui sotto; chi non ne ha una resta con il nome. L\'Elenco filtri mostra sempre i nomi completi.'),
+      seg([['', 'Nomi completi'], ['short', 'Sigle']], f.shortNames ? 'short' : '', v => { if (v) f.shortNames = true; else delete f.shortNames; changed(true); }, 'Nomi sulle schermate')));
+    const used = f.shortNames ? f.effects.map(e => familyShort(e) || e.name) : [], twice = [...new Set(used.filter((x, i) => used.indexOf(x) !== i))];
+    if (twice.length) kitBody.push(h('p', { class: 'warn' }, t('Stessa sigla per più filtri: {}.', twice.join(', '))));
+  }
   const dropStrength = (e, st) => {
     e.strengths = e.strengths.filter(x => x !== st); if (!e.strengths.length) f.effects = f.effects.filter(x => x !== e);
     normalizeStages(f); changed(true);
@@ -3220,15 +3244,19 @@ function filtersEditor(ed, list = false) {
     } });
     const two = canTwoSlots(e) ? pill('2 stadi', e.slots === 2, on => { if (on) e.slots = 2; else delete e.slots; refit(); changed(true); }) : null;
     if (two) two.title = t('Questo vetro occupa due stadi del mattebox');
+    // Vuota = quella del catalogo, che si legge nel segnaposto.
+    const short = f.shortNames ? h('input', { type: 'text', class: 'kit-short', value: e.short || '', placeholder: catalogShort(e) || t('sigla'), size: 8, maxLength: 12, title: 'Sigla sulle schermate (vuota: quella del catalogo)', 'aria-label': 'Sigla sulle schermate (vuota: quella del catalogo)', onchange: ev => {
+      const v = ev.target.value.trim(); if (v && v !== catalogShort(e)) e.short = v; else delete e.short; changed(true);
+    } }) : null;
     kitBody.push(h('div', { class: 'kit' },
-      h('div', { class: 'kit-head' }, h('strong', {}, e.name), two,
-        h('button', { class: 'small danger', title: 'Togli la famiglia dal kit', 'aria-label': 'Togli la famiglia dal kit', onclick: () => { f.effects = f.effects.filter(x => x !== e); normalizeStages(f); changed(true); } }, '✕')),
+      h('div', { class: 'kit-head' }, h('strong', {}, e.name), short, two,
+        h('button', { class: 'small danger', title: 'Togli il filtro dal kit', 'aria-label': 'Togli il filtro dal kit', onclick: () => { f.effects = f.effects.filter(x => x !== e); normalizeStages(f); changed(true); } }, '✕')),
       h('div', { class: 'chips' },
         ...e.strengths.map(st => h('span', { class: 'chip' }, st.s || (e.strengths.length > 1 ? e.name : 'senza gradazione'),
           h('button', { class: 'chip-x', title: 'Togli dal kit', 'aria-label': 'Togli dal kit', onclick: () => dropStrength(e, st) }, '✕'))),
         extra)));
   }
-  ed.append(section('flt.kit', 'Vetri nel kit', f.effects.length ? `${plural(f.effects.length, 'famiglia', 'famiglie')} · ${plural(kit.length, 'vetro', 'vetri')}` : 'vuoto', kitBody, true,
+  ed.append(section('flt.kit', 'Vetri nel kit', f.effects.length ? `${plural(f.effects.length, 'filtro', 'filtri')} · ${plural(kit.length, 'vetro', 'vetri')}` : 'vuoto', kitBody, true,
     { tip: 'Quello che hai nella valigetta, ND pieni esclusi: diffusione, polarizzatori, degradanti, colore… Sono i vetri che puoi mettere negli stadi. Un vetro che ne occupa due si segna con "2 stadi".' }));
 
   // Catalogo: si cerca come nel database lenti; le famiglie si aprono e mostrano le gradazioni.
@@ -3255,8 +3283,8 @@ function filtersEditor(ed, list = false) {
       const n = cName.value.trim(); if (!n) { say(t('Serve almeno il nome.')); return; }
       addToKit(f, null, n, cStr.value.split(',').map(s => s.trim()).filter(Boolean)); changed(true);
     } }, 'Aggiungi'))], false, { sub: true }));
-  ed.append(section('flt.db', 'Catalogo vetri', filterDb.length ? plural(filterDb.length, 'famiglia', 'famiglie') : null, cat, true,
-    { tip: 'Famiglie di vetri con le loro gradazioni. Una gradazione che manca si aggiunge nel kit con il campo "+".' }));
+  ed.append(section('flt.db', 'Catalogo vetri', filterDb.length ? plural(filterDb.length, 'filtro', 'filtri') : null, cat, true,
+    { tip: 'I filtri con le loro gradazioni. Una gradazione che manca si aggiunge nel kit con il campo "+".' }));
 
   // Mattebox: quanti stadi, da che ND e diottria si parte e cosa c'è in ogni stadio all'avvio.
   const setStages = n => {
@@ -3278,7 +3306,7 @@ function filtersEditor(ed, list = false) {
       h('div', {}, lab('Diottria di partenza'),
         h('select', { 'aria-label': 'Diottria di partenza', disabled: !f.dio.length, onchange: e => { f.previewDio = +e.target.value; refit(); changed(true); } },
           ...dioSteps().map((v, i) => h('option', { value: i, selected: f.previewDio === i }, dioLabel(v)))))),
-    lab('Vetro in ogni stadio', kit.length ? 'Il dispositivo parte da qui. Per cambiare i vetri sul dispositivo: nella schermata filtri tieni A o B, scegli lo stadio con A/B e il vetro con C/D. Dopo 5 secondi senza tocchi la modifica è accettata; per uscire subito premi X o Y.' : null),
+    lab('Vetro in ogni stadio', kit.length ? 'Il dispositivo parte da qui. Per cambiare i filtri sul dispositivo: nelle pagine Filtri e Camera tieni premuto A, B, C o D, poi usa i tasti dello stadio, del filtro, − e +. Dopo 5 secondi senza tocchi si chiude da solo; per uscire subito premi X o Y.' : null),
     ...cells.map((c, i) => {
       const name = i === 0 ? t('{} · lato lente', 1) : String(i + 1), head = c.kind === 'cont' ? cells[c.of] : c;
       const fixed = txt => h('div', { class: 'strow' }, name, h('select', { disabled: true, 'aria-label': t('Stadio {}', i + 1) }, h('option', {}, txt)));
@@ -3882,7 +3910,7 @@ function printDialog() {
 $('#printBtn').onclick = printDialog;
 // Nell'app per iPhone e iPad window.print() non fa nulla: niente voce nel menu.
 $('#printBtn').hidden = !!window.webkit?.messageHandlers?.camtagBle;
-$('#simHint').append(info('Clic sui tasti come sul dispositivo. Tenuto premuto 0,8 s (o Maiusc+clic): Y blocca la rotazione, X apre il Bluetooth, A o B nei filtri aprono la modifica degli stadi (X o Y la chiudono). L\'azione scatta mentre tieni premuto, senza aspettare il rilascio.\nIl power breve blocca e sblocca i tasti: la pagina resta, con un lucchetto accanto al power. Tenuto premuto un secondo spegne e riaccende: da spento resta la schermata di spento (una scheda con "Schermata di spento" accesa, o il solo nome) e gli altri tasti non fanno nulla. Da acceso l\'X3 sente i tasti in ogni momento.\nDa tastiera: A B C D X Y, P = power. Le funzioni seguono il comportamento previsto per il firmware.'));
+$('#simHint').append(info('Clic sui tasti come sul dispositivo. Tenuto premuto 0,8 s (o Maiusc+clic): Y blocca la rotazione, X apre il Bluetooth, A, B, C o D nelle pagine Filtri e Camera aprono il cambio filtri (X o Y lo chiudono). L\'azione scatta mentre tieni premuto, senza aspettare il rilascio.\nIl power breve blocca e sblocca i tasti: la pagina resta, con un lucchetto accanto al power. Tenuto premuto un secondo spegne e riaccende: da spento resta la schermata di spento (una scheda con "Schermata di spento" accesa, o il solo nome) e gli altri tasti non fanno nulla. Da acceso l\'X3 sente i tasti in ogni momento.\nDa tastiera: A B C D X Y, P = power. Le funzioni seguono il comportamento previsto per il firmware.'));
 
 // Anteprima e simulatore stanno sempre tutti nello schermo: lo spazio libero sotto la
 // barra, tolti i comandi, limita l'altezza dell'anteprima (--prev-max-h) e scala il
@@ -3970,7 +3998,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.8.0';
+const FW_VERSION = '0.9.0';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';
@@ -4676,9 +4704,9 @@ let simOn = false;
 function simPlan() { return exportPlan(); }
 function simContentRot() { return sim.locked ? sim.lockRot : sim.rot; }
 // Funzione di un tasto dei bilancieri (A|B, C|D) secondo la schermata e il verso.
-// - Nella schermata filtri ogni bilanciere comanda il valore che gli sta accanto:
-//   A|B = diottria e C|D = ND, scambiati quando il dispositivo è ruotato di 90°
-//   in senso orario (A|B finisce in alto, accanto all'ND).
+// - Nella schermata filtri i due valori hanno sempre lo stesso posto per chi guarda: con
+//   i tasti in basso o in alto la diottria a sinistra e l'ND a destra, di lato l'ND in
+//   alto e la diottria in basso. A|B è quindi diottria a 0° e 270°, ND a 90° e 180°.
 // - "+" sta sempre sul capo che vedi in alto o a destra (90° e 180°: il primo tasto).
 // Fuori dai filtri i bilancieri sfogliano le pagine dello stesso tipo (lensPageDir).
 // Restituisce { role: 'nd' | 'dio' | null, dir: +1 | -1 }.
@@ -4690,7 +4718,7 @@ function rockerAction(k, isFilters, rot) {
   const dir = first === plusFirst ? 1 : -1;
   if (!isFilters) return { role: null, dir };
   const f = state.filters;
-  const near = rot === 90 ? { 1: 'nd', 2: 'dio' } : { 1: 'dio', 2: 'nd' };
+  const near = plusFirst ? { 1: 'nd', 2: 'dio' } : { 1: 'dio', 2: 'nd' };
   let role = near[rocker];
   if (role === 'dio' && !f.dio.length) role = null;
   if (role === 'nd' && !f.nd.length) role = null;
@@ -4709,38 +4737,132 @@ function rockerHint(k, rot) {
   return a.role === 'nd' ? `${a.dir > 0 ? '+' : '-'}ND` : a.role === 'dio' ? `${a.dir > 0 ? '+' : '-'}DIO` : '';
 }
 
-// ---------- Modifica degli stadi del mattebox ----------
-// Si entra tenendo A o B nella schermata filtri; si esce con X o Y, o tenendo
-// di nuovo A o B (o da soli dopo EDIT_TIMEOUT_S). Lo stadio selezionato
-// è in negativo sulla stessa schermata: A/B cambiano stadio, C/D cambiano vetro.
-// Gli stadi di ND e diottria non si selezionano; un vetro da due stadi si seleziona intero.
-const EDIT_TIMEOUT_S = 5;  // senza tocchi la modifica è accettata e si esce da soli
+const EDIT_TIMEOUT_S = 5;  // cambio filtri: senza tocchi si conferma e si chiude da solo
 let simEditTimer = 0;
 // Direzione "+" del tasto (in alto o a destra per chi guarda), come in rockerAction.
 function keyDir(k, rot) { const first = k === 'A' || k === 'C'; return first === (rot === 90 || rot === 180) ? 1 : -1; }
-// A|B scorrono gli stadi: col bilanciere orizzontale "+" (destra) = stadio successivo,
-// col bilanciere verticale "+" (in alto) = stadio precedente.
+// Modifica degli stadi dei firmware prima della 0.9.0 (tieni A o B; A|B stadio, C|D
+// vetro): il simulatore non ce l'ha più, i suoi tasti si esportano ancora (filtersIni).
 function editNavStep(k, rot) { return (rot % 180 === 0 ? 1 : -1) * keyDir(k, rot); }
 function editHint(k, rot) {
   if (k === 'A' || k === 'B') return editNavStep(k, rot) > 0 ? '▼' : '▲';
   return keyDir(k, rot) > 0 ? '+' : '−';
 }
 
-function simEditPress(k, long) {
-  const ed = sim.edit, st = sim.stages;
-  if (k === 'X' || k === 'Y' || (long && (k === 'A' || k === 'B'))) { sim.edit = null; sim.msg = t('Stadi salvati.'); return; }
-  if (k === 'A' || k === 'B') {
-    const ok = editableStages(st, sim.ndShown, sim.dioShown);
-    ed.i = ok[Math.max(0, Math.min(ok.length - 1, ok.indexOf(ed.i) + editNavStep(k, simContentRot())))];
-  } else if (k === 'C' || k === 'D') {
-    // Vuoto, poi i vetri liberi del kit che ci stanno; in fondo si ricomincia.
-    const opts = stageOptions(ed.i, st, stageRange(st.length, sim.ndShown, sim.dioShown).hi), j = opts.indexOf(st[ed.i]);
-    st[ed.i] = opts[(j + keyDir(k, simContentRot()) + opts.length) % opts.length];
-  }
-}
 function simEditArm() {
   clearTimeout(simEditTimer);
-  if (sim.edit) simEditTimer = setTimeout(() => { sim.edit = null; sim.msg = t('Stadi salvati: {} secondi senza tocchi.', EDIT_TIMEOUT_S); renderSim(); }, EDIT_TIMEOUT_S * 1000);
+  if (sim.edit) simEditTimer = setTimeout(() => { if (!sim.edit) return; sim.edit = null; sim.msg = t('Filtri salvati: {} secondi senza tocchi.', EDIT_TIMEOUT_S); renderSim(); }, EDIT_TIMEOUT_S * 1000);
+}
+
+// ---------- Cambio filtri ----------
+// Specifica: docs/filtri.md, "Cambio filtri"; nel firmware change* in Filters.cpp.
+// Uguale nelle pagine Filtri e Camera. Tenere A, B, C o D apre e chiude; X e Y chiudono.
+// Un tasto passa allo stadio dopo (in ciclo), uno al filtro dopo (in ciclo: vuoto,
+// famiglie del kit, diottria), l'altro bilanciere cambia la gradazione e si ferma ai capi; "−"
+// sotto la più bassa toglie il vetro, "+" lo rimette. La diottria è un filtro come gli
+// altri, ma il suo posto resta quello delle regole (davanti a tutto).
+// ed.base = il mattebox senza quello che c'è nello stadio scelto: ogni pressione riparte
+// da lì (changeApply), così passare per un valore non sposta né toglie nulla; si conferma
+// cambiando stadio o uscendo. ed.fam = famiglia (indice in effects, 'dio', null = vuoto),
+// ed.grade = indice in changeGrades, ed.want = ultima gradazione scelta, da tenere
+// cambiando famiglia (gradeNum, -1 = nessuna), ed.last = famiglia che "+" rimette dopo un vuoto.
+const changePage = kind => kind === 'filters' || (kind === 'camera' && !!matteboxKind());
+// I quattro tasti hanno sempre lo stesso ordine per chi guarda, da sinistra o dall'alto:
+// stadio, filtro, poi il bilanciere della gradazione ("+" a destra o in alto, keyDir).
+// A 180° e 270° i tasti si leggono D C B A.
+function changeNav(k, rot) {
+  const i = (rot === 0 || rot === 90 ? 'ABCD' : 'DCBA').indexOf(k);
+  return i === 0 ? 'stage' : i === 1 ? 'family' : 'grade';
+}
+function changeHint(k, rot) {
+  if (changeNav(k, rot) === 'grade') return keyDir(k, rot) > 0 ? '+' : '−';
+  if (!stageCount()) return '';
+  return changeNav(k, rot) === 'stage' ? tc('STAD') : tc('FILT');
+}
+// Stadi tra cui si passa: vetri, vuoti, la diottria e il primo stadio libero davanti a
+// lei (un vetro messo lì le va dietro, e lei avanza).
+function changeStops() {
+  const cells = stageCells(sim.stages, sim.nd, sim.dio), d = cells.findIndex(c => c.kind === 'dio');
+  const front = d >= 0 && cells[d].insert ? d + cells[d].span : -1;
+  return cells.map((c, i) => (['glass', 'empty', 'dio'].includes(c.kind) || i === front ? i : -1)).filter(i => i >= 0);
+}
+function changeRange(dio) { return stageRange(sim.stages.length, sim.nd, dio); }
+// Diottria visibile negli stadi (se non ci sta dopo l'ND resta solo nel riquadro grande).
+function changeDioIn(dio) { return !!dioUsed(dio) && changeRange(dio).hi < sim.stages.length; }
+// Gradazioni che si possono mettere nello stadio scelto: non quelle già in un altro.
+function changeGrades(fam, ed = sim.edit) {
+  const { base, slot } = ed;
+  if (fam === 'dio') return dioSteps().map((d, i) => ({ dio: i, v: d?.v })).filter(g => g.dio && (!stageCount() || (!base.dio && changeDioIn(g.dio))));
+  const e = state.filters.effects[fam], { hi } = changeRange(base.dio);
+  if (!e || !stageCount() || (e.slots === 2 && (slot + 1 >= hi || base.stages[slot + 1]))) return [];
+  return e.strengths.map(x => ({ key: glassKey(e, x.s), n: gradeNum(x.s) })).filter(g => !base.stages.includes(g.key));
+}
+// La gradazione della famiglia più vicina a quella voluta; senza, la prima.
+function nearestGrade(gs, want) {
+  let best = 0, dist = Infinity;
+  if (want >= 0) gs.forEach((g, i) => { if (g.n >= 0 && Math.abs(g.n - want) < dist) { best = i; dist = Math.abs(g.n - want); } });
+  return best;
+}
+// Sceglie lo stadio i (-1 = senza stadi, la sola diottria) e mette da parte il resto.
+function changePick(i) {
+  const cells = i >= 0 ? stageCells(sim.stages, sim.nd, sim.dio) : [], c = i >= 0 ? cells[i] : { kind: sim.dio ? 'dio' : 'empty' };
+  const base = { stages: [...sim.stages], dio: c.kind === 'dio' ? 0 : i < 0 ? 0 : sim.dio };
+  if (c.kind === 'glass') base.stages[i] = null;
+  const ed = sim.edit = { i, base, slot: c.kind === 'front' ? cells.findIndex(x => x.kind === 'dio') : i, fam: null, grade: 0, want: -1, last: null };
+  if (c.kind === 'dio') { ed.fam = 'dio'; ed.grade = changeGrades('dio').findIndex(g => g.dio === sim.dio); }
+  else if (c.kind === 'glass') {
+    ed.fam = state.filters.effects.findIndex(e => e.strengths.some(x => glassKey(e, x.s) === c.key));
+    ed.grade = changeGrades(ed.fam).findIndex(g => g.key === c.key); ed.want = changeGrades(ed.fam)[ed.grade]?.n ?? -1;
+  }
+  ed.last = ed.fam;
+}
+// Rimette insieme il mattebox: il resto più il vetro (o la diottria) scelto.
+function changeApply() {
+  const ed = sim.edit, { base, slot } = ed, g = ed.fam === null ? null : changeGrades(ed.fam)[ed.grade];
+  sim.stages = [...base.stages]; sim.dio = g?.dio ?? base.dio;
+  if (g?.key) sim.stages[slot] = g.key;
+  sim.dioShown = sim.dio; sim.msg = '';
+  if (ed.i < 0) return;
+  const { lo, hi } = changeRange(sim.dio), { out } = fitStages(sim.stages, lo, hi), inside = changeDioIn(sim.dio), ds = dioStart(sim.stages, lo, hi);
+  if (out.length) sim.msg = t("Non c'è posto per tutti: {} esce se tieni la diottria.", out.map(k => kitGlasses().find(x => x.key === k).label).join(', '));
+  ed.i = g?.key ? sim.stages.indexOf(g.key) : g?.dio ? ds : inside && slot >= ds ? ds + dioUsed(sim.dio) : slot;
+}
+function changeOpen() {
+  if (stageCount()) {
+    const ok = changeStops();
+    if (!ok.length) { sim.msg = t("Tutti gli stadi sono occupati dall'ND."); return; }
+    changePick(ok[0]);
+  } else if (state.filters.dio.length) changePick(-1);
+  else { sim.msg = t('Nel kit ci sono solo ND: non c\'è altro da cambiare.'); return; }
+  sim.msg = t('Cambio filtri: stadio, filtro, − e +. Si chiude da solo dopo {} s, o subito con X o Y.', EDIT_TIMEOUT_S);
+  simEditArm();
+}
+function changePress(k, long) {
+  const ed = sim.edit, rot = simContentRot();
+  if (k === 'X' || k === 'Y' || long) { sim.edit = null; sim.msg = t('Filtri salvati.'); return; }
+  if (changeNav(k, rot) === 'grade') {
+    const d = keyDir(k, rot);
+    if (ed.fam === null) {
+      if (d < 0) return;
+      const fam = [ed.last, ...state.filters.effects.keys(), 'dio'].find(x => x !== null && changeGrades(x).length);
+      if (fam === undefined) return;
+      ed.fam = fam; ed.grade = 0;
+    } else if (ed.grade + d < 0) { ed.last = ed.fam; ed.fam = null; }
+    else ed.grade = Math.min(changeGrades(ed.fam).length - 1, ed.grade + d);
+    // Un vetro senza gradazione (es. un polarizzatore) non fa dimenticare l'ultima.
+    if (ed.fam !== null && ed.fam !== 'dio') { const n = changeGrades(ed.fam)[ed.grade].n; if (n >= 0) ed.want = n; }
+    return changeApply();
+  }
+  if (ed.i >= 0 && changeNav(k, rot) === 'stage') {
+    const ok = changeStops();
+    if (ok.length < 2) { sim.msg = t('Non ci sono altri stadi da scegliere.'); return; }
+    return changePick(ok[(ok.indexOf(ed.i) + 1) % ok.length]);
+  }
+  if (ed.i < 0) return;  // senza stadi c'è solo la diottria: bastano − e +
+  const ring = [null, ...state.filters.effects.keys(), 'dio'].filter(x => x === null || changeGrades(x).length);
+  ed.fam = ring[(ring.indexOf(ed.fam) + 1) % ring.length];
+  if (ed.fam !== null) { ed.last = ed.fam; ed.grade = ed.fam === 'dio' ? 0 : nearestGrade(changeGrades(ed.fam), ed.want); }
+  changeApply();
 }
 
 // ND e diottria cambiano subito nei riquadri grandi; gli stadi si riordinano (ND
@@ -4781,7 +4903,7 @@ function simPress(k, long) {
   const plan = simPlan(), cur = plan[sim.i] || plan[0], isFilters = cur?.kind === 'filters';
   const cam = cur?.kind === 'camera' && !sim.off && !sim.keyLock ? cameraAction(k, simContentRot()) : null;
   // Qualsiasi tasto che non sia ±ND o ±diottria applica subito il riordino in sospeso.
-  if (!(isFilters && !sim.edit && !sim.off && !(long && (k === 'A' || k === 'B')) && rockerAction(k, true, simContentRot()).role) && cam?.role !== 'nd') simSettle();
+  if (!(isFilters && !sim.edit && !sim.off && !long && rockerAction(k, true, simContentRot()).role) && cam?.role !== 'nd') simSettle();
   // Power tenuto premuto: spegne e accende. Power breve: blocca e sblocca i tasti,
   // con la pagina che resta e il lucchetto accanto al power. Acceso, l'X3 sente i tasti
   // in ogni momento (tra una pressione e l'altra riposa, ma da fuori non si vede).
@@ -4794,14 +4916,8 @@ function simPress(k, long) {
   if (sim.off) { sim.msg = t('È spento: lo riaccende solo il power tenuto premuto.'); return renderSim(); }
   if (sim.keyLock) { sim.msg = t('Tasti bloccati: premi il power per sbloccare.'); return renderSim(); }
   if (!plan.length) return;
-  if (sim.edit) { sim.msg = ''; simEditPress(k, long); simEditArm(); return renderSim(); }
-  if (isFilters && long && (k === 'A' || k === 'B')) {
-    if (!stageCount()) { sim.msg = t('Nessun vetro nel kit: aggiungili nel configuratore web.'); return renderSim(); }
-    const ok = editableStages(sim.stages, sim.ndShown, sim.dioShown);
-    if (!ok.length) { sim.msg = t('Tutti gli stadi sono occupati da ND e diottria.'); return renderSim(); }
-    sim.edit = { i: ok[0] }; sim.msg = t('Modifica stadi: A/B stadio, C/D vetro. Si chiude da sola dopo {} s, o subito con X o Y.', EDIT_TIMEOUT_S); simEditArm();
-    return renderSim();
-  }
+  if (sim.edit) { sim.msg = ''; changePress(k, long); simEditArm(); return renderSim(); }
+  if (long && 'ABCD'.includes(k) && changePage(cur.kind)) { simSettle(); changeOpen(); return renderSim(); }
   const act = rockerAction(k, isFilters, simContentRot());
   // X e Y: prima pagina del tipo precedente o successivo, in ciclo (navType).
   const types = [...new Set(plan.map(p => navType(p.name)))], type = navType(cur.name);
@@ -4836,8 +4952,8 @@ function simPress(k, long) {
 function renderSim() {
   const plan = simPlan(), f = state.filters;
   // Se cambiano i filtri nel configuratore web, il dispositivo riparte dai valori iniziali.
-  const sig = JSON.stringify(f);
-  if (sig !== sim.sig) { sim.sig = sig; sim.nd = Math.min(f.previewNd, ndSteps().length - 1); sim.dio = Math.min(f.previewDio, dioSteps().length - 1); sim.stages = [...f.stages]; sim.ndShown = sim.nd; sim.dioShown = sim.dio; clearTimeout(simSettleTimer); }
+  const sig = JSON.stringify(f, (k, v) => (k === 'short' || k === 'shortNames' ? undefined : v));  // nome o sigla: stesso kit
+  if (sig !== sim.sig) { sim.sig = sig; sim.nd = Math.min(f.previewNd, ndSteps().length - 1); sim.dio = Math.min(f.previewDio, dioSteps().length - 1); sim.stages = [...f.stages]; sim.ndShown = sim.nd; sim.dioShown = sim.dio; sim.edit = null; clearTimeout(simSettleTimer); }
   // Pagina Camera: se cambia il suo screen.ini (un kit diverso) riparte dalla lente di partenza.
   const camSig = cameraOn() ? cameraIni() : '';
   if (camSig !== sim.camSig) { sim.camSig = camSig; sim.lens = cameraStart(); }
@@ -4847,11 +4963,7 @@ function renderSim() {
   dev.classList.toggle('asleep', sim.off);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   const item = plan[sim.i];
-  if (sim.edit && (item?.kind !== 'filters' || !stageCount())) sim.edit = null;
-  if (sim.edit) {
-    const ok = editableStages(sim.stages, sim.ndShown, sim.dioShown);
-    if (!ok.length) sim.edit = null; else if (!ok.includes(sim.edit.i)) sim.edit.i = ok.findLast(i => i < sim.edit.i) ?? ok[0];
-  }
+  if (sim.edit && !changePage(item?.kind)) sim.edit = null;
   if (sim.off) {
     // Come drawOff nel firmware: la schermata di spento nella variante adatta al verso
     // (se non c'è, il nome), con sopra quello che disegna il dispositivo.
@@ -4879,8 +4991,8 @@ function renderSim() {
     const avail = item.kind === 'card' ? layoutsOf(item.card) : ['land', 'port'];
     if (!avail.includes(layout)) { layout = layout === 'land' ? 'port' : 'land'; angle = (angle + 270) % 360; }
     const r = renderScreen(item, layout, item.kind === 'camera'
-      ? { preview: true, noHints: true, lens: sim.lens, nd: sim.nd, dio: sim.dio, stages: simStagesPreview() }
-      : { preview: true, noHints: true, nd: sim.nd, ndStages: sim.ndShown, dio: sim.dio, dioStages: sim.dioShown, stages: sim.stages, sel: sim.edit ? sim.edit.i : -1 });
+      ? { preview: true, noHints: true, lens: sim.lens, nd: sim.nd, dio: sim.dio, stages: simStagesPreview(), sel: sim.edit ? sim.edit.i : -1, selDio: sim.edit?.i === -1 }
+      : { preview: true, noHints: true, nd: sim.nd, ndStages: sim.ndShown, dio: sim.dio, dioStages: sim.dioShown, stages: sim.stages, sel: sim.edit ? sim.edit.i : -1, selDio: sim.edit?.i === -1 });
     const [tmp, tctx] = newCanvas(r.w, r.h), img = tctx.createImageData(r.w, r.h);
     for (let i = 0; i < r.w * r.h; i++) { const c = r.bits[i] ? 255 : 0; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = c; img.data[i * 4 + 3] = 255; }
     tctx.putImageData(img, 0, 0);
@@ -4894,7 +5006,7 @@ function renderSim() {
       // Come drawHints nel firmware: due riquadri vicini si allontanano in parti
       // uguali finché tra loro restano HINT_GAP px (lungo il bordo).
       const hs = ['A', 'B', 'C', 'D'].map(k => {
-        const t = item.kind === 'camera' ? cameraHint(k, rot) : sim.edit ? editHint(k, rot) : rockerHint(k, rot);
+        const t = sim.edit ? changeHint(k, rot) : item.kind === 'camera' ? cameraHint(k, rot) : rockerHint(k, rot);
         const w = t ? ctx.measureText(t).width + 10 : 0;
         return { t, w, len: rot % 180 ? 22 : w, x: KEY_POS[k] * cv.width };
       });
@@ -4914,7 +5026,7 @@ function renderSim() {
     }
     if (sim.keyLock) drawLockIcon(ctx, POWER_POS * cv.width, LOCK_BOX / 2 + 4, angle);  // dritto come il contenuto
   }
-  const name = sim.edit ? t('Filtri · modifica stadi') : item ? (item.kind === 'lenschart' ? `Lens chart${plan.filter(p => p.kind === 'lenschart').length > 1 ? ` ${item.page + 1}` : ''}` : item.kind === 'filters' ? t('Filtri') : item.kind === 'filterlist' ? t('Elenco filtri') : item.kind === 'camera' ? 'Camera' : tExact(cardTitle(item.card))) : '—';
+  const name = sim.edit ? t('Cambio filtri') : item ? (item.kind === 'lenschart' ? `Lens chart${plan.filter(p => p.kind === 'lenschart').length > 1 ? ` ${item.page + 1}` : ''}` : item.kind === 'filters' ? t('Filtri') : item.kind === 'filterlist' ? t('Elenco filtri') : item.kind === 'camera' ? 'Camera' : tExact(cardTitle(item.card))) : '—';
   $('#simStatus').textContent = [sim.off ? t('Spento') : `${sim.i + 1}/${plan.length} · ${name}`, sim.locked ? t('rotazione bloccata') : '', sim.keyLock && !sim.off ? t('tasti bloccati') : '', sim.msg].filter(Boolean).join(' · ');
 }
 
@@ -4951,7 +5063,7 @@ $('#rotR').onclick = () => simTurn(90);
 // tasto ancora giù, e il rilascio che segue non conta; quella breve al rilascio.
 // Maiusc = pressione lunga subito. simHold: tasto giù → timer (0 = nessuno, -1 = già scattata).
 const LONG_PRESS_MS = 800, POWER_HOLD_MS = 1000, simHold = {};
-const simCanHold = k => 'XYP'.includes(k) || ('AB'.includes(k) && simPlan()[sim.i]?.kind === 'filters');
+const simCanHold = k => 'XYP'.includes(k) || ('ABCD'.includes(k) && changePage(simPlan()[sim.i]?.kind));
 const simKeyEl = k => document.querySelector(`#simDevice .key[data-key="${k}"]`);
 function simDown(k, shift) {
   if (k in simHold) return;

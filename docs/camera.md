@@ -3,8 +3,9 @@
 Specifica della pagina Camera. Vale per il configuratore web (`companion/`), per il
 simulatore e per il firmware (`device/`), che devono restare allineati.
 
-Dal firmware 0.8.0 e dal progetto v12. Provata nel simulatore e sull'host
-(`device/test/camera_test.cpp`), non ancora sull'X3.
+Dal firmware 0.8.0 e dal progetto v12. Provata sull'host
+(`device/test/camera_test.cpp`) e sull'X3 con la 0.9.0 (24/12/2026); da provare la lente
+ricordata dopo lo spento e i tempi dell'invio con un kit grande.
 
 ## Concetti
 
@@ -18,7 +19,7 @@ La pagina dice com'è fatta questa camera adesso, a chi la guarda e a chi ci lav
   ND, vetri, diottria. Le due pagine leggono lo stesso stato e non possono contraddirsi.
 
 È una pagina sola, di tipo `camera`. Da qui si cambiano la lente e l'ND, le due cose che
-cambiano più spesso; diottria e modifica degli stadi restano nella schermata filtri.
+cambiano più spesso; diottria e altri vetri con il cambio filtri, tenendo un tasto.
 
 ## Schermata sul dispositivo
 
@@ -37,7 +38,7 @@ cambiano più spesso; diottria e modifica degli stadi restano nella schermata fi
     il totale non è scritto.
   - **Con soli ND e diottrie** (la schermata filtri non ha stadi): i riquadri grandi di
     ND e diottria, con la loro etichetta, gli stessi della schermata filtri. Qui una
-    coppia di ND mostra il totale. La diottria si legge soltanto.
+    coppia di ND mostra il totale. La diottria si cambia con il cambio filtri.
 - Senza schermata filtri nel progetto, o con il kit dei filtri vuoto, il mattebox non
   c'è e la lente prende tutto lo spazio.
 - Batteria, USB, lucchetto e indicazioni dei tasti si disegnano sopra, come nelle altre
@@ -52,7 +53,7 @@ cambiano più spesso; diottria e modifica degli stadi restano nella schermata fi
   |---|---|---|---|---|
   | 0° (naturale) | lente − | lente + | ND − | ND + |
   | 90° | ND + | ND − | lente + | lente − |
-  | 180° | lente + | lente − | ND + | ND − |
+  | 180° | ND + | ND − | lente + | lente − |
   | 270° | lente − | lente + | ND − | ND + |
 
   "+" sta sempre sul capo in alto o a destra per chi guarda.
@@ -61,8 +62,10 @@ cambiano più spesso; diottria e modifica degli stadi restano nella schermata fi
 - **ND**: scorre la scala della schermata filtri e si ferma ai capi.
 - Senza ND nel kit, o senza schermata filtri, tutti e due i bilancieri cambiano la lente.
 - X e Y cambiano tipo di pagina come sempre; Y tenuto blocca la rotazione, X tenuto apre
-  la ricezione Bluetooth. A e B tenuti qui valgono come una pressione breve, al
-  rilascio: la modifica degli stadi si apre solo dalla schermata filtri.
+  la ricezione Bluetooth.
+- **A, B, C o D tenuti** aprono il cambio filtri (dalla 0.9.0), uguale a quello della
+  schermata filtri: `docs/filtri.md`, "Cambio filtri". Senza mattebox sulla pagina valgono
+  come una pressione breve, al rilascio.
 - Con la rotazione bloccata contenuto, indicazioni e funzione dei bilancieri restano
   quelli del verso bloccato. Con i tasti bloccati A–D non fanno nulla.
 - Indicazioni dei tasti sul bordo fisico, come nei filtri, al massimo 4 caratteri:
@@ -92,6 +95,7 @@ ricompare.
 - Veloce a ogni pressione: il riquadro della lente, o l'elenco degli stadi (o il
   riquadro dell'ND).
 - Mezzo dopo `stages.settle` secondi fermi, se a schermo restano ombre dei veloci.
+- Completo alla chiusura del cambio filtri.
 
 ## Stato sul dispositivo
 

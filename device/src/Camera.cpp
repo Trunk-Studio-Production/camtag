@@ -95,7 +95,7 @@ int stepLens(const Config& c, int lens, int dir) {
 }
 
 bool drawParts(Canvas& c, const Config& cfg, int lens, const char* dir, const filters::Config& fcfg,
-               const filters::State& fst, const char* fdir, uint8_t parts) {
+               const filters::State& fst, const char* fdir, uint8_t parts, int sel) {
   const bool port = c.height() > c.width();
   const Layout& L = cfg.layout(port);
   bool ok = true;
@@ -108,10 +108,10 @@ bool drawParts(Canvas& c, const Config& cfg, int lens, const char* dir, const fi
     if (L.list.on && fcfg.stageCount) {
       // Gli stadi come saranno: lo stato vero cambia quando l'ND resta fermo.
       const filters::State shown = filters::preview(fcfg, fst);
-      ok &= filters::drawList(c, fcfg, shown, fdir, -1, L.list.x, L.list.y, L.listW);
+      ok &= filters::drawList(c, fcfg, shown, fdir, sel, L.list.x, L.list.y, L.listW);
     }
     if (L.nd.on) ok &= filters::drawTile(c, fcfg, fst, fdir, filters::kNd, L.nd.x, L.nd.y);
-    if (L.dio.on) ok &= filters::drawTile(c, fcfg, fst, fdir, filters::kDio, L.dio.x, L.dio.y);
+    if (L.dio.on) ok &= filters::drawTile(c, fcfg, fst, fdir, filters::kDio, L.dio.x, L.dio.y, sel == filters::kSelTile);
   }
   return ok;
 }
