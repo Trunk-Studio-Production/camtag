@@ -46,7 +46,7 @@ CamTag is an independent, open-source project, not affiliated with Xteink.
   to any of four orientations, and you can lock it.
 - **Wireless.** Send cards (and firmware updates) from the browser over
   Bluetooth, or copy them to the microSD.
-- **Battery.** About two and a half days of real use on set, almost two weeks
+- **Battery.** Over a week of shoot days per charge (estimate), almost two weeks
   idle. When off, it keeps showing your off screen (camera name, logo).
 - **English and Italian**, for the device, the cards and the [web configurator](https://trunk-studio-production.github.io/camtag/).
 
@@ -514,8 +514,9 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       switch to white
 - [x] Consumption measured with `x3-test.py batteria` (39 h of log,
       20–22/11/2026): 25 mA awake, 2.1 mA at rest (12.6 days), 1.8 mA at rest
-      with buttons locked (14.9 days), about 10 mA in real use (about 2.5
-      days); no spontaneous restarts or useless wake-ups. Details in
+      with buttons locked (14.9 days), about 10 mA while in active use
+      (about 2.5 days if used nonstop; over a week of 12 h shoot days, estimated
+      with up to 4 h of active use a day and off at night); no spontaneous restarts or useless wake-ups. Details in
       [`docs/batteria.md`](docs/batteria.md)
 - [x] Charging stops by itself when full (about 4.35 V); the fuel gauge
       already has the right capacity (642 mAh)

@@ -46,7 +46,7 @@ CamTag è un progetto indipendente e open source, non affiliato a Xteink.
   quattro versi, e la rotazione si può bloccare.
 - **Senza fili.** Le card (e gli aggiornamenti del firmware) partono dal
   browser via Bluetooth, oppure si copiano sulla microSD.
-- **Batteria.** Circa due giorni e mezzo di uso vero sul set, quasi due
+- **Batteria.** Oltre una settimana di giornate di set con una carica (stima), quasi due
   settimane a riposo. Da spento continua a mostrare la schermata di spento
   (nome della camera, logo).
 - **Inglese e italiano**, per il dispositivo, le card e il [configuratore web](https://trunk-studio-production.github.io/camtag/).
@@ -512,8 +512,10 @@ schermo, e aspetta l'X3 se si spegne:
       spento e passaggio al bianco
 - [x] Consumi misurati con `x3-test.py batteria` (39 h di registro,
       20-22/11/2026): 25 mA da sveglio, 2,1 mA a riposo (12,6 giorni), 1,8 mA
-      a riposo con i tasti bloccati (14,9 giorni), circa 10 mA con un uso vero
-      (circa due giorni e mezzo); nessun riavvio da solo né risveglio inutile.
+      a riposo con i tasti bloccati (14,9 giorni), circa 10 mA durante l'uso
+      attivo (circa due giorni e mezzo se usato senza pause; oltre una settimana
+      di giornate di set da 12 h, stimata con al massimo 4 h di uso attivo al
+      giorno e spento la notte); nessun riavvio da solo né risveglio inutile.
       Dettagli in [`docs/batteria.md`](docs/batteria.md)
 - [x] La ricarica si ferma da sola a batteria piena (circa 4,35 V); il fuel
       gauge ha già la capacità giusta (642 mAh)
