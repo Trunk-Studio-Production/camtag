@@ -479,6 +479,11 @@
   <hr>
   <button id="zipBtn" role="menuitem" title="Tutte le card, da copiare sulla microSD">Scarica le card (.zip)</button>
   <button id="printBtn" role="menuitem" title="La lens chart su carta, con tutte le lenti">Stampa / PDF…</button>
+  <hr>
+  <div class="mh">Schermo dell'X3</div>
+  <button data-dark="0" role="menuitemradio">Chiaro</button>
+  <button data-dark="1" role="menuitemradio">Scuro</button>
+  <p class="mnote">Scuro: tutte le schermate in negativo, tranne le immagini caricate. L'X3 cambia con il prossimo invio delle card.</p>
 </div>
 <div class="pop menu" id="langMenu" role="menu"></div>
 <div class="pop menu" id="addMenu" role="menu">
@@ -655,7 +660,7 @@ const devText = k => DEV_TEXT[state.deviceLang || cardLang()][k];
 
 function freshState() {
   return {
-    version: 12, device: 'x3', lang: uiLang, deviceLang: '', production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
+    version: 12, device: 'x3', lang: uiLang, deviceLang: '', dark: false, production: '', lensByMount: false, lensSplit: false, lensSeries: 'mix', zoomsLast: true, lensFront: true, lensMount: false, distUnit: 'm',
     auto: { lenschart: true, camera: true, filters: true, filterlist: true },
     lenses: [],
     filters: { ndFormat: 'density', ndTypes: ['ND'], nd: [0.3, 0.6, 0.9, 1.2, 1.5, 1.8].map(v => ({ v, t: 'ND' })), ndCombos: [], dio: [],
@@ -732,6 +737,7 @@ function migrate(s) {
   // v8: lingue. I progetti di prima erano in italiano.
   if (!(s.lang in LANGS)) s.lang = 'it';
   if (!(s.deviceLang in LANGS)) s.deviceLang = '';
+  s.dark = s.dark === true;  // tema scuro dell'X3: i progetti di prima sono chiari
   s.device = 'x3'; s.version = 12;
   return s;
 }
@@ -1179,6 +1185,14 @@ function newCanvas(W, H) {
   const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   return [cv, ctx];
 }
+// Barra nera del titolo (o della didascalia) con il tema scuro: il negativo dell'X3 la
+// farebbe bianca, quindi nel file va già in negativo, titolo compreso, e resta nera; della
+// barra rimane la riga verso la pagina (in basso, o in alto per la didascalia), che sullo
+// schermo è bianca. Si chiama a barra finita; la pagina non si sposta.
+const DARK_RULE = 6;
+function darkBar(ctx, y, w, h, ruleTop = false) {
+  if (state.dark) invertRect(ctx, { x: 0, y: y + (ruleTop ? DARK_RULE : 0), w, h: h - DARK_RULE });
+}
 function dims(layout) { const { w, h } = DEVICES[state.device]; return layout === 'port' ? [h, w] : [w, h]; }
 
 // ============================================================================
@@ -1215,6 +1229,7 @@ function drawLensChart(ctx, W, H, { rows, group, mount }, pageIdx, pageCount) {
   ctx.textAlign = 'left';
   const title = (state.production || 'LENS CHART').toUpperCase();
   fitFont(ctx, title, 800, Math.min(W * 0.7, right - pad * 2), barH * 0.5); ctx.fillText(title, pad, barH / 2);
+  darkBar(ctx, 0, W, barH);
 
   // Righe alte quanto lo spazio permette: poche lenti = testo grande. Tutte le
   // pagine usano la misura della pagina più piena, così la scala non cambia.
@@ -1494,6 +1509,7 @@ function drawFiltersBackground(ctx, W, H) {
   ctx.fillStyle = '#000'; ctx.fillRect(L.bar.x, L.bar.y, L.bar.w, L.bar.h);
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   fitFont(ctx, tc('FILTRI'), 800, L.area.w - L.pad * 2, L.barH * 0.5); ctx.fillText(tc('FILTRI'), L.area.x + L.pad, L.bar.h - L.barH / 2);
+  darkBar(ctx, L.bar.y, L.bar.w, L.bar.h);
   ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic';
   ctx.font = `700 22px ${FONT}`;
   if (L.nd) ctx.fillText(ndTitle(f), L.ndLabel.x, L.ndLabel.y + 20);
@@ -1551,6 +1567,7 @@ function drawFilterList(ctx, W, H) {
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const title = state.production ? tc('{} · KIT FILTRI', state.production.toUpperCase()) : tc('KIT FILTRI');
   fitFont(ctx, title, 800, W - pad * 2, barH * 0.5); ctx.fillText(title, pad, barH / 2);
+  darkBar(ctx, 0, W, barH);
   const rows = filterListRows();
   ctx.fillStyle = '#000';
   if (!rows.length) {
@@ -1685,6 +1702,7 @@ function drawCameraBackground(ctx, W, H) {
   const L = cameraLayout(W, H), name = String(state.camera.name || '').trim();
   ctx.fillStyle = '#000'; ctx.fillRect(L.bar.x, L.bar.y, L.bar.w, L.bar.h);
   if (name) { ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; fitFont(ctx, name, 900, L.name.w, L.name.size); ctx.fillText(name, L.name.x, L.name.y); }
+  darkBar(ctx, L.bar.y, L.bar.w, L.bar.h);
   ctx.fillStyle = '#000';
   if (L.rule) ctx.fillRect(L.rule.x, L.rule.y, L.rule.w, L.rule.h);
   if (L.divider) ctx.fillRect(L.divider.x, L.divider.y, L.divider.w, L.divider.h);
@@ -1802,6 +1820,7 @@ function drawLens(ctx, W, H, c) {
   ctx.textAlign = 'left'; ctx.fillText(head, pad, barH / 2);
   ctx.textAlign = 'right'; fitFont(ctx, c.series, 500, W * 0.38, barH * 0.38);
   ctx.fillText(c.series, W - pad, barH / 2);
+  darkBar(ctx, 0, W, barH);
 
   ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const portrait = H > W;
@@ -1857,6 +1876,7 @@ function drawList(ctx, W, H, c) {
   ctx.textAlign = 'left';
   fitFont(ctx, (c.title || '').toUpperCase(), 800, right - pad, barH * 0.5);
   ctx.fillText((c.title || '').toUpperCase(), pad, barH / 2);
+  darkBar(ctx, 0, W, barH);
   const rows = (c.rows || []).map(r => [(r.item || '').trim(), (r.value || '').trim()]).filter(([k, v]) => k || v);
   if (!rows.length) return;
   const cols = rows.length > 6 && W > H ? 2 : 1;
@@ -1956,11 +1976,13 @@ function patchCaption(W, H, c) {
   const h = c.caption ? Math.round(H * 0.14) : 0;
   return { h, y: (c.off ? offStripTop(W, H) : H) - h };
 }
+// Rende il riquadro dell'immagine disegnata (serve al tema scuro, keepImage).
 function drawPatch(ctx, W, H, c) {
   // Sulla scheda da spento la didascalia sta subito sopra la fascia "spento" (che sale
   // con le etichette dei tasti), e il nero continua sotto, dietro fascia ed etichette.
   const { h: capH, y: capY } = patchCaption(W, H, c);
   const img = c.img && imgCache.get(c.img);
+  let box = null;
   if (img) {
     const areaH = capY;
     const s = c.fit === 'cover' ? Math.max(W / img.width, areaH / img.height) : Math.min(W / img.width, areaH / img.height);
@@ -1968,6 +1990,8 @@ function drawPatch(ctx, W, H, c) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, areaH); ctx.clip();
     ctx.drawImage(img, (W - w) / 2, (areaH - h) / 2, w, h);
     ctx.restore();
+    // Solo i pixel coperti per intero: quelli a metà sul bordo sarebbero mescolati con il bianco.
+    box = { x0: Math.max(0, Math.ceil((W - w) / 2)), y0: Math.max(0, Math.ceil((areaH - h) / 2)), x1: Math.min(W, Math.floor((W + w) / 2)), y1: Math.min(areaH, Math.floor((areaH + h) / 2)) };
     if (c.contrast) applyContrast(ctx, Math.max(0, Math.floor((W - w) / 2)), Math.max(0, Math.floor((areaH - h) / 2)),
       Math.min(W, Math.ceil(w)), Math.min(areaH, Math.ceil(h)), c.contrast, c.pivot ?? 128);
   } else {
@@ -1983,7 +2007,9 @@ function drawPatch(ctx, W, H, c) {
     fitFont(ctx, cap, 800, W * 0.9, capH * 0.55);
     const m = ctx.measureText(cap);
     ctx.fillText(cap, W / 2, Math.round(capY + capH / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2));
+    darkBar(ctx, capY, W, H - capY, true);
   }
+  return box;
 }
 // Contrasto da -100 a +100 attorno al grigio `pivot` (0–255, di solito 128), solo sul riquadro
 // dell'immagine (i bordi bianchi di "Intera" restano bianchi). +100 = 4 volte, -100 = tutto `pivot`.
@@ -2049,6 +2075,20 @@ function encodeBmp(bits, W, H) {
 // Riquadro in negativo (la diottria scelta nel cambio filtri, quando non ci sono stadi).
 function invertRect(ctx, r) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore(); }
 // opts.preview: compone anche valori e indicazioni (per l'anteprima).
+// Tema scuro (state.dark): i file restano chiari e il negativo lo fa l'X3, su tutto lo
+// schermo (dark= in settings.ini); qui lo fa darkCanvas, alla fine del disegno. Le immagini
+// caricate devono restare normali: nel file vanno già in negativo, così l'X3 le raddrizza.
+// Attorno all'immagine (fino alla riga `end`) lo sfondo è nero, anche con "Inverti";
+// `skip` = riquadro della scritta sopra l'immagine, che segue il tema.
+function keepImage(bits, W, end, box, skip) {
+  if (!state.dark || !box) return;
+  for (let y = 0; y < end; y++) for (let x = 0; x < W; x++) {
+    if (skip && x >= skip.x && x < skip.x + skip.w && y >= skip.y && y < skip.y + skip.h) continue;
+    const i = y * W + x;
+    bits[i] = x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1 ? bits[i] ^ 1 : 1;
+  }
+}
+function darkCanvas(ctx, W, H) { if (state.dark) invertRect(ctx, { x: 0, y: 0, w: W, h: H }); }
 function renderScreen(s, layout, opts = {}) {
   const [W, H] = dims(layout);
   const [cv, ctx] = newCanvas(W, H);
@@ -2082,12 +2122,13 @@ function renderScreen(s, layout, opts = {}) {
     return renderOff(layout);
   } else {
     const c = s.card;
-    ({ lens: drawLens, list: drawList, notes: drawNotes, patch: drawPatch })[c.type](ctx, W, H, c);
+    const box = ({ lens: drawLens, list: drawList, notes: drawNotes, patch: drawPatch })[c.type](ctx, W, H, c);
     const photo = c.type === 'patch' && c.img && c.dither !== 'none';
     const bits = toBits(ctx, W, H, photo ? c.dither : 'threshold', c.type === 'patch' ? c.threshold : TEXT_T);
-    if (c.type === 'patch' && c.invert) {
-      const end = c.caption ? patchCaption(W, H, c).y * W : W * H;  // la didascalia no
-      for (let i = 0; i < end; i++) bits[i] ^= 1;
+    if (c.type === 'patch') {
+      const end = c.caption ? patchCaption(W, H, c).y : H;  // la didascalia no
+      if (c.invert) for (let i = 0; i < end * W; i++) bits[i] ^= 1;
+      keepImage(bits, W, end, box);
     }
     return { bits, w: W, h: H };
   }
@@ -2117,7 +2158,7 @@ function hasOffBmp() { const c = offCard(); return c ? !(c.type === 'patch' && !
 function offLayouts() { const c = offCard(); return c ? layoutsOf(c) : ['land', 'port']; }
 // Impostazioni per il firmware (loadSettings): etichette dei tasti e nome da spento.
 // lang= solo se scelta: senza, l'X3 tiene la lingua che ha (scelta al primo avvio).
-function settingsIni() { return `# camtag settings v1\nkeys=${state.off.keys ? 1 : 0}\noff.logo=${state.off.logo ? 1 : 0}\n${state.deviceLang ? `lang=${state.deviceLang}\n` : ''}`; }
+function settingsIni() { return `# camtag settings v1\nkeys=${state.off.keys ? 1 : 0}\noff.logo=${state.off.logo ? 1 : 0}\ndark=${state.dark ? 1 : 0}\n${state.deviceLang ? `lang=${state.deviceLang}\n` : ''}`; }
 
 // Font 5x7 del firmware (TinyFont.h): le scritte che disegna il dispositivo, uguali qui.
 const TINY_CHARS = ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ./:-%!_+?';
@@ -2351,11 +2392,13 @@ function drawMessageScreen(ctx, W, H, q, line1, line2) {
 
 // Composizione della schermata di spento da state.off: immagine di sfondo e scritta,
 // lasciando posto a ciò che disegna il dispositivo (nome in alto, fascia, etichette).
+// Rende i riquadri dell'immagine e della scritta che ci sta sopra (keepImage).
 function drawOffComposed(ctx, W, H) {
   const o = state.off;
-  if (o.img && imgCache.get(o.img)) drawPatch(ctx, W, H, { ...o, caption: '' });
+  const box = o.img && imgCache.get(o.img) ? drawPatch(ctx, W, H, { ...o, caption: '' }) : null;
+  let skip = null;
   const text = o.text.trim();
-  if (!text) return;
+  if (!text) return { box, skip };
   const tab = o.keys ? OFF_TAB : 0, side = o.keys ? 40 : 24;
   const lb = logoBox(W, H), top = o.logo ? lb.y + lb.h + 24 : tab + 24;
   const bottom = offStripTop(W, H) - 16, boxed = !!o.img, pad = boxed ? 16 : 0;
@@ -2373,17 +2416,21 @@ function drawOffComposed(ctx, W, H) {
     const bx = Math.round((W - w) / 2), by = Math.round(y0 - pad), bh = Math.round(th + 2 * pad);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, Math.round(w), bh);
     ctx.fillStyle = '#000'; strokeBox(ctx, bx, by, Math.round(w), bh, 3);
+    skip = { x: bx, y: by, w: Math.round(w), h: bh };
   }
   ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + lh * i + size * 1.0));
+  return { box, skip };
 }
 function renderOff(layout) {
   const c = offCard();
   if (c) return renderScreen({ kind: 'card', card: c }, layout);
   const [W, H] = dims(layout), [, ctx] = newCanvas(W, H);
-  drawOffComposed(ctx, W, H);
+  const { box, skip } = drawOffComposed(ctx, W, H);
   const photo = state.off.img && state.off.dither !== 'none';
-  return { bits: toBits(ctx, W, H, photo ? state.off.dither : 'threshold', state.off.img ? state.off.threshold : TEXT_T), w: W, h: H };
+  const bits = toBits(ctx, W, H, photo ? state.off.dither : 'threshold', state.off.img ? state.off.threshold : TEXT_T);
+  keepImage(bits, W, H, box, skip);
+  return { bits, w: W, h: H };
 }
 
 // Lucchetto dei tasti bloccati (drawLock nel firmware): riquadro di 36 px sul bordo
@@ -2780,6 +2827,7 @@ function drawPreview() {
   const q = previewQ(layout);
   if (isOff) drawOffOverlay(ctx, r.w, r.h, q, s.kind === 'card' || hasOffBmp());
   else if (ui.dev) drawStatusPreview(ctx, r.w, r.h, q);
+  darkCanvas(ctx, r.w, r.h);
   const layouts = availableLayouts();
   document.querySelectorAll('[data-view]').forEach(b => {
     b.classList.toggle('on', b.dataset.view === layout); b.setAttribute('aria-pressed', String(b.dataset.view === layout)); b.disabled = !layouts.includes(b.dataset.view);
@@ -3741,6 +3789,15 @@ function renderLangMenu() {
   m.append(h('p', { class: 'mnote' }, "Le card si disegnano nella lingua scelta qui sopra. Le scritte dell'X3 (messaggi, Bluetooth, spento) cambiano con il prossimo invio delle card; con \"Non cambiare\" l'X3 tiene quella scelta alla prima accensione."));
 }
 renderLangMenu();
+// Tema dello schermo dell'X3 (state.dark), nel menu Progetto.
+function renderDarkMenu() {
+  document.querySelectorAll('[data-dark]').forEach(b => {
+    const on = (b.dataset.dark === '1') === state.dark, label = b.dataset.dark === '1' ? 'Scuro' : 'Chiaro';
+    b.setAttribute('aria-checked', String(on)); b.textContent = `${on ? '✓ ' : ''}${t(label)}`;
+    b.onclick = () => { state.dark = b.dataset.dark === '1'; changed(); renderDarkMenu(); };
+  });
+}
+renderDarkMenu();
 menuButton($('#langBtn'), $('#langMenu'));
 menuButton($('#addBtn'), $('#addMenu'));
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
@@ -3998,7 +4055,7 @@ new ResizeObserver(fitStage).observe($('.pbar'));  // i comandi vanno a capo: ca
 const PROJECT_FILE = 'project.json';  // in /camtag, accanto alle card
 // Firmware che questo configuratore web si aspetta sull'X3: lo stesso di CAMTAG_FW_VERSION
 // in device/src/Version.h. L'X3 lo dice nella risposta a HELLO (docs/bluetooth.md).
-const FW_VERSION = '0.9.0';
+const FW_VERSION = '0.10.0';
 // Commit da cui è pubblicata la pagina: il workflow Pages lo scrive qui e in
 // build.txt. In locale resta il segnaposto.
 const BUILD = '__BUILD__';
@@ -4104,6 +4161,7 @@ function bleBtnLabel() {
 // Confronto di versioni "1.2.3": negativo se a è più vecchia di b. Una build di prova
 // ("0.5.8-diag") viene prima della stessa versione pubblicata, e due prove con la
 // stessa versione ma suffissi diversi sono diverse (1).
+const DARK_FW = '0.10.0';  // primo firmware con il tema scuro (dark= in settings.ini)
 const CAMERA_FW = '0.8.0';  // primo firmware con la pagina Camera (docs/camera.md)
 function fwCompare(a, b) {
   const [na, sa = ''] = a.split(/-(.*)/), [nb, sb = ''] = b.split(/-(.*)/);
@@ -4391,6 +4449,14 @@ async function bleSend() {
       return;
     }
 
+    // Un firmware di prima ignora dark=: schermate chiare, e in negativo solo le immagini.
+    if (state.dark && (!link.fw || fwCompare(link.fw, DARK_FW) < 0)
+        && !await bleAsk(t("L'X3 ha il firmware {}: lo schermo scuro funziona dalla {}.", link.fw || t('precedente alla 0.1.0'), DARK_FW),
+          t("Con questo firmware le schermate restano chiare e le immagini caricate escono in negativo. Aggiorna prima il firmware, oppure scegli Chiaro nel menu Progetto."), t('Invia comunque'))) {
+      bleUi(t('Invio annullato: sul dispositivo restano le card di prima.'));
+      return;
+    }
+
     await link.cmd('BEGIN'); await link.next();
     let sent = 0, kept = 0, keptBytes = 0, moved = 0;  // moved: byte viaggiati davvero (non KEEP)
     const t0 = Date.now(), speed = bleSpeed();
@@ -4667,7 +4733,7 @@ function projectData() {
 async function applyProject(d) {
   const p = parseProject(d);  // se non va bene si ferma qui, con lo stato di prima
   if (Object.keys(p.lensOverrides).length) { Object.assign(lensOverrides, p.lensOverrides); saveOverrides(); }
-  state = p.project; fitStart(); sel = { kind: 'lenschart' }; renderLangMenu();
+  state = p.project; fitStart(); sel = { kind: 'lenschart' }; renderLangMenu(); renderDarkMenu();
   await Promise.all([...state.cards, state.off].map(c => ensureImg(c.img)));
   saveNow(); refresh();
 }
@@ -5026,6 +5092,7 @@ function renderSim() {
     }
     if (sim.keyLock) drawLockIcon(ctx, POWER_POS * cv.width, LOCK_BOX / 2 + 4, angle);  // dritto come il contenuto
   }
+  darkCanvas(ctx, cv.width, cv.height);
   const name = sim.edit ? t('Cambio filtri') : item ? (item.kind === 'lenschart' ? `Lens chart${plan.filter(p => p.kind === 'lenschart').length > 1 ? ` ${item.page + 1}` : ''}` : item.kind === 'filters' ? t('Filtri') : item.kind === 'filterlist' ? t('Elenco filtri') : item.kind === 'camera' ? 'Camera' : tExact(cardTitle(item.card))) : '—';
   $('#simStatus').textContent = [sim.off ? t('Spento') : `${sim.i + 1}/${plan.length} · ${name}`, sim.locked ? t('rotazione bloccata') : '', sim.keyLock && !sim.off ? t('tasti bloccati') : '', sim.msg].filter(Boolean).join(' · ');
 }

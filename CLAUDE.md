@@ -349,6 +349,11 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   configuratore web `drawOffOverlay`, con il font 5x7 del firmware copiato in `TINY`).
 - `/camtag/settings.ini`: `keys=0|1` etichette dei tasti, `off.logo=0|1` nome
   CAMTAG da spento (al centro senza `off.bmp`, se no in un riquadro in alto),
+  `dark=0|1` tema scuro (dalla 0.10.0, `DARK_FW`; `state.dark`, menu Progetto): i file
+  restano chiari e inverte tutto l'SDK (`setInverted`), salvo il bianco dopo 72 h; nel
+  configuratore web `darkCanvas`, a fine disegno. Le immagini caricate restano normali: nel
+  file vanno già in negativo (`keepImage`), con lo sfondo attorno nero. Così anche le barre
+  del titolo e la didascalia (`darkBar`): restano nere, con una riga bianca da 6 px verso la pagina;
   `lang=en|it` lingua delle scritte del firmware (solo se scelta nel configuratore web;
   il firmware la salva in NVS). Senza il file: etichette sì, nome solo senza
   `off.bmp`, lingua invariata (`loadSettings`).
@@ -615,6 +620,9 @@ correggilo. Tienilo corto: solo ciò che non si ricava dal codice; togli ciò ch
 non è più vero invece di aggiungere note.
 
 ## Da tarare sull'hardware (aperto)
+
+Firmware 0.10.0 (tema scuro): provato dall'utente sull'X3, tutto ok (26/12/2026). Resta da
+vedere il bianco dopo 72 h da spento partendo dal tema scuro.
 
 Firmware 0.9.0 (cambio filtri su Filtri e Camera): provato dall'utente sull'X3, tutto ok
 (24/12/2026). Sull'host `filters_test.sh` lo confronta con il simulatore pressione per

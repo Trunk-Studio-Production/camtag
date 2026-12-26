@@ -327,8 +327,12 @@ void loadSettings() {
   keyLabels = true;
   offLogo = -1;
   if (!sdReady) return;
+  bool dark = false;  // tema scuro: lo inverte l'SDK mandando il frame al pannello
   FsFile f = SdMan.open(kSettingsFile);
-  if (!f) return;
+  if (!f) {
+    display->setInverted(false);
+    return;
+  }
   char line[64];
   int n = 0;
   for (;;) {
@@ -342,6 +346,7 @@ void loadSettings() {
         const int v = atoi(eq + 1);
         if (key == "keys") keyLabels = v != 0;
         else if (key == "off.logo") offLogo = v ? 1 : 0;
+        else if (key == "dark") dark = v != 0;
         else if (key == "lang") setLang(lang::parse(eq + 1));
       }
       n = 0;
@@ -351,7 +356,9 @@ void loadSettings() {
     }
   }
   f.close();
-  LOGF("[camtag] impostazioni: tasti %d, nome %d, lingua %d\n", keyLabels, offLogo, lang::current);
+  // Una volta sola, con il valore finale: ogni cambio rende mezzo il prossimo refresh veloce.
+  display->setInverted(dark);
+  LOGF("[camtag] impostazioni: tasti %d, nome %d, scuro %d, lingua %d\n", keyLabels, offLogo, dark, lang::current);
 }
 
 // Rotazione effettiva per una card: usa la variante adatta all'orientamento;
@@ -1759,6 +1766,7 @@ bool batteryEmpty() {
 // Blank: solo la fascia su bianco.
 void drawOff(Off why) {
   loadSettings();  // anche prima dell'elenco card (batteria scarica all'avvio)
+  if (why == Off::Blank) display->setInverted(false);  // il bianco fa riposare il pannello: anche con il tema scuro
   Canvas::Rotation rot = rotation;
   bool drawn = false;
   if (sdReady && why != Off::Blank) {

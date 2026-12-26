@@ -192,6 +192,14 @@ resta la schermata di spento nell'ultimo verso.
 Il blocco è salvato e sopravvive allo spegnimento. L'X4 non ha IMU: lì la
 rotazione resta fissa.
 
+### Schermo scuro
+
+"Schermo dell'X3: Scuro", nel menu Progetto del configuratore web, mostra tutto in
+negativo tranne le immagini caricate (firmware 0.10.0 o più nuovo). Scrive `dark=1` in
+`/camtag/settings.ini`: il negativo lo fa il firmware. Quello che non deve
+diventare negativo (le immagini caricate e le barre del titolo, che restano nere con una
+riga spessa sotto) esce già invertito, quindi cambiando tema si rimandano solo quelle card.
+
 ### Lingue
 
 Le scritte del firmware dell'X3 (avviso senza card, schermata Bluetooth, fascia
@@ -225,8 +233,8 @@ I dati restano nel browser; "Salva progetto" esporta un JSON da reimportare.
 **Privacy.** I progetti non escono mai dal browser. Per sapere quanti X3 usano
 CamTag, il configuratore web pubblicato manda un conteggio anonimo, senza cookie
 né dati personali: quando la pagina di installazione finisce un'installazione
-(`install/0.9.0`), la prima volta che questo browser si collega a un X3 via
-Bluetooth (`x3/0.9.0`) e quando si apre il configuratore web o la pagina di
+(`install/0.10.0`), la prima volta che questo browser si collega a un X3 via
+Bluetooth (`x3/0.10.0`) e quando si apre il configuratore web o la pagina di
 installazione (`visita/…`, con il solo nome del sito da cui si arriva). Non
 conta nient'altro, e senza rete non succede nulla.
 Il contatore è in `companion/count.js`.
@@ -552,6 +560,8 @@ schermo, e aspetta l'X3 se si spegne:
       così come sono; ND e diottria con i bilancieri e indicazioni dei tasti nei
       4 versi, riordino degli stadi dopo 2 s; il mezzo
       refresh dopo 2 s fermi toglie l'ombra dei cambi veloci di ND e diottria
+- [x] Schermo scuro (firmware 0.10.0)
+- [ ] Schermo scuro: il bianco dopo 72 ore da spento
 - [x] Cambio filtri (firmware 0.9.0) sulle pagine Filtri e Camera: stadio, filtro,
       − e + nei 4 versi, refresh veloce e ombre, uscita da solo dopo 5 s e con Y
 - [x] Pagina Camera (dal firmware 0.8.0): lente e ND con i bilancieri nei 4 versi,

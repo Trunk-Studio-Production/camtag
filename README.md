@@ -191,6 +191,14 @@ screen stays in the last orientation.
 The lock is saved and survives power-off. The X4 has no IMU: there the
 rotation stays fixed.
 
+### Dark screen
+
+"X3 screen: Dark" in the Project menu of the web configurator shows everything in
+negative, except uploaded images (firmware 0.10.0 or newer). It writes `dark=1` in
+`/camtag/settings.ini`: the firmware inverts the screen. What must not turn
+into a negative (uploaded images, and the title bars, which stay black with a thick line
+below) is exported already inverted, so switching resends only those cards.
+
 ### Languages
 
 The X3 firmware's own messages (no-card notice, Bluetooth screen, off strip,
@@ -225,8 +233,8 @@ Data stays in the browser; "Save project" exports a JSON file to import again la
 **Privacy.** Your projects never leave the browser. To know how many X3s run
 CamTag, the published web configurator sends one anonymous count, with no
 cookies and no personal data: when the install page finishes an install
-(`install/0.9.0`), the first time this browser connects to an X3 over
-Bluetooth (`x3/0.9.0`), and when the web configurator or the install page is
+(`install/0.10.0`), the first time this browser connects to an X3 over
+Bluetooth (`x3/0.10.0`), and when the web configurator or the install page is
 opened (`visita/…`, with only the name of the site you came from). Nothing else
 is counted, and without a network nothing happens. The counter is in `companion/count.js`.
 
@@ -555,6 +563,8 @@ orientation and the card on screen, and waits for the X3 if it turns off:
       orientations, stage reordering after 2 s; the
       half refresh after 2 s idle removes the shadow of fast ND and diopter
       changes
+- [x] Dark screen (firmware 0.10.0)
+- [ ] Dark screen: the white screen after 72 h off
 - [x] Filter change (firmware 0.9.0) on the Filters and Camera pages: stage, filter,
       − and + in all 4 orientations, fast refresh and its shadows, closing by itself
       after 5 s and with Y
