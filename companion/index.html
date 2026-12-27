@@ -1476,12 +1476,19 @@ function drawStageNum(ctx, x, y, w, h, n, selected) {
   const m = Math.round(h * 0.22); ctx.fillRect(x + w - 2, y + m, 2, h - 2 * m);
 }
 // Il vetro di uno stadio ("—" = vuoto); selezionato = in negativo.
-// Una sola misura del testo per tutti i vetri del kit (e per ND e diottrie nei
-// loro stadi): la più grande che entra ovunque, in una riga da uno stadio.
+// Una sola misura del testo per tutti i vetri del kit (e per le diottrie nei loro
+// stadi; per gli ND vedi ndFontSize): la più grande che entra ovunque, in una riga
+// da uno stadio.
 function stageFontSize(w, h) {
   const [, c] = newCanvas(1, 1);
   const labels = [...kitGlasses().map(g => g.label), ...state.filters.nd.map(ndStageLabel), ...state.filters.dio.map(dioStageLabel)];
   return Math.min(...labels.map(t => fitFont(c, t, 800, w - 16, h * 0.55)));
+}
+// Gli ND in orizzontale hanno una misura loro, la più grande che entra per tutti gli ND
+// del kit: la sigla è breve, e un nome lungo di un altro vetro li renderebbe minuscoli.
+function ndFontSize(L) {
+  const all = stageFontSize(L.listText, L.listRow), [, c] = newCanvas(1, 1);
+  return L.port || !state.filters.nd.length ? all : Math.min(...state.filters.nd.map(g => fitFont(c, ndStageLabel(g), 800, L.listText - 16, L.listRow * 0.55)));
 }
 function drawStageGlass(ctx, x, y, w, h, label, selected, size) {
   ctx.fillStyle = selected ? '#000' : '#fff'; ctx.fillRect(x, y, w, h);
@@ -1495,11 +1502,11 @@ function drawStageGlass(ctx, x, y, w, h, label, selected, size) {
 // stadio di un vetro da due solo sotto la colonna del numero.
 // sel = stadio selezionato in modifica (in negativo per tutti gli stadi che occupa).
 function drawStages(ctx, L, cells, sel = -1) {
-  const gw = L.list.w - L.listNum, fs = stageFontSize(L.listText, L.listRow), selEnd = sel >= 0 ? sel + (cells[sel]?.span || 1) : -1;
+  const gw = L.list.w - L.listNum, fs = stageFontSize(L.listText, L.listRow), nfs = ndFontSize(L), selEnd = sel >= 0 ? sel + (cells[sel]?.span || 1) : -1;
   cells.forEach((c, i) => {
     const y = L.list.y + i * L.listRow, on = i >= sel && i < selEnd;
     drawStageNum(ctx, L.list.x, y, L.listNum, L.listRow, i + 1, on);
-    if (c.kind !== 'cont') drawStageGlass(ctx, L.list.x + L.listNum, y, gw, L.listRow * c.span, c.label, on, fs);
+    if (c.kind !== 'cont') drawStageGlass(ctx, L.list.x + L.listNum, y, gw, L.listRow * c.span, c.label, on, c.kind === 'nd' ? nfs : fs);
     if (i > 0) { ctx.fillStyle = '#000'; ctx.fillRect(L.list.x, y, c.kind === 'cont' ? L.listNum : L.list.w, 2); }
   });
 }
@@ -2646,7 +2653,7 @@ async function buildZip() {
         if (L.dio) dioSteps().forEach((v, i) => sub.file(`dio${i}${ext}`, encodeBmp(renderTileBits(dioLabel(v), L.dio.w, L.dio.h), L.dio.w, L.dio.h)));
         // Stadi: colonna del numero e vetri, normali e selezionati (vedi filtersIni).
         const bits = (w, h, draw) => { const [, c] = newCanvas(w, h); draw(c); return encodeBmp(toBits(c, w, h, 'threshold', TEXT_T), w, h); };
-        const gw = L.list.w - L.listNum, fs = stageCount() ? stageFontSize(L.listText, L.listRow) : 0;
+        const gw = L.list.w - L.listNum, fs = stageCount() ? stageFontSize(L.listText, L.listRow) : 0, nfs = stageCount() ? ndFontSize(L) : 0;
         for (const sel of [false, true]) {
           for (let n = 1; n <= stageCount(); n++)
             sub.file(`${sel ? 'sts' : 'st'}${n}${ext}`, bits(L.listNum, L.listRow, c => drawStageNum(c, 0, 0, L.listNum, L.listRow, n, sel)));
@@ -2656,7 +2663,7 @@ async function buildZip() {
         }
         // I vetri ND negli stadi: mai selezionati, quindi solo la versione normale.
         if (stageCount()) [...state.filters.nd].sort(ndSort).forEach((v, i) =>
-          sub.file(`fxd${i + 1}${ext}`, bits(gw, L.listRow, c => drawStageGlass(c, 0, 0, gw, L.listRow, ndStageLabel(v), false, fs))));
+          sub.file(`fxd${i + 1}${ext}`, bits(gw, L.listRow, c => drawStageGlass(c, 0, 0, gw, L.listRow, ndStageLabel(v), false, nfs))));
         // La diottria davanti all'ultimo vetro. In modifica si seleziona il suo posto,
         // quando può avanzare per far entrare un vetro: serve anche in negativo (fxso).
         if (stageCount()) for (const sel of [false, true]) dioSteps().forEach((d, i) => { if (d) { const hh = L.listRow * dioSlots(d);

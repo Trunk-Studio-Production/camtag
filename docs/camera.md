@@ -166,6 +166,7 @@ Il protocollo Bluetooth non cambia. Un firmware più vecchio della 0.8.0 tratta
 
 - Il nome è del progetto: due camere con lo stesso kit hanno due progetti che
   differiscono di una parola. Sceglierlo sull'X3 è un passo successivo.
-- In orizzontale la lente sta in mezza larghezza, e il testo degli stadi ha una misura
-  sola per tutto il kit: con un nome lungo nel kit l'ND si legge piccolo.
+- In orizzontale la lente sta in mezza larghezza, e il testo degli stadi (ND esclusi,
+  vedi `docs/filtri.md`) ha una misura sola per tutto il kit: con un nome lungo gli altri
+  vetri si leggono piccoli.
 - Non c'è lo stato "nessuna lente".

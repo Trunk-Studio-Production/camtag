@@ -382,7 +382,8 @@ guida passo per passo, mostra dal vivo tasti, versi, card e stato dei filtri
   e diottrie nel kit, i riquadri grandi, composti con i pezzi di `NN_filters/`. Per
   questo con la pagina accesa altezza delle righe e misura del testo degli stadi sono
   quelle che entrano in tutte e due le pagine (`CAM_LIST_H`, `listText` in
-  `filtersLayout`). Un bilanciere cambia la lente (in ciclo, ordine della lens chart),
+  `filtersLayout`). In orizzontale gli ND negli stadi hanno una misura loro, più grande
+  (`ndFontSize`); in verticale quella degli altri vetri. Un bilanciere cambia la lente (in ciclo, ordine della lens chart),
   l'altro l'ND, sullo stesso bilanciere della schermata filtri (`cameraAction`); gli
   stadi mostrano subito il mattebox come sarà (`stagesPreview`, nel firmware
   `filters::preview`), lo stato vero cambia dopo `stages.settle` s fermi. Sta tra le

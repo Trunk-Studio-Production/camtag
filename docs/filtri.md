@@ -99,7 +99,9 @@ Una regola sola, ogni volta che ND o diottria cambiano gli stadi che occupano
   dello stadio, poi il vetro; `—` se lo stadio è vuoto. L'altezza delle righe
   dipende dal numero di stadi, così entrano sempre tutte senza scorrere. Il
   testo dei vetri ha una misura sola, la più grande che fa entrare tutti i
-  nomi del kit. Se il progetto ha la pagina Camera con gli stadi
+  nomi del kit. In orizzontale gli ND ne hanno una loro (`ndFontSize`), la più
+  grande che entra per tutti gli ND del kit: le sigle sono brevi, e un nome lungo di
+  un altro vetro non li rimpicciolisce. Se il progetto ha la pagina Camera con gli stadi
   (`docs/camera.md`), altezza delle righe e misura del testo sono quelle che
   entrano in tutte e due le pagine, perché usano gli stessi pezzi.
 - Un vetro da due stadi è una casella alta due righe: i due numeri a sinistra,
