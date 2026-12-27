@@ -233,7 +233,8 @@ Data stays in the browser; "Save project" exports a JSON file to import again la
 **Privacy.** Your projects never leave the browser. To know how many X3s run
 CamTag, the published web configurator sends one anonymous count, with no
 cookies and no personal data: when the install page finishes an install
-(`install/0.10.0`), the first time this browser connects to an X3 over
+(`install/0.10.0`), when a Bluetooth update succeeds (`update/0.10.0`), the
+first time this browser connects to an X3 over
 Bluetooth (`x3/0.10.0`), and when the web configurator or the install page is
 opened (`visita/…`, with only the name of the site you came from). Nothing else
 is counted, and without a network nothing happens. The counter is in `companion/count.js`.

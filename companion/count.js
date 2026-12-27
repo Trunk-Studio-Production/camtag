@@ -1,8 +1,10 @@
-// Contatore anonimo: quanti X3 hanno CamTag e quante persone arrivano. Conta tre
+// Contatore anonimo: quanti X3 hanno CamTag e quante persone arrivano. Conta quattro
 // cose sole, con una richiesta a GoatCounter (niente cookie, niente IP salvato) che
 // porta solo il nome della voce:
 //   install/<versione>  installazione riuscita da install/
-//   x3/<versione>       un X3 collegato via Bluetooth, la prima volta per browser
+//   update/<versione>   aggiornamento via Bluetooth riuscito ("Aggiorna firmware")
+//   x3/<versione>       un X3 collegato via Bluetooth, la prima volta per browser: la
+//                       versione è quella di quel giorno, gli aggiornamenti non la cambiano
 //   visita/configuratore, visita/app, visita/install  apertura della pagina (una
 //                       visita, non un evento; con il solo sito di provenienza)
 // Non conta le copie non pubblicate (:root.local) né la modalità sviluppatore, e se

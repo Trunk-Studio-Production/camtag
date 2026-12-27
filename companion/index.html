@@ -4644,6 +4644,7 @@ async function bleFirmware(file) {
     bleUi(c ? t("Aggiornamento annullato: il firmware dell'X3 non è cambiato.") : bleErrText(e), { error: !c,
       detail: c || e.code || !started ? '' : t("Se l'aggiornamento era cominciato, l'X3 tiene il firmware di prima.") });
   });
+  if (installed) camtagCount('update/' + installed.version);
   if (installed) $('#bleFw').hidden = true;  // la versione detta prima non vale più
   if (installed) bleUi(t('Fatto: firmware {} installato, l\'X3 si riavvia.', installed.version), { progress: 1,
     detail: t('{} KB in {} s. Se il nuovo firmware non partisse, l\'X3 torna da solo a quello di prima.', installed.kb, installed.secs) });
